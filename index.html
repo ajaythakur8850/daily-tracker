@@ -575,7 +575,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261129065321';
+var APP_BUILD='20261129071441';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -758,7 +758,7 @@ function lAgg(sn){var t={ty:[0,0,0],ly:[0,0,0],nob:[0,0]};Object.keys(sn.st).for
 function openLive(){S.view='ldash';render();window.scrollTo(0,0);}
 function liveCard(){
   var sn=lsData(),r=sn?lRow(lAgg(sn)):null;
-  return '<button class="tile glass" onclick="openLive()"><div class="ic" style="background:#5B3CC4"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></div><h3>Live Sale</h3><p>Store-wise and segment-wise sale vs last year, with NOB and ABV, refreshed from the sales portal through the day.</p>'+
+  return '<button class="tile glass" onclick="openLive()"><div class="ic" style="background:#5B3CC4"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></div><h3>Live Sale</h3><p>Store-wise and segment-wise sale vs last year, with NOB and ABV.</p>'+
    '</button>';
 }
 function renderLive(){

@@ -81,7 +81,7 @@ tr.tot td{font-weight:900;background:#f4f6fa}
 .toolbar select{width:auto}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.tab{border:1px solid rgba(255,255,255,.8);background:rgba(255,255,255,.75);color:#36506b;padding:9px 16px;border-radius:20px;font-weight:700;cursor:pointer}.tab.on{background:#0068A9;color:#fff;border-color:#0068A9}
 .snaphead{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:baseline;margin-bottom:10px;font-size:13px}.snaphead b{color:var(--blue);letter-spacing:.03em}.snaphead span{color:var(--mut);font-size:12px}
-body.snapping #snapArea{width:max-content;min-width:760px}body.snapping #snapArea .tw{overflow:visible}body.snapping #snapArea > div.sub{display:none}.snaponly{display:none}body.snapping .snaponly{display:block!important}body.snapping #snapTiles{flex:0 0 auto;width:900px;max-width:none}body.snapping #snapKpi{width:900px;padding:14px;background:#fff}body.snapping #snapKpi .kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin:0}body.snapping #snapFull{width:930px;padding:14px;background:#fff}body.snapping #snapFull .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}body.snapfull .snaponly.part{display:none!important}.snapbtns{display:flex;gap:6px;flex-wrap:wrap}body.snapping .snaponly.snaphead{display:flex!important;gap:16px}body.snapfull .snaponly.part{display:none!important}body.snapping #snapTiles .stiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.snapping .glass .sub[style*="margin-top:6px"],body.snapping .glass .sub[style*="margin-top:8px"]{display:none!important}body.snapping #snapArea.lsnap1{min-width:0!important}body.snapping #snapArea.lsnap1 .ltab{width:100%}body.snapping #snapArea{width:max-content;min-width:760px}body.snapping #snapArea .tw{overflow:visible}body.snapping #snapArea > div.sub{display:none}.snaponly{display:none}body.snapping .snaponly{display:block!important}body.snapping #snapTiles{flex:0 0 auto;width:900px;max-width:none}body.snapping #snapKpi{width:900px;padding:14px;background:#fff}body.snapping #snapKpi .kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin:0}body.snapping #snapFull{width:930px;padding:14px;background:#fff}body.snapping #snapFull .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}body.snapfull .snaponly.part{display:none!important}.snapbtns{display:flex;gap:6px;flex-wrap:wrap}body.snapping .snaponly.snaphead{display:flex!important;gap:16px}body.snapfull .snaponly.part{display:none!important}body.snapping #snapTiles .stiles{grid-template-columns:repeat(4,minmax(0,1fr))}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2433;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;font-size:13px}
 .drop{border:2px dashed #9fb4d3;border-radius:12px;padding:26px;text-align:center;background:#f7faff}
 .modal{position:fixed;inset:0;background:rgba(20,30,60,.45);display:grid;place-items:center;z-index:50;padding:16px}
@@ -575,7 +575,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261129075429';
+var APP_BUILD='20261129080252';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -613,7 +613,8 @@ function L(k){var z=Z();return ({open:z?'Zero-sale articles':'Opening stock',sol
 function myStore(){return null;}   // everyone sees the same full view – no store-wise restriction or highlight
 var WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 function fDay(d){var p=d.split('-');return +p[2]+' '+MON[+p[1]-1]+' '+p[0]+', '+WD[new Date(+p[0],+p[1]-1,+p[2]).getDay()];}
-function legend(){if(Z())return '<div class="legend"><span><s style="background:#F4705E"></s>Below 5%</span><span><s style="background:#FFD966"></s>5–10%</span><span><s style="background:#6AF50B"></s>10–15%</span><span><s style="background:#57CA08"></s>15% & above (target)</span></div>';return '<div class="legend"><span><s style="background:#F4705E"></s>Below 2%</span><span><s style="background:#FFD966"></s>2–5%</span><span><s style="background:#6AF50B"></s>Above 5–8%</span><span><s style="background:#57CA08"></s>Above 8%</span></div>';}
+function legend(){return '';}
+function legendOld(){if(Z())return '<div class="legend"><span><s style="background:#F4705E"></s>Below 5%</span><span><s style="background:#FFD966"></s>5–10%</span><span><s style="background:#6AF50B"></s>10–15%</span><span><s style="background:#57CA08"></s>15% & above (target)</span></div>';return '<div class="legend"><span><s style="background:#F4705E"></s>Below 2%</span><span><s style="background:#FFD966"></s>2–5%</span><span><s style="background:#6AF50B"></s>Above 5–8%</span><span><s style="background:#57CA08"></s>Above 8%</span></div>';}
 
 /* ---------- views ---------- */
 function goHome(){S.view='home';render();window.scrollTo(0,0);}
@@ -675,7 +676,8 @@ function eKpis(sn){
   var h=card('ORDERS RECEIVED',n0(t[0]),'Delivered '+n0(t[9]))+card('PACKING > 30 MIN',n0(t[1])+' · '+ep(t[2]),'of orders received')+card('DELAYED',n0(t[10])+' · '+ep(t[11]),'of orders delivered')+card('CANCELLED',n0(t[3])+' · '+ep(t[4]),'COD '+n0(t[5])+' · Paid '+n0(t[6]))+card('DELTA QTY',n0(t[7])+' · '+ep(t[8]),'short / missing qty');
   return '<div class="kpis ekpis">'+h+'</div>';
 }
-function eLegend(){return '<div class="elegend">'+EBAND.map(function(b){return '<span><i style="background:'+b[0]+'"></i>'+b[2]+'</span>';}).join('')+'</div>';}
+function eLegend(){return '';}
+function eLegendOld(){return '<div class="elegend">'+EBAND.map(function(b){return '<span><i style="background:'+b[0]+'"></i>'+b[2]+'</span>';}).join('')+'</div>';}
 function eDash(sn,ds){
   var rk=eRank(sn),codes=Object.keys(sn.st).sort();
   var SB='<button class="btn sm" onclick="snapshot(\'ecomSnap\',\'Dashboard\')">📷 Snapshot</button>';
@@ -781,7 +783,8 @@ function lKpis(sn){
    LSEG.map(function(n,i){return card(n.toUpperCase()+' SALE',rsL(t.ty[i]),rsL(t.ly[i]),r.sg[i]);}).join('')+
    card('NOB',n0(r.nob[0]),n0(r.nob[1]),r.ng)+card('ABV',rs(r.abv[0]),rs(r.abv[1]),lGr(r.abv[0],r.abv[1]))+'</div>';
 }
-function lLegend(t){return '<div class="elegend">'+LBAND.map(function(b){return '<span><i style="background:'+b[0]+'"></i>'+b[2]+'</span>';}).join('')+'<span class="sub">'+(t||'Colour = total sale growth vs LY')+'</span></div>';}
+function lLegend(t){return '';}
+function lLegendOld(t){return '<div class="elegend">'+LBAND.map(function(b){return '<span><i style="background:'+b[0]+'"></i>'+b[2]+'</span>';}).join('')+'<span class="sub">'+(t||'Colour = total sale growth vs LY')+'</span></div>';}
 function lDash(sn){
   var codes=Object.keys(sn.st).sort();
   var tiles=codes.map(function(s){var r=lRow(sn.st[s]),b=LBAND[lBand(r.g)];
@@ -810,7 +813,7 @@ function lStores(sn){
   var hd='<tr>'+th('s','Store')+show.map(function(g){return g.h();}).join('')+'</tr>';
   function line(lab,v,r,cls){return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+lab+'</td>'+show.map(function(g){return g.c(v,r);}).join('')+'</tr>';}
   var t=lAgg(sn),ttl=sel==='all'?'':' · '+show[0].lab;
-  return lBar(sn,'<button class="btn sm" onclick="snapshot(\'snapArea\',\'Store-wise\')">📷 Snapshot</button>')+chips+'<div class="glass pad" id="snapArea"><div class="snaphead"><b>LIVE SALE · STORE-WISE'+ttl+' · TILL '+fT('0000-00-00 '+sn.time)+'</b><span>'+fDay(sn.date)+' · values in ₹</span></div><div class="tw"><table class="etab ltab'+(sel==='all'?'':' lone')+'"><thead>'+grp+hd+'</thead><tbody>'+
+  return lBar(sn,'<button class="btn sm" onclick="snapshot(\'snapArea\',\'Store-wise\')">📷 Snapshot</button>')+chips+'<div class="glass pad'+(sel==='all'?'':' lsnap1')+'" id="snapArea"><div class="snaphead"><b>LIVE SALE · STORE-WISE'+ttl+' · TILL '+fT('0000-00-00 '+sn.time)+'</b><span>'+fDay(sn.date)+' · values in ₹</span></div><div class="tw"><table class="etab ltab'+(sel==='all'?'':' lone')+'"><thead>'+grp+hd+'</thead><tbody>'+
    codes.map(function(s){return line('<b>'+s+'</b> '+esc(sn.names[s]||''),sn.st[s],R[s]);}).join('')+line(sn.scoped?'Store total':'Region total',t,lRow(t),'tot')+'</tbody></table></div>'+lLegend()+
    '<div class="sub" style="margin-top:6px">NOB and ABV are for the whole store (all segments together). Today\'s figures are partial until store close.</div></div>';
 }
@@ -1029,8 +1032,8 @@ function loadH2C(){return window.html2canvas?Promise.resolve():new Promise(funct
 function snapshot(id,label){
   id=id||'snapArea';label=label||'Store-wise';
   toast('Preparing snapshot…');var cap=snapCaption(),bn=null;
-  loadH2C().then(function(){document.body.classList.add('snapping');try{bn=document.createElement('div');bn.className='capbanner';bn.textContent=cap;$(id).insertBefore(bn,$(id).firstChild);}catch(e){}document.body.classList.toggle('snapfull',id==='snapFull');return html2canvas($(id),{backgroundColor:'#ffffff',scale:2,windowWidth:Math.max(window.innerWidth,1000),ignoreElements:function(el){return el.classList&&el.classList.contains('nosnap');}});})
-  .then(function(cv){if(bn)bn.remove();document.body.classList.remove('snapping','snapfull');cv.toBlob(function(b){if(SNAP)URL.revokeObjectURL(SNAP.url);SNAP={blob:b,url:URL.createObjectURL(b),cap:cap,name:(/^e(dash|stores|trend)$/.test(S.view)?'ECOM-OMS-'+label+'-'+S.edate:(Z()?'FMCG-ZeroSale-':'EOSS-')+label+'-'+S.date)+'.png'};showSnap();},'image/png');})
+  loadH2C().then(function(){document.body.classList.add('snapping');try{bn=document.createElement('div');bn.className='capbanner';bn.textContent=cap;$(id).insertBefore(bn,$(id).firstChild);}catch(e){}document.body.classList.toggle('snapfull',id==='snapFull');return html2canvas($(id),{backgroundColor:'#ffffff',scale:1.25,windowWidth:Math.max(window.innerWidth,1000),ignoreElements:function(el){return el.classList&&el.classList.contains('nosnap');}});})
+  .then(function(cv){if(bn)bn.remove();document.body.classList.remove('snapping','snapfull');cv.toBlob(function(b){if(SNAP)URL.revokeObjectURL(SNAP.url);SNAP={blob:b,url:URL.createObjectURL(b),cap:cap,name:(/^l(dash|stores|seg)$/.test(S.view)?'LiveSale-'+label:/^e(dash|stores|trend)$/.test(S.view)?'ECOM-OMS-'+label+'-'+S.edate:(Z()?'FMCG-ZeroSale-':'EOSS-')+label+'-'+S.date)+'.png'};showSnap();},'image/png');})
   .catch(function(e){if(bn)bn.remove();document.body.classList.remove('snapping','snapfull');toast(e.message);});
 }
 function showSnap(){
@@ -1043,7 +1046,7 @@ function showSnap(){
   document.body.appendChild(m);
 }
 function closeSnap(){var m=$('snapModal');if(m)m.remove();}
-function snapCaption(){var n=new Date(),h=n.getHours(),m=n.getMinutes(),t=((h%12)||12)+':'+(m<10?'0':'')+m+' '+(h<12?'AM':'PM');return (/^l(dash|stores|seg)$/.test(S.view)?'Live Sale Till ':/^e(dash|stores|trend)$/.test(S.view)?'ECOM OMS Till ':Z()?'FMCG Zero Sale Till ':'Apps EOSS Sale Till ')+t;}
+function snapCaption(){var n=new Date(),h=n.getHours(),m=n.getMinutes(),t=((h%12)||12)+':'+(m<10?'0':'')+m+' '+(h<12?'AM':'PM');var ld=/^l(dash|stores|seg)$/.test(S.view)&&lsData();if(ld)return 'Live Sale Till '+fT('0000-00-00 '+ld.time);return (/^l(dash|stores|seg)$/.test(S.view)?'Live Sale Till ':/^e(dash|stores|trend)$/.test(S.view)?'ECOM OMS Till ':Z()?'FMCG Zero Sale Till ':'Apps EOSS Sale Till ')+t;}
 function isIOS(){var u=navigator.userAgent||'';return /iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&'ontouchend' in document);}
 function copyCap(){var c=SNAP&&SNAP.cap||snapCaption();try{navigator.clipboard.writeText(c).then(function(){toast('Message copied – paste it in WhatsApp');},function(){toast(c);});}catch(e){toast(c);}}
 function snapShare(){var f=new File([SNAP.blob],SNAP.name,{type:'image/png'}),cap=SNAP.cap||snapCaption();try{navigator.clipboard&&navigator.clipboard.writeText(cap).catch(function(){});}catch(e){}

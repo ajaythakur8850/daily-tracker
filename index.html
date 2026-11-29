@@ -548,7 +548,7 @@ function doLogin(){
   api('login',{emp:e,pin:p}).then(function(r){S.view='home';S.divStore=null;S.date=null;S.token=r.token;S.user=r.user;ls('eoss_tok2',r.token);$('lPin').value='';showApp();if(r.mustChange)openPin(true);})
   .catch(function(er){$('lErr').textContent=er.message;}).then(function(){$('lBtn').disabled=false;});
 }
-function logout(){navReset();S.view='home';S.token=null;S.data=null;ls('eoss_tok2',null);$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');}
+function logout(){navReset();S.view='home';S.lview=null;S.lvsel='';S.ldst='';S.token=null;S.data=null;ls('eoss_tok2',null);$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');}
 function openPin(force){$('pinModal').classList.remove('hidden');$('pErr').textContent='';['pOld','pNew','pNew2'].forEach(function(i){$(i).value='';});$('pinNote').textContent=force?'First sign-in: please set your own PIN (not 1234).':'';$('pCancel').classList.toggle('hidden',!!force);}
 function closePin(){$('pinModal').classList.add('hidden');}
 function savePin(){if($('pNew').value!==$('pNew2').value){$('pErr').textContent='New PINs do not match.';return;}
@@ -575,7 +575,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261129064601';
+var APP_BUILD='20261129065321';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -738,7 +738,15 @@ function parseEcom(grid,file){
 /* ---- LIVE SALE (store x segment TY vs LY, NOB, ABV) ---- */
 var LSEG=['Apps','GM','FMCG'];
 var LBAND=[['#0B6E3A','#fff','Growth 20% +'],['#34A853','#fff','Growth 0–20%'],['#F5B400','#2b1900','Decline up to -10%'],['#D93025','#fff','Decline over -10%']];
-function lsData(){return typeof LS_DEMO!=='undefined'?LS_DEMO:null;}
+function lRole(){var u=S.user||{};if(S.lview)return S.lview;return {role:u.role,store:u.store};}
+function lScope(){var r=lRole();return (r.role==='ASM'||r.role==='DM')?(r.store||'-'):null;}
+function lsRaw(){return (S.data&&S.data.live)||(typeof LS_DEMO!=='undefined'?LS_DEMO:null);}
+setInterval(function(){if(S.token&&/^l(dash|stores|seg)$/.test(S.view)&&!document.hidden)refresh();},10*60*1000);
+function lsData(){var d=lsRaw(),sc=lScope();if(!d||!sc)return d;
+  var c={};for(var k in d)c[k]=d[k];c.st={};c.names={};c.scoped=sc;
+  if(d.st[sc]){c.st[sc]=d.st[sc];c.names[sc]=d.names[sc];if(d.region)c.region=d.st[sc].dv;}
+  return c;}
+function lViewAs(v){var m={am:{role:'AM',store:''},sm:{role:'SM',store:'HJ04'},asm:{role:'ASM',store:'HJ04'},dm:{role:'DM',store:'HJ13'}};S.lview=m[v]||null;S.lvsel=v;S.ldst='';S.lexp={};render();}
 function lGr(t,l){return l?(t/l-1):null;}
 function gp(g){if(g!=null&&Math.abs(g)<0.0005)g=0;return g==null?'–':(g>=0?'+':'')+(g*100).toFixed(1)+'%';}
 function lBand(g){return g==null?null:g>=0.2?0:g>=0?1:g>=-0.1?2:3;}
@@ -757,10 +765,14 @@ function renderLive(){
   $('homeBtn').classList.remove('hidden');$('upBtn').classList.add('hidden');$('trkName').textContent='Live Sale';$('tabs').classList.remove('hidden');
   $('tabs').innerHTML=[['ldash','Dashboard'],['lstores','Store-wise'],['lseg','Segment & Division']].map(function(t){return '<button class="tab'+(S.view===t[0]?' on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';}).join('');
   var sn=lsData();if(!sn){$('view').innerHTML='<div class="glass pad">No sale data yet.</div>';return;}
+  if(sn.scoped&&!sn.st[sn.scoped]){$('view').innerHTML=lBar(sn)+'<div class="glass pad">Live Sale shows your own store only, and no LFL sale data was found for your store ('+esc(sn.scoped)+').</div>';return;}
   $('view').innerHTML=({ldash:lDash,lstores:lStores,lseg:lSeg})[S.view](sn);
 }
 function lBar(sn,extra){
-  return '<div class="toolbar"><span class="chip" style="background:#e8f0fe;color:#0068A9">● LIVE</span><b>'+fDay(sn.date)+'</b><span class="sub" style="margin-left:auto">LFL stores · vs LY same day · last updated '+fT('0000-00-00 '+sn.time)+' from sales portal</span>'+(extra?'<span class="snapbtns">'+extra+'</span>':'')+'</div>';
+  var vs=S.lvsel||'',demo=(typeof API_URL!=='undefined'&&!API_URL)?'<select aria-label="Demo view as" onchange="lViewAs(this.value)" style="font-size:12.5px">'+[['','Demo · view as: me'],['am','AM (all stores)'],['sm','SM HJ04 (all stores)'],['asm','ASM HJ04 (own store)'],['dm','DM HJ13 (own store)']].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===vs?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>':'';
+  var sc=sn.scoped?'<span class="chip" style="background:#fff4e5;color:#8a4b00">Your store only: '+esc(sn.scoped)+(sn.names[sn.scoped]?' '+esc(sn.names[sn.scoped]):'')+'</span>':'';
+  if(sn.scoped&&!sn.st[sn.scoped])return '<div class="toolbar">'+demo+'</div>';
+  return '<div class="toolbar">'+demo+sc+'<span class="chip" style="background:#e8f0fe;color:#0068A9">● LIVE</span><b>'+fDay(sn.date)+'</b><span class="sub" style="margin-left:auto">LFL stores · vs LY same day · last updated '+fT('0000-00-00 '+sn.time)+' from sales portal</span>'+'<span class="snapbtns"><button class="btn ghost sm" onclick="refresh()">↻ Refresh</button>'+(extra||'')+'</span></div>';
 }
 function lKpis(sn){
   var t=lAgg(sn),r=lRow(t);
@@ -792,7 +804,7 @@ function lStores(sn){
     '<td class="lsep">'+n0(r.nob[0])+'</td><td>'+n0(r.nob[1])+'</td><td>'+lChip(r.ng)+'</td><td class="lsep">'+n0(r.abv[0])+'</td><td>'+n0(r.abv[1])+'</td><td>'+lChip(lGr(r.abv[0],r.abv[1]))+'</td></tr>';}
   var t=lAgg(sn);
   return lBar(sn,'<button class="btn sm" onclick="snapshot(\'snapArea\',\'Store-wise\')">📷 Snapshot</button>')+'<div class="glass pad" id="snapArea"><div class="snaphead"><b>LIVE SALE · STORE-WISE · TILL '+fT('0000-00-00 '+sn.time)+'</b><span>'+fDay(sn.date)+' · values in ₹</span></div><div class="tw"><table class="etab ltab"><thead>'+grp+hd+'</thead><tbody>'+
-   codes.map(function(s){return line('<b>'+s+'</b> '+esc(sn.names[s]||''),sn.st[s],R[s]);}).join('')+line('Region total',t,lRow(t),'tot')+'</tbody></table></div>'+lLegend()+
+   codes.map(function(s){return line('<b>'+s+'</b> '+esc(sn.names[s]||''),sn.st[s],R[s]);}).join('')+line(sn.scoped?'Store total':'Region total',t,lRow(t),'tot')+'</tbody></table></div>'+lLegend()+
    '<div class="sub" style="margin-top:6px">NOB and ABV are for the whole store (all segments together). Today\'s figures are partial until store close.</div></div>';
 }
 function dChip(v){var ty=v[0],ly=v[1],g=v[2];
@@ -808,7 +820,7 @@ function lExpAll(on){S.lexp={};if(on)(lsData().divs||[]).forEach(function(_,i){S
 function lDsort(k){var o=S.ldsort;S.ldsort=(o&&o.k===k)?{k:k,d:-o.d}:{k:k,d:1};render();}
 function lDiv(sn){
   if(!sn.divs)return '';
-  var D=sn.divs,SO=sn.segOf,codes=Object.keys(sn.st).sort(),sel=(S.ldst&&sn.st[S.ldst])?S.ldst:'',ex=S.lexp||{},o=S.ldsort;
+  var D=sn.divs,SO=sn.segOf,codes=Object.keys(sn.st).sort(),sel=sn.scoped?sn.scoped:((S.ldst&&sn.st[S.ldst])?S.ldst:''),ex=S.lexp||{},o=S.ldsort;
   var one=sel?sn.st[sel]:null,fmt=rs;
   function dv(i){return one?one.dv[i]:sn.region[i];}
   function key(v){return o&&o.k==='d'?v[0]-v[1]:dGv(v);}
@@ -826,7 +838,7 @@ function lDiv(sn){
   var T=agg.ty[0]+agg.ty[1]+agg.ty[2],L=agg.ly[0]+agg.ly[1]+agg.ly[2];
   rows+='<tr class="tot"><td>'+(one?'STORE TOTAL':'RGN TOTAL (LFL STORES)')+'</td><td>'+rs(T)+'</td><td>'+rs(L)+'</td><td>'+lDifT(T-L,rs)+'</td><td>'+gp(lGr(T,L))+'</td></tr>';
   function th(k,lab){var on=o&&o.k===k;return '<th class="sortth'+(on?' on':'')+'" onclick="lDsort(\''+k+'\')">'+lab+'<span class="ar">'+(on?(o.d<0?' ▼':' ▲'):' ⇅')+'</span></th>';}
-  var opts='<select aria-label="Store" onchange="S.ldst=this.value;render()"><option value="">RGN Total (LFL Stores)</option>'+codes.map(function(s){return '<option value="'+s+'"'+(s===sel?' selected':'')+'>'+s+' '+esc(sn.names[s]||'')+'</option>';}).join('')+'</select>';
+  var opts='<select aria-label="Store" onchange="S.ldst=this.value;render()">'+(sn.scoped?'':'<option value="">RGN Total (LFL Stores)</option>')+codes.map(function(s){return '<option value="'+s+'"'+(s===sel?' selected':'')+'>'+s+' '+esc(sn.names[s]||'')+'</option>';}).join('')+'</select>';
   var btns='';
   return '<div class="glass pad" style="margin-top:14px"><div class="ldhead"><h2 style="margin:0">DIVISION WISE <em>PERFORMANCE</em>'+(one?' <span class="sub" style="font-size:13px;letter-spacing:0">· '+sel+' '+esc(sn.names[sel]||'')+'</span>':'')+'</h2><span class="ldctl">'+opts+btns+'</span></div>'+
    '<div class="tw"><table class="etab ldt"><thead><tr><th>Division</th><th>TY sale</th><th>LY sale</th>'+th('d','Difference')+th('g','Growth')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
@@ -851,7 +863,7 @@ function vHome(){
    '</div>';
   return greet+'<div class="tiles" style="margin-top:4px">'+cards.map(function(c){var m=c[0],sm=summary(m),t=sm.t;var keep=MODE;useMode(m);var cc=col(t.st);useMode(keep);
     return '<button class="tile glass" onclick="openTracker(\''+m+'\')"><div class="ic" style="background:'+c[1]+'"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+c[2]+'</svg></div><h3>'+TRK[m].name+'</h3><p>'+c[3]+'</p>'+'</button>';}).join('')+
-   ecomCard()+'</div>';
+   ecomCard()+liveCard()+'</div>';
 }
 var TITLES={dash:'Region Dashboard',stores:'Store-wise',hourly:'Hourly Tracker',divs:'Division-wise',upload:'Upload Sale Excel',store:'Store Detail'};
 function go(v,arg){S.view=v;if(v==='store')S.store=arg;render();window.scrollTo(0,0);}

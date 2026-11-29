@@ -43,7 +43,8 @@ var SHEETS = {
   EOSS_Sales:   ['key', 'date', 'store', 'at', 'by', 'val', 'arts', 'names'],
   EOSS_Uploads: ['at', 'by', 'file', 'dates', 'stores', 'lines', 'matched', 'qty'],
   ZS_Sales:     ['key', 'date', 'store', 'at', 'by', 'arts', 'vals'],
-  ECOM_Uploads: ['key', 'date', 'time', 'fileDate', 'at', 'by', 'file', 'data']
+  ECOM_Uploads: ['key', 'date', 'time', 'fileDate', 'at', 'by', 'file', 'data'],
+  LiveSale: ['key', 'date', 'time', 'at', 'data']
 };
 
 var openSheet_ = function () { return SpreadsheetApp.openById(SHEET_ID); };
@@ -100,6 +101,25 @@ function ecomList_(db) {
   var keep = ds.slice(-7);
   return L.filter(function (x) { return keep.indexOf(x.date) >= 0; });
 }
+function liveSave_(db, sn, at) {
+  var rec = { key: sn.date + '|' + sn.time, date: sn.date, time: sn.time, at: at, data: JSON.stringify(sn) };
+  var ex = db.all('LiveSale').some(function (r) { return r.key === rec.key; });
+  if (ex) db.update('LiveSale', 'key', rec.key, rec); else db.insert('LiveSale', rec);
+}
+// Live Sale: AM and SM get all stores; ASM and DM get only their own store
+function liveFor_(db, u) {
+  var rows = db.all('LiveSale'); if (!rows.length) return null;
+  rows.sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
+  var o; try { o = JSON.parse(rows[rows.length - 1].data); } catch (e) { return null; }
+  var role = String(u.role || '').toUpperCase();
+  if (role === 'ASM' || role === 'DM') {
+    var s = String(u.store || '').toUpperCase(), st = {}, nm = {};
+    if (o.st && o.st[s]) { st[s] = o.st[s]; nm[s] = (o.names || {})[s] || ''; }
+    o.st = st; o.names = nm; o.region = st[s] ? st[s].dv : null; o.scoped = s;
+  }
+  return o;
+}
+// LIVE_KEY is kept in Script Properties (not in this copy)
 var handle_ = function (req) {
   var db = sheetDb(), env = makeEnv(), core = LeaveCore.create(db, env);
   if (req.action === 'login' || req.action === 'changePin') return core.handle(req);
@@ -125,7 +145,15 @@ var handle_ = function (req) {
       return { at: x.at, by: x.by, file: x.file, dates: String(x.dates).split(',').filter(String),
                stores: +x.stores || 0, lines: +x.lines || 0, matched: +x.matched || 0, qty: +x.qty || 0 };
     });
-    return { user: u, sales: sales, hourly: {}, uploads: ups, names: names, key: EOSS_KEY, zs: { sales: zs }, ecom: ecomList_(db) };
+    return { user: u, sales: sales, hourly: {}, uploads: ups, names: names, key: EOSS_KEY, zs: { sales: zs }, ecom: ecomList_(db), live: liveFor_(db, u) };
+  }
+  if (req.action === 'liveIngest') {
+    var lk = PropertiesService.getScriptProperties().getProperty('LIVE_KEY');
+    if (!lk || String(req.key || '') !== lk) throw new Error('Live sale feed not allowed');
+    var ls = req.snap || {};
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(ls.date)) || !/^\d{2}:\d{2}$/.test(String(ls.time)) || !ls.st) throw new Error('Live sale data incomplete');
+    liveSave_(db, ls, env.now());
+    return { ok: true, stores: Object.keys(ls.st).length };
   }
   if (req.action === 'ecomUpload') {
     var ev;

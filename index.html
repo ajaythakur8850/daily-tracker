@@ -11,14 +11,13 @@
 <meta property="og:url" content="https://ajaythakur8850.github.io/daily-tracker/"><meta property="og:type" content="website">
 <meta name="theme-color" content="#0068A9">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{--blue:#0068A9;--pink:#C2006F;--pinkB:#EC008C;--ink:#222;--mut:#5f6b76;--line:#e3e7ee;--card:rgba(255,255,255,.92);
 --g1:#1b7f3b;--g2:#7cc142;--am:#f59e0b;--rd:#d93025}
 *{box-sizing:border-box}
 html{min-height:100%;background:linear-gradient(160deg,#b9d3f5 0%,#d9d5f3 45%,#f6d3e8 100%)}
-body{margin:0;font-family:Roboto,Arial,sans-serif;color:var(--ink);min-height:100vh}
+body{margin:0;font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,system-ui,Roboto,'Helvetica Neue',Arial,sans-serif;color:var(--ink);min-height:100vh}
 .snow{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.55}
 .hidden{display:none!important}
 button,input,select{font:inherit}
@@ -88,7 +87,7 @@ body.snapping #snapArea{width:max-content;min-width:760px}body.snapping #snapAre
 .modal{position:fixed;inset:0;background:rgba(20,30,60,.45);display:grid;place-items:center;z-index:50;padding:16px}
 .modal .glass{max-width:380px;width:100%;padding:18px}
 @media(max-width:600px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{padding:12px}.tile h3{font-size:14px}.tile p{font-size:12px}.tile .ic{width:36px;height:36px}.kpi b{font-size:21px}.top .t{font-size:15px}}
-#loginView.lg{position:fixed;inset:0;z-index:50;overflow:auto;background:#F8F9FA;font-family:Roboto,Arial,sans-serif;color:#222;display:flex;flex-direction:column}
+#loginView.lg{position:fixed;inset:0;z-index:50;overflow:auto;background:#F8F9FA;font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,system-ui,Roboto,'Helvetica Neue',Arial,sans-serif;color:#222;display:flex;flex-direction:column}
 .lg-h{background:#0068A9;color:#fff;padding:48px 24px 96px;border-radius:0 0 50% 50%/0 0 48px 48px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 .lg-logo{background:#EC008C;color:#fff;font-weight:900;font-size:20px;letter-spacing:.06em;padding:10px 18px;border-radius:0 10px}
 .lg-h h1{margin:6px 0 0;font-size:28px;font-weight:900;line-height:1.15;color:#fff}.lg-h h1 span{color:#FFB3DD}
@@ -134,6 +133,11 @@ body.snapping .sortth .ar{display:none}
 .ct .pbr{display:flex;align-items:center;gap:6px}.ct .pbr .pb{flex:1}.ct .nd{font-size:10px;font-weight:900;white-space:nowrap}.ct .pb{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.45);overflow:hidden}.ct .pb i{display:block;height:5px;border-radius:3px}
 .ct .r4{display:grid;grid-template-columns:auto auto 1fr;gap:4px 10px;white-space:nowrap;margin-top:1px}.ct .r4>span{display:flex;flex-direction:column;line-height:1.15}.ct .r4>span:last-child{text-align:right}.ct .r4 small{font-size:8.5px;font-weight:700;opacity:.8;letter-spacing:.04em}.ct .r4 b{font-size:12px;font-weight:900}
 body.snapping .ctiles{grid-template-columns:repeat(5,minmax(0,1fr))}
+.greet{padding:14px 18px;margin:4px 0 12px}.greet .g1{font-size:20px;font-weight:900;color:#0068A9}.greet .g2{font-size:12.5px;color:#6C757D;margin-top:2px}.greet .g3{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:13px;color:#36506b}.greet .g3 b{color:#222}
+.tbstrip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}.tbh{font-size:12px;font-weight:900;letter-spacing:.06em;margin-bottom:6px}.tbh.tbtop{color:#1b7f3b}.tbh.tbbot{color:#d93025}
+.tbi{display:flex;align-items:center;gap:8px;width:100%;background:#F8F9FA;border:1px solid #E3E7EE;border-radius:8px;padding:6px 8px;margin-bottom:5px;cursor:pointer;font-family:inherit;font-size:12.5px;text-align:left;min-height:36px}.tbi .md{width:20px;text-align:center;font-size:15px}.tbi .tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){.tbstrip{grid-template-columns:1fr;gap:8px}}
+button,input,select,textarea{font-family:inherit}
 </style>
 </head>
 <body>
@@ -589,10 +593,21 @@ function legend(){if(Z())return '<div class="legend"><span><s style="background:
 function goHome(){S.view='home';render();window.scrollTo(0,0);}
 function openTracker(m){useMode(m);var ds=dates();S.date=ds[ds.length-1]||ST.asOn;S.divStore=null;S.view='dash';render();window.scrollTo(0,0);}
 function summary(m){var keep=MODE;useMode(m);var ds=dates(),d=ds[ds.length-1]||ST.asOn,t=totals(rows(d));useMode(keep);return {d:d,t:t};}
+
+function topBottom(rs){
+  var v=rs.filter(function(r){return r.open>0;});if(!v.some(function(r){return r.today>0;}))return '';
+  var srt=v.slice().sort(function(a,b){return b.st-a.st||b.today-a.today;}),top=srt.slice(0,3),bot=srt.slice(-3).reverse().filter(function(r){return top.indexOf(r)<0;}),md=['🥇','🥈','🥉'];
+  function it(r,i,isTop){var c=col(r.st);return '<button class="tbi" onclick="go(\'store\',\''+r.s+'\')"><span class="md">'+(isTop?md[i]:'⚠')+'</span><span class="tn"><b>'+r.s+'</b> '+esc(r.name)+'</span><span class="chip" style="background:'+c[0]+';color:'+c[1]+'">'+pc(r.st)+'</span></button>';}
+  return '<div class="glass pad tbstrip"><div class="tbc"><div class="tbh tbtop">TOP STORES</div>'+top.map(function(r,i){return it(r,i,true);}).join('')+'</div><div class="tbc"><div class="tbh tbbot">NEED PUSH</div>'+bot.map(function(r,i){return it(r,i,false);}).join('')+'</div></div>';
+}
 function vHome(){
   var cards=[['zs','#C2006F','<circle cx="8" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3h3l2.4 11.2a1 1 0 0 0 1 .8h9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="17" cy="5" r="3.2" fill="#C2006F"/><text x="17" y="6.5" font-size="4.4" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle" font-family="Arial">0</text>','Track unique zero-sale FMCG articles getting sold, store by store. Daily target: 15% of articles.'],
                ['eoss','#0068A9','<path d="M12 2v20M4.9 7l14.2 10M4.9 17L19.1 7"/>','Apps Winter EOSS stock sell-thru by qty. Daily target: 5% of opening stock.']];
-  return '<div class="tiles" style="margin-top:4px">'+cards.map(function(c){var m=c[0],sm=summary(m),t=sm.t;var keep=MODE;useMode(m);var cc=col(t.st);useMode(keep);
+  var hr=new Date().getHours(),gw=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening',fn=String((S.user&&S.user.name)||'').trim().split(/\s+/)[0]||'',fn2=fn?fn.charAt(0).toUpperCase()+fn.slice(1).toLowerCase():'',lu=lastUpload();
+  var sz=summary('zs'),se=summary('eoss'),okz,oke,nz,ne;(function(){var k=MODE;function f(d){var r=rows(d).filter(function(x){return x.open>0;});return [r.filter(function(x){return Math.round(x.st*10)/10>=DAILY_TARGET_PCT;}).length,r.length];}useMode('zs');var a=f(sz.d);okz=a[0];nz=a[1];useMode('eoss');a=f(se.d);oke=a[0];ne=a[1];useMode(k);})();
+  var greet='<div class="glass greet"><div class="g1">'+gw+(fn2?', '+esc(fn2):'')+'</div><div class="g2">'+fDay(todayStr())+' · '+(lu?'Last upload '+fD(lu.at.slice(0,10))+', '+fT(lu.at)+' by '+esc(lu.by):'No sale uploaded yet')+'</div>'+
+   '<div class="g3"><span>FMCG Zero Sale <b>'+pc(sz.t.st)+'</b> · '+okz+'/'+nz+' stores at target</span><span>Apps EOSS <b>'+pc(se.t.st)+'</b> · '+oke+'/'+ne+' stores at target</span></div></div>';
+  return greet+'<div class="tiles" style="margin-top:4px">'+cards.map(function(c){var m=c[0],sm=summary(m),t=sm.t;var keep=MODE;useMode(m);var cc=col(t.st);useMode(keep);
     return '<button class="tile glass" onclick="openTracker(\''+m+'\')"><div class="ic" style="background:'+c[1]+'"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+c[2]+'</svg></div><h3>'+TRK[m].name+'</h3><p>'+c[3]+'</p>'+
      '<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px"><span class="chip" style="background:'+cc[0]+';color:'+cc[1]+'">'+pc(t.st)+'</span><span>'+fD(sm.d)+': <b>'+n0(t.today)+'</b> '+(m==='zs'?'articles':'qty')+' sold of <b>'+n0(t.open)+'</b></span></div></button>';}).join('')+
    '</div>';

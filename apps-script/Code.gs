@@ -42,7 +42,8 @@ var SHEETS = {
   Users:        ['emp', 'name', 'role', 'store', 'pinHash', 'mustChange', 'active', 'dept'],
   EOSS_Sales:   ['key', 'date', 'store', 'at', 'by', 'val', 'arts', 'names'],
   EOSS_Uploads: ['at', 'by', 'file', 'dates', 'stores', 'lines', 'matched', 'qty'],
-  ZS_Sales:     ['key', 'date', 'store', 'at', 'by', 'arts', 'vals']
+  ZS_Sales:     ['key', 'date', 'store', 'at', 'by', 'arts', 'vals'],
+  ECOM_Uploads: ['key', 'date', 'time', 'fileDate', 'at', 'by', 'file', 'data']
 };
 
 var openSheet_ = function () { return SpreadsheetApp.openById(SHEET_ID); };
@@ -82,6 +83,23 @@ var sheetDb = function () {
   };
 };
 
+function ecomSave_(db, sn, at, by) {
+  var rec = { key: sn.date + '|' + sn.time, date: sn.date, time: sn.time, fileDate: sn.fileDate || '', at: at, by: by,
+    file: String(sn.file || '').slice(0, 120),
+    data: JSON.stringify({ st: sn.st || {}, names: sn.names || {}, tot: sn.tot || null, zone: sn.zone || null, india: sn.india || null, zname: sn.zname || '' }) };
+  var ex = db.all('ECOM_Uploads').some(function (r) { return r.key === rec.key; });
+  if (ex) db.update('ECOM_Uploads', 'key', rec.key, rec); else db.insert('ECOM_Uploads', rec);
+}
+function ecomList_(db) {
+  var L = [];
+  db.all('ECOM_Uploads').forEach(function (r) {
+    try { var o = JSON.parse(r.data || '{}'); o.date = String(r.date); o.time = String(r.time); o.fileDate = String(r.fileDate || ''); o.at = String(r.at); o.by = String(r.by); o.file = String(r.file || ''); L.push(o); } catch (e) {}
+  });
+  L.sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
+  var ds = []; L.forEach(function (x) { if (ds.indexOf(x.date) < 0) ds.push(x.date); });
+  var keep = ds.slice(-7);
+  return L.filter(function (x) { return keep.indexOf(x.date) >= 0; });
+}
 var handle_ = function (req) {
   var db = sheetDb(), env = makeEnv(), core = LeaveCore.create(db, env);
   if (req.action === 'login' || req.action === 'changePin') return core.handle(req);
@@ -107,7 +125,16 @@ var handle_ = function (req) {
       return { at: x.at, by: x.by, file: x.file, dates: String(x.dates).split(',').filter(String),
                stores: +x.stores || 0, lines: +x.lines || 0, matched: +x.matched || 0, qty: +x.qty || 0 };
     });
-    return { user: u, sales: sales, hourly: {}, uploads: ups, names: names, key: EOSS_KEY, zs: { sales: zs } };
+    return { user: u, sales: sales, hourly: {}, uploads: ups, names: names, key: EOSS_KEY, zs: { sales: zs }, ecom: ecomList_(db) };
+  }
+  if (req.action === 'ecomUpload') {
+    var ev;
+    try { ev = core.handle({ action: 'login', emp: req.emp, pin: req.pin }).user; }
+    catch (e) { throw new Error('Upload not allowed: ' + e.message); }
+    var sn = req.snap || {};
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(sn.date)) || !/^\d{2}:\d{2}$/.test(String(sn.time))) throw new Error('ECOM report date/time missing');
+    ecomSave_(db, sn, env.now(), ev.name);
+    return { ok: true };
   }
   if (req.action === 'eossUpload') {
     var v;

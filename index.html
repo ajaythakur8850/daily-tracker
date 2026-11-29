@@ -145,6 +145,12 @@ button,input,select,textarea{font-family:inherit}
 .top .arow{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.top .arow .btn{font-size:13px;padding:7px 14px;min-height:36px}
 .instlink{background:none;border:0;color:#0068A9;font-size:11px;font-weight:600;cursor:pointer;padding:2px 2px;text-decoration:underline;font-family:inherit}
 @media(max-width:600px){.top .acts{margin-left:0;align-items:flex-start;width:100%}.top .arow{justify-content:flex-start}.top .arow .btn{padding:6px 10px;font-size:12.5px}}
+.ekpis{grid-template-columns:repeat(5,minmax(0,1fr))}.ekpis .kpi small{display:block;font-size:11.5px;color:#6C757D;margin-top:4px;line-height:1.4}.ekpis .kpi b{font-size:22px}
+@media(max-width:900px){.ekpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.et .eg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 10px;margin-top:3px}.et .eg>span{flex-direction:row!important;justify-content:space-between;align-items:baseline;gap:5px}.et .eg small{white-space:nowrap}.et .po{font-size:11px;font-weight:700;opacity:.85}.ectiles{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px}.ectiles .et{padding:6px 8px}.ectiles .et .p{font-size:16px}.ectiles .et .nm{font-size:11px}.ectiles .et .eg{column-gap:8px!important;row-gap:3px!important}.ectiles .et .eg>span{flex-direction:column!important;align-items:flex-start!important;gap:0!important}.ectiles .et .eg b{white-space:nowrap;font-size:11.5px}.ectiles .et .eg small{font-size:8px}@media(max-width:900px){.ectiles{grid-template-columns:repeat(3,minmax(0,1fr))!important}}@media(max-width:600px){.ectiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}}.et .eg b i{font-style:normal;font-weight:700;font-size:10.5px;opacity:.9}.et .eg{column-gap:16px!important}@media(max-width:420px){.ectiles{grid-template-columns:repeat(2,minmax(0,1fr))}.et .eg{column-gap:8px!important;row-gap:5px!important}.et .eg>span{flex-direction:column!important;align-items:flex-start!important;gap:0!important}.et .eg b{white-space:nowrap;font-size:12px}}.et .eg>span{display:flex;flex-direction:column;line-height:1.15}.et .eg small{font-size:8px;font-weight:700;opacity:.85;letter-spacing:.03em}.et .eg b{font-size:11.5px;font-weight:900}
+.etab td,.etab th{white-space:nowrap}.etab td:nth-child(2),.etab th:nth-child(2){text-align:left}.elegend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:10px;font-size:12.5px}.elegend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}.etab tr.bench td{color:#6C757D;font-style:italic;background:#f8f9fa}
+.ebars{display:flex;align-items:flex-end;gap:10px;height:200px;padding-top:10px;overflow-x:auto}.eb{display:flex;flex-direction:column;align-items:center;min-width:48px}.ebb{width:34px;background:#0E8C7F;border-radius:4px 4px 0 0}.ebv{font-size:11px;font-weight:700;margin-bottom:3px}.ebl{font-size:11px;color:#6C757D;margin-top:4px}
+body.snapping .ekpis{grid-template-columns:repeat(5,minmax(0,1fr))}
 </style>
 </head>
 <body>
@@ -205,7 +211,8 @@ var STOCK_VERSION = '28nov';       // daily sell-thru target = 5% of opening EOS
 /* ==================== */
 </script>
 <script></script>
-<script></script>
+<script>
+</script>
 <script>var MGT_DATA={am:[],stores:[],staff:[]};</script>
 <script>// ===== Leave Planner core logic (shared by the web page demo and Google Apps Script) =====
 var LeaveCore = (function () {
@@ -495,8 +502,10 @@ function resetDemo(){ls(DKEY,null);mem=null;logout();toast('Sample reset');}
 function sampleEoss(req){
   var u=null; try{u=core.handle({action:'load',token:req.token,month:todayStr().slice(0,7)}).user;}catch(e){throw e;}
   var E=tables().EOSS;
-  var Zt=tables().ZS;
-  if(req.action==='eossLoad') return {user:u,sales:E.sales,hourly:E.hourly,uploads:E.uploads.slice(-30),names:E.names,zs:{sales:Zt.sales}};
+  var Zt=tables().ZS,TT=tables();if(!TT.ECOM||(TT.ECOM.length&&TT.ECOM[0].demo&&TT.ECOM.length<2)){TT.ECOM=(typeof ECOM_DEMO_LIST!=='undefined')?ECOM_DEMO_LIST.slice():[];save();}
+  if(req.action==='eossLoad') return {user:u,sales:E.sales,hourly:E.hourly,uploads:E.uploads.slice(-30),names:E.names,zs:{sales:Zt.sales},ecom:TT.ECOM};
+  if(req.action==='ecomUpload'){var v2;try{v2=core.handle({action:'login',emp:req.emp,pin:req.pin}).user;}catch(e){throw new Error('Upload not allowed: '+e.message);}
+    if(TT.ECOM.length&&TT.ECOM[0].demo)TT.ECOM=[];var sn=req.snap;sn.at=req.at;sn.by=v2.name;TT.ECOM=TT.ECOM.filter(function(x){return !(x.date===sn.date&&x.time===sn.time);});TT.ECOM.push(sn);TT.ECOM.sort(function(a,b){return (a.date+a.time).localeCompare(b.date+b.time);});save();return {ok:true};}
   if(req.action==='eossUpload'){
     var v;try{v=core.handle({action:'login',emp:req.emp,pin:req.pin}).user;}catch(e){throw new Error('Upload not allowed: '+e.message);}
     u=v;
@@ -522,7 +531,7 @@ function applyUpload(E,agg,at,by,meta){
 }
 function api(action,p){
   p=p||{};p.action=action;if(S.token&&!p.token)p.token=S.token;
-  if(!API_URL)return new Promise(function(res,rej){setTimeout(function(){try{var q=JSON.parse(JSON.stringify(p));res(/^eoss/.test(action)?sampleEoss(q):core.handle(q));}catch(e){rej(e);}},100);});
+  if(!API_URL)return new Promise(function(res,rej){setTimeout(function(){try{var q=JSON.parse(JSON.stringify(p));res(/^(eoss|ecom)/.test(action)?sampleEoss(q):core.handle(q));}catch(e){rej(e);}},100);});
   return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)}).then(function(r){return r.json();}).then(function(j){if(!j.ok)throw new Error(j.error||'Server error');return j.data;});
 }
 function handleErr(e){var m=e&&e.message||String(e);if(/sign in again|expired/i.test(m)){logout();$('lErr').textContent=m;}else toast(m);}
@@ -562,7 +571,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261129024812';
+var APP_BUILD='20261129035153';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -613,6 +622,115 @@ function topBottom(rs){
   function it(r,i,isTop){var c=col(r.st);return '<button class="tbi" onclick="go(\'store\',\''+r.s+'\')"><span class="md">'+(isTop?md[i]:'⚠')+'</span><span class="tn"><b>'+r.s+'</b> '+esc(r.name)+'</span><span class="chip" style="background:'+c[0]+';color:'+c[1]+'">'+pc(r.st)+'</span></button>';}
   return '<div class="glass pad tbstrip"><div class="tbc"><div class="tbh tbtop">TOP STORES</div>'+top.map(function(r,i){return it(r,i,true);}).join('')+'</div><div class="tbc"><div class="tbh tbbot">NEED PUSH</div>'+bot.map(function(r,i){return it(r,i,false);}).join('')+'</div></div>';
 }
+/* ================= ECOM OMS tracker ================= */
+var EK=[{i:4,k:'can',n:'Cancel %'},{i:2,k:'pk',n:'Packing >30 min %'},{i:8,k:'dq',n:'Delta %'},{i:11,k:'dly',n:'Delayed %'}];
+var EBAND=[['#d93025','#fff','Delayed orders'],['#f59e0b','#2b1900','Packing &gt; 30 min (no delays)'],['#7cc142','#10240a','No delays · Cancel or Delta 5%+'],['#1b7f3b','#fff','No delays · Cancel &amp; Delta below 5%']];
+function eStatus(v){if((+v[10]||0)>0)return 0;if((+v[1]||0)>0)return 1;if((+v[4]||0)<0.05&&(+v[8]||0)<0.05)return 3;return 2;}
+function eCellBand(k,v){if(k===11)return (+v)>0?0:3;if(k===2)return (+v)>0?1:3;return (+v)<0.05?3:2;}
+function EC(){return (S.data&&S.data.ecom)||[];}
+function eDates(){var o={};EC().forEach(function(x){o[x.date]=1;});return Object.keys(o).sort();}
+function eSnaps(d){return EC().filter(function(x){return x.date===d;});}
+function eLatest(d){var a=eSnaps(d);return a.length?a[a.length-1]:null;}
+function ep(v){return v==null||isNaN(v)?'–':(v*100).toFixed(1)+'%';}
+function eRank(sn){
+  var codes=Object.keys(sn.st).filter(function(s){return (+sn.st[s][0]||0)>0;}).sort(),res={};
+  codes.forEach(function(s){res[s]={kp:{},score:0};});
+  EK.forEach(function(k){
+    var arr=codes.map(function(s){return [s,+sn.st[s][k.i]||0];}).sort(function(a,b){return a[1]-b[1];}),n=arr.length;
+    var i=0;while(i<n){var j=i;while(j+1<n&&arr[j+1][1]===arr[i][1])j++;var r=i/(Math.max(1,n-1));for(var t=i;t<=j;t++){res[arr[t][0]].kp[k.k]=r;}i=j+1;}
+  });
+  codes.forEach(function(s){var a=0;EK.forEach(function(k){a+=res[s].kp[k.k];});res[s].score=a/EK.length;});
+  var ord=codes.slice().sort(function(a,b){return res[a].score-res[b].score||a.localeCompare(b);});
+  ord.forEach(function(s,i){res[s].rank=i+1;});res._n=ord.length;return res;
+}
+function eBand(r){return r>=0.75?0:r>=0.5?1:r>0.25?2:3;}   // r: 0 best .. 1 worst
+function eBandScore(rank,n){var f=n>1?(rank-1)/(n-1):0;return eBand(f);}
+function openEcom(){var ds=eDates();S.edate=ds[ds.length-1]||todayStr();S.view='edash';render();window.scrollTo(0,0);}
+function ecomCard(){
+  var ds=eDates(),d=ds[ds.length-1],sn=d?eLatest(d):null,t=sn&&sn.tot;
+  return '<button class="tile glass" onclick="openEcom()"><div class="ic" style="background:#0E8C7F"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg></div><h3>ECOM OMS Tracker</h3><p>Tracking online orders store by store: packing over 30 min, delays, cancellations and delta.</p>'+
+   (t?'<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px"><span>'+fD(d)+': <b>'+n0(t[0])+'</b> orders · Cancel <b>'+ep(t[4])+'</b></span></div>':'<div class="sub" style="margin-top:12px">No ECOM file uploaded yet</div>')+'</button>';
+}
+function renderEcom(){
+  $('homeBtn').classList.remove('hidden');$('upBtn').classList.add('hidden');$('trkName').textContent='ECOM OMS Tracker';$('tabs').classList.remove('hidden');
+  $('tabs').innerHTML=[['edash','Dashboard'],['estores','Store-wise'],['etrend','Hourly trend']].map(function(t){return '<button class="tab'+(S.view===t[0]?' on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';}).join('');
+  var ds=eDates();if(!S.edate||ds.indexOf(S.edate)<0)S.edate=ds[ds.length-1];
+  var sn=S.edate?eLatest(S.edate):null;
+  if(!sn){$('view').innerHTML='<div class="glass pad">No ECOM OMS file uploaded yet. Use <b>⬆ Upload Excel</b> on Home and choose the Store_wise ECOM file.</div>';return;}
+  $('view').innerHTML=({edash:eDash,estores:eStores,etrend:eTrend})[S.view](sn,ds);
+}
+function eBar(sn,ds,extra){
+  ds=ds.slice(-7);var sel='<select aria-label="Date" onchange="S.edate=this.value;render()">'+ds.map(function(d){return '<option value="'+d+'"'+(d===S.edate?' selected':'')+'>'+fDay(d)+'</option>';}).join('')+'</select>';
+  var ub='<button class="btn ghost sm" onclick="go(\'upload\')">⬆ Upload ECOM file</button>';extra=ub+(extra||'');
+  return '<div class="toolbar">'+sel+'<span class="sub" style="margin-left:auto">Report for '+fD(sn.date)+' · file '+(sn.fileDate?fD(sn.fileDate)+', ':'')+fT('0000-00-00 '+sn.time)+' · uploaded '+fD(sn.at.slice(0,10))+', '+fT(sn.at)+' by '+esc(sn.by)+'</span>'+(extra?'<span class="snapbtns">'+extra+'</span>':'')+'</div>';
+}
+function eCmp(v,b){if(b==null||v==null)return '';var better=v<=b;return '<span style="color:'+(better?'#1b7f3b':'#d93025')+';font-weight:700">'+(better?'▼ better':'▲ worse')+'</span>';}
+function eKpis(sn){
+  var t=sn.tot,z=sn.zone||[],a=sn.india||[];
+  function card(lab,val,sub,cls){return '<div class="kpi glass'+(cls||'')+'"><span>'+lab+'</span><b>'+val+'</b><small>'+sub+'</small></div>';}
+  var h=card('ORDERS RECEIVED',n0(t[0]),'Delivered '+n0(t[9]))+card('PACKING > 30 MIN',n0(t[1])+' · '+ep(t[2]),'of orders received')+card('DELAYED',n0(t[10])+' · '+ep(t[11]),'of orders delivered')+card('CANCELLED',n0(t[3])+' · '+ep(t[4]),'COD '+n0(t[5])+' · Paid '+n0(t[6]))+card('DELTA QTY',n0(t[7])+' · '+ep(t[8]),'short / missing qty');
+  return '<div class="kpis ekpis">'+h+'</div>';
+}
+function eLegend(){return '<div class="elegend">'+EBAND.map(function(b){return '<span><i style="background:'+b[0]+'"></i>'+b[2]+'</span>';}).join('')+'</div>';}
+function eDash(sn,ds){
+  var rk=eRank(sn),codes=Object.keys(sn.st).sort();
+  var SB='<button class="btn sm" onclick="snapshot(\'ecomSnap\',\'Dashboard\')">📷 Snapshot</button>';
+  var tiles=codes.map(function(s){var v=sn.st[s],b=(+v[0]||0)>0?EBAND[eStatus(v)]:['#9aa5b1','#fff'];
+    return '<button class="ct et" style="background:'+b[0]+';color:'+b[1]+'" onclick="go(\'estores\')"><span class="r1"><span class="p">'+n0(v[0])+' <small class="po">orders</small></span></span><span class="nm">'+s+' '+esc((sn.names||{})[s]||'')+'</span>'+
+     '<span class="eg"><span><small>PACK&gt;30</small><b>'+n0(v[1])+' <i>· '+ep(v[2])+'</i></b></span><span><small>DELAY</small><b>'+n0(v[10])+' <i>· '+ep(v[11])+'</i></b></span><span><small>CANCEL</small><b>'+n0(v[3])+' <i>· '+ep(v[4])+'</i></b></span><span><small>DELTA QTY</small><b>'+n0(v[7])+' <i>· '+ep(v[8])+'</i></b></span></span></button>';}).join('');
+  return eBar(sn,ds,SB)+'<div id="ecomSnap"><div class="snaponly snaphead" style="margin-bottom:10px"><b>ECOM OMS · '+fD(sn.date).toUpperCase()+'</b><span>'+fDay(sn.date)+'</span></div>'+eKpis(sn)+
+   '<div class="glass pad" style="margin-top:14px"><h2 style="margin:0 0 10px">STORE <em>PERFORMANCE</em></h2><div class="ctiles ectiles">'+tiles+'</div>'+eLegend()+'</div></div>';
+}
+function eStores(sn,ds){
+  var rk=eRank(sn),codes=Object.keys(sn.st),o=S.esort||{k:'rank',d:1},SN=['Delayed','Packing','Green','Dark green'];
+  var EO=[0,1,2,9,10,11,3,4,5,6,7,8],cols=[['rank','Status'],['s','Store'],[0,'Orders'],[1,'Pack >30'],[2,'Pack >30 %'],[9,'Delivered'],[10,'Delayed'],[11,'Delayed %'],[3,'Cancelled'],[4,'Cancel %'],[5,'COD canc.'],[6,'Paid canc.'],[7,'Delta qty'],[8,'Delta %']];
+  function val(s,k){return k==='rank'?eStatus(sn.st[s])*1000+(+sn.st[s][0]||0)/1000:k==='s'?s:(+sn.st[s][k]||0);}
+  codes.sort(function(a,b){var x=val(a,o.k),y=val(b,o.k);return (typeof x==='string'?x.localeCompare(y):(x-y))*o.d||a.localeCompare(b);});
+  var kmap={2:'pk',4:'can',8:'dq',11:'dly'};
+  function th(c){var on=o.k===c[0];return '<th class="sortth'+(on?' on':'')+'" onclick="S.esort={k:'+(typeof c[0]==='number'?c[0]:'\''+c[0]+'\'')+',d:'+(on?-o.d:(c[0]==='rank'||c[0]==='s'?1:-1))+'};render()">'+c[1]+'<span class="ar">'+(on?(o.d<0?' ▼':' ▲'):' ⇅')+'</span></th>';}
+  function cell(s,k){var v=sn.st[s][k];if(kmap[k]){var b=EBAND[eCellBand(k,v)];return '<td>'+(b?'<span class="chip" style="background:'+b[0]+';color:'+b[1]+'">'+ep(v)+'</span>':ep(v))+'</td>';}return '<td>'+n0(v)+'</td>';}
+  function sumRow(lab,arr,cls){if(!arr)return '';return '<tr class="'+cls+'"><td></td><td>'+lab+'</td>'+EO.map(function(k){return '<td>'+(kmap[k]?ep(arr[k]):n0(arr[k]))+'</td>';}).join('')+'</tr>';}
+  return eBar(sn,ds,'<button class="btn sm" onclick="snapshot(\'snapArea\',\'Store-wise\')">📷 Snapshot</button>')+'<div class="glass pad" id="snapArea"><div class="snaphead"><b>ECOM OMS · STORE-WISE · '+fD(sn.date).toUpperCase()+'</b><span>'+fDay(sn.date)+'</span></div><div class="tw"><table class="etab"><thead><tr>'+cols.map(th).join('')+'</tr></thead><tbody>'+
+   codes.map(function(s){var es=eStatus(sn.st[s]),eb=EBAND[es];return '<tr><td><span class="chip" style="background:'+eb[0]+';color:'+eb[1]+'">'+SN[es]+'</span></td><td><b>'+s+'</b> '+esc((sn.names||{})[s]||'')+'</td>'+EO.map(function(k){return cell(s,k);}).join('')+'</tr>';}).join('')+
+   sumRow('Region total',sn.tot,'tot')+sumRow(esc(sn.zname?sn.zname.replace(/^ZONE\s*·\s*/i,'Zone · '):'Zone'),sn.zone,'bench')+sumRow('All India',sn.india,'bench')+'</tbody></table></div>'+eLegend()+'</div>';
+}
+function eTrend(sn,ds){
+  var L=eSnaps(S.edate),codes=Object.keys(sn.st).sort(),TM=function(x){return fT('0000-00-00 '+x.time);};
+  var mx=Math.max.apply(null,L.map(function(x){return Math.max(+x.tot[1]||0,+x.tot[10]||0);}).concat([1]));
+  var bars=L.map(function(x){var a=(+x.tot[1]||0)/mx*130,b=(+x.tot[10]||0)/mx*130;return '<div class="eb"><div style="display:flex;align-items:flex-end;gap:4px;height:150px"><div style="display:flex;flex-direction:column;align-items:center"><div class="ebv">'+n0(x.tot[1])+'</div><div class="ebb" style="height:'+Math.max(3,a)+'px;background:#f59e0b"></div></div><div style="display:flex;flex-direction:column;align-items:center"><div class="ebv">'+n0(x.tot[10])+'</div><div class="ebb" style="height:'+Math.max(3,b)+'px;background:#d93025"></div></div></div><div class="ebl">'+TM(x)+'</div></div>';}).join('');
+  function mtx(title,ki,pi,col){
+    return '<div class="glass pad" style="margin-top:14px"><h2>'+title+' <em>BY HOUR</em></h2><div class="tw"><table class="etab"><thead><tr><th>Store</th>'+L.map(function(x){return '<th>'+TM(x)+'</th>';}).join('')+'</tr></thead><tbody>'+
+     codes.map(function(s){return '<tr><td><b>'+s+'</b> '+esc((sn.names||{})[s]||'')+'</td>'+L.map(function(x){var v=x.st[s]||[];var n=+v[ki]||0;return '<td>'+(n>0?'<span class="chip" style="background:'+col[0]+';color:'+col[1]+'">'+n0(n)+' · '+ep(v[pi])+'</span>':'<span class="sub">0</span>')+'</td>';}).join('')+'</tr>';}).join('')+
+     '<tr class="tot"><td>Region total</td>'+L.map(function(x){return '<td>'+n0(x.tot[ki])+' · '+ep(x.tot[pi])+'</td>';}).join('')+'</tr></tbody></table></div></div>';
+  }
+  return eBar(sn,ds)+'<div class="glass pad"><h2>PACKING &gt; 30 MIN <em>AND</em> DELAYED · '+fD(S.edate).toUpperCase()+'</h2><div class="elegend" style="margin:0 0 6px"><span><i style="background:#f59e0b"></i>Packing &gt; 30 min (orders)</span><span><i style="background:#d93025"></i>Delayed (orders)</span></div><div class="ebars">'+bars+'</div>'+
+   '<div class="tw" style="margin-top:10px"><table><thead><tr><th>Update time</th><th>Orders</th><th>Packing &gt; 30 min</th><th>Delivered</th><th>Delayed</th><th>Uploaded by</th></tr></thead><tbody>'+
+   L.slice().reverse().map(function(x){var t=x.tot;return '<tr><td><b>'+TM(x)+'</b></td><td>'+n0(t[0])+'</td><td>'+n0(t[1])+' · '+ep(t[2])+'</td><td>'+n0(t[9])+'</td><td>'+n0(t[10])+' · '+ep(t[11])+'</td><td class="sub">'+esc(x.by)+'</td></tr>';}).join('')+'</tbody></table></div>'+(L.length<2?'<div class="sub" style="margin-top:8px">Upload the ECOM file every hour to build the hour-by-hour view.</div>':'')+'</div>'+
+   mtx('PACKING &gt; 30 MIN',1,2,['#f59e0b','#2b1900'])+mtx('DELAYED',10,11,['#d93025','#fff']);
+}
+/* ---- reading the ECOM Store_wise file ---- */
+function isEcomGrid(g){return g.some(function(r){var j=r.join('|').toLowerCase();return j.indexOf('site code')>=0&&j.indexOf('orders received')>=0;});}
+function eNum(x,pct){var s=String(x==null?'':x).replace(/,/g,'').trim();if(s==='')return 0;var n=parseFloat(s);if(isNaN(n))return 0;if(/%$/.test(s))return n/100;if(pct&&n>1)return n/100;return n;}
+function parseEcom(grid,file){
+  var hi=-1;grid.some(function(r,i){var j=r.join('|').toLowerCase();if(j.indexOf('site code')>=0&&j.indexOf('orders received')>=0){hi=i;return true;}});
+  var H=grid[hi].map(function(c){return String(c).toLowerCase().replace(/\s+/g,' ').trim();});
+  function col(re){for(var i=0;i<H.length;i++)if(re.test(H[i]))return i;return -1;}
+  var ci={sc:col(/^site code/),sn:col(/^site name/),c:[col(/^orders received/),col(/^packing > ?30/),col(/^% packing/),col(/^orders cancelled/),col(/^% cancel/),col(/^cod cancel/),col(/^paid cancel/),col(/^delta qty/),col(/^% delta/),col(/^orders delivered/),col(/^delayed$/),col(/^% delayed/)]};
+  if(ci.sc<0||ci.c.indexOf(-1)>=0){$('upPrev').innerHTML='<div class="err">This looks like an ECOM file but some columns are missing. Expected: Site Code, Orders Received, Packing &gt; 30 min, % Packing, Orders Cancelled, % Cancelled, COD/Paid Cancelled, Delta Qty, % Delta, Orders Delivered, Delayed, % Delayed.</div>';return;}
+  var pctIdx={2:1,4:1,8:1,11:1},st={},names={},tot=null,zone=null,india=null,zname='';
+  function vals(r){return ci.c.map(function(c,k){return eNum(r[c],pctIdx[k]);});}
+  grid.slice(hi+1).forEach(function(r){var code=String(r[ci.sc]||'').trim().toUpperCase(),a=String(r[0]||'').trim().toUpperCase();
+    if(/^[A-Z]{1,3}\d{1,3}$/.test(code)){st[code]=vals(r);names[code]=String(r[ci.sn]||'');}
+    else if(/^GRAND TOTAL/.test(a))tot=vals(r);else if(/^ZONE/.test(a)){zone=vals(r);zname=String(r[0]);}else if(/^ALL INDIA/.test(a))india=vals(r);});
+  var codes=Object.keys(st);if(!codes.length){$('upPrev').innerHTML='<div class="err">No store rows found in the ECOM file.</div>';return;}
+  if(!tot){tot=[0,0,0,0,0,0,0,0,0,0,0,0];codes.forEach(function(s){[0,1,3,5,6,7,9,10].forEach(function(k){tot[k]+=st[s][k];});});tot[2]=tot[0]?tot[1]/tot[0]:0;tot[4]=tot[0]?tot[3]/tot[0]:0;tot[11]=tot[9]?tot[10]/tot[9]:0;}
+  var m=String(file).match(/(\d{1,2})[-_ ]([A-Za-z]{3})[-_ ](\d{4})[_ -]?(\d{2})(\d{2})/),MI={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12},d=todayStr(),tm=nowStr().slice(11,16);
+  if(m&&MI[m[2].toLowerCase()]){d=m[3]+'-'+pad(MI[m[2].toLowerCase()])+'-'+pad(+m[1]);tm=m[4]+':'+m[5];}
+  var fd=d,dd=new Date(d+'T12:00:00');dd.setDate(dd.getDate()-1);var yd=dd.getFullYear()+'-'+pad(dd.getMonth()+1)+'-'+pad(dd.getDate());d=(+tm.slice(0,2)<9)?yd:fd;
+  PENDING={ecom:{date:d,fileDate:fd,time:tm,file:file,st:st,names:names,tot:tot,zone:zone,india:india,zname:zname}};
+  $('upPrev').innerHTML='<div class="kpis"><div class="kpi glass"><span>FILE TYPE</span><b style="font-size:18px">ECOM OMS</b></div><div class="kpi glass"><span>REPORT FOR</span><select id="ecDate" style="margin-top:4px;font-size:15px;font-weight:700" onchange="PENDING.ecom.date=this.value"><option value="'+yd+'"'+(d===yd?' selected':'')+'>'+fD(yd)+' (previous day, final)</option><option value="'+fd+'"'+(d===fd?' selected':'')+'>'+fD(fd)+' (today, hourly)</option></select><small class="sub">File '+fD(fd)+', '+fT('0000-00-00 '+tm)+'</small></div><div class="kpi glass"><span>STORES</span><b>'+codes.length+'</b></div><div class="kpi glass"><span>ORDERS · CANCEL %</span><b style="font-size:18px">'+n0(tot[0])+' · '+ep(tot[4])+'</b></div></div>'+
+   '<div class="sub" style="margin-bottom:8px">Files before 9 AM are taken as the previous day\'s final report; later files as today\'s hourly update. Change it above if needed.</div>'+(m?'':'<div class="sub" style="color:#b45309;margin-bottom:8px">Date and time not found in the file name, so today and now are used.</div>')+'<button class="btn" onclick="confirmUpload()">Update ECOM OMS for everyone</button> <button class="btn ghost" onclick="PENDING=null;render()">Cancel</button>';
+}
 function vHome(){
   var cards=[['zs','#C2006F','<circle cx="8" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3h3l2.4 11.2a1 1 0 0 0 1 .8h9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="17" cy="5" r="3.2" fill="#C2006F"/><text x="17" y="6.5" font-size="4.4" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle" font-family="Arial">0</text>','Track unique zero-sale FMCG articles getting sold, store by store. Daily target: 15% of articles.'],
                ['eoss','#0068A9','<path d="M12 2v20M4.9 7l14.2 10M4.9 17L19.1 7"/>','Apps Winter EOSS stock sell-thru by qty. Daily target: 5% of opening stock.']];
@@ -623,14 +741,14 @@ function vHome(){
   return greet+'<div class="tiles" style="margin-top:4px">'+cards.map(function(c){var m=c[0],sm=summary(m),t=sm.t;var keep=MODE;useMode(m);var cc=col(t.st);useMode(keep);
     return '<button class="tile glass" onclick="openTracker(\''+m+'\')"><div class="ic" style="background:'+c[1]+'"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+c[2]+'</svg></div><h3>'+TRK[m].name+'</h3><p>'+c[3]+'</p>'+
      '<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px"><span class="chip" style="background:'+cc[0]+';color:'+cc[1]+'">'+pc(t.st)+'</span><span>'+fD(sm.d)+': <b>'+n0(t.today)+'</b> '+(m==='zs'?'articles':'qty')+' sold of <b>'+n0(t.open)+'</b></span></div></button>';}).join('')+
-   '</div>';
+   ecomCard()+'</div>';
 }
 var TITLES={dash:'Region Dashboard',stores:'Store-wise',hourly:'Hourly Tracker',divs:'Division-wise',upload:'Upload Sale Excel',store:'Store Detail'};
 function go(v,arg){S.view=v;if(v==='store')S.store=arg;render();window.scrollTo(0,0);}
 function render(){render0();setBand();navRecord();}
 /* ---------- page history: ‹ › buttons and phone Back ---------- */
 var NAV={stack:[],i:-1,busy:false};
-function navSnap(){return {view:S.view,mode:MODE,store:S.store||null,date:S.date||null,ds:S.divStore||null};}
+function navSnap(){return {view:S.view,mode:MODE,store:S.store||null,date:S.date||null,ds:S.divStore||null,ed:S.edate||null};}
 function navSame(a,b){return a&&b&&a.view===b.view&&a.mode===b.mode&&(a.view!=='store'||a.store===b.store);}
 function navRecord(){
   if(NAV.busy||!S.token)return;var n=navSnap(),cur=NAV.stack[NAV.i];
@@ -642,12 +760,13 @@ function navRecord(){
 function navBtns(){var b=$('navBack'),f=$('navFwd');if(b)b.disabled=NAV.i<=0;if(f)f.disabled=NAV.i>=NAV.stack.length-1;}
 function navGo(d){var j=NAV.i+d;if(j<0||j>=NAV.stack.length)return;try{history.go(d);}catch(e){navShow(j);}}
 function navShow(j){var n=NAV.stack[j];if(!n)return;NAV.i=j;NAV.busy=true;
-  try{if(n.mode!==MODE)useMode(n.mode);S.view=n.view;S.store=n.store;if(n.date)S.date=n.date;S.divStore=n.ds;render();window.scrollTo(0,0);}finally{NAV.busy=false;}navBtns();}
+  try{if(n.mode!==MODE)useMode(n.mode);S.view=n.view;S.store=n.store;if(n.date)S.date=n.date;S.divStore=n.ds;if(n.ed)S.edate=n.ed;render();window.scrollTo(0,0);}finally{NAV.busy=false;}navBtns();}
 window.addEventListener('popstate',function(e){var j=e.state&&typeof e.state.nav==='number'?e.state.nav:null;if(j===null||!S.token)return;navShow(j);});
 function navReset(){NAV.stack=[];NAV.i=-1;navBtns();}
 
 function render0(){
   ZC={};
+  if(/^e(dash|stores|trend)$/.test(S.view)){renderEcom();return;}
   var home=S.view==='home',up=S.view==='upload';$('homeBtn').classList.toggle('hidden',home);$('upBtn').classList.toggle('hidden',!home);
   $('trkName').textContent=home?'Jharkhand Store Trackers':up?'Upload Hourly Sale Report':TRK[MODE].name;$('tabs').classList.toggle('hidden',home||up);
   if(home){$('view').innerHTML=vHome();return;}
@@ -658,7 +777,7 @@ function render0(){
   $('view').innerHTML=({home:vHome,dash:vDash,stores:vStores,divs:vDivs,upload:vUpload,store:vStore})[S.view]();
 }
 function dateBar(extra){
-  var ds=dates(),lu=lastUpload();
+  var ds=dates().slice(-7),lu=lastUpload();if(ds.indexOf(S.date)<0&&S.date)ds.push(S.date);
   var sel=ds.length?'<select id="dSel" aria-label="Date" onchange="S.date=this.value;render()">'+ds.map(function(d){return '<option value="'+d+'"'+(d===S.date?' selected':'')+'>'+fDay(d)+(SALES()[d]?'':' – no upload yet')+'</option>';}).join('')+'</select>':'<b>'+fDay(S.date)+'</b>';
   return '<div class="toolbar">'+sel+'<span class="sub" style="margin-left:auto">'+(lu?'Last update '+fD(lu.at.slice(0,10))+', '+fT(lu.at)+' by '+esc(lu.by):'No sale uploaded yet')+'</span>'+(extra?'<span class="snapbtns">'+extra+'</span>':'')+'</div>';
 }
@@ -781,7 +900,7 @@ function snapshot(id,label){
   id=id||'snapArea';label=label||'Store-wise';
   toast('Preparing snapshot…');var cap=snapCaption(),bn=null;
   loadH2C().then(function(){document.body.classList.add('snapping');try{bn=document.createElement('div');bn.className='capbanner';bn.textContent=cap;$(id).insertBefore(bn,$(id).firstChild);}catch(e){}document.body.classList.toggle('snapfull',id==='snapFull');return html2canvas($(id),{backgroundColor:'#ffffff',scale:2,windowWidth:Math.max(window.innerWidth,1000),ignoreElements:function(el){return el.classList&&el.classList.contains('nosnap');}});})
-  .then(function(cv){if(bn)bn.remove();document.body.classList.remove('snapping','snapfull');cv.toBlob(function(b){if(SNAP)URL.revokeObjectURL(SNAP.url);SNAP={blob:b,url:URL.createObjectURL(b),cap:cap,name:(Z()?'FMCG-ZeroSale-':'EOSS-')+label+'-'+S.date+'.png'};showSnap();},'image/png');})
+  .then(function(cv){if(bn)bn.remove();document.body.classList.remove('snapping','snapfull');cv.toBlob(function(b){if(SNAP)URL.revokeObjectURL(SNAP.url);SNAP={blob:b,url:URL.createObjectURL(b),cap:cap,name:(/^e(dash|stores|trend)$/.test(S.view)?'ECOM-OMS-'+label+'-'+S.edate:(Z()?'FMCG-ZeroSale-':'EOSS-')+label+'-'+S.date)+'.png'};showSnap();},'image/png');})
   .catch(function(e){if(bn)bn.remove();document.body.classList.remove('snapping','snapfull');toast(e.message);});
 }
 function showSnap(){
@@ -794,7 +913,7 @@ function showSnap(){
   document.body.appendChild(m);
 }
 function closeSnap(){var m=$('snapModal');if(m)m.remove();}
-function snapCaption(){var n=new Date(),h=n.getHours(),m=n.getMinutes(),t=((h%12)||12)+':'+(m<10?'0':'')+m+' '+(h<12?'AM':'PM');return (Z()?'FMCG Zero Sale Till ':'Apps EOSS Sale Till ')+t;}
+function snapCaption(){var n=new Date(),h=n.getHours(),m=n.getMinutes(),t=((h%12)||12)+':'+(m<10?'0':'')+m+' '+(h<12?'AM':'PM');return (/^e(dash|stores|trend)$/.test(S.view)?'ECOM OMS Till ':Z()?'FMCG Zero Sale Till ':'Apps EOSS Sale Till ')+t;}
 function isIOS(){var u=navigator.userAgent||'';return /iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&'ontouchend' in document);}
 function copyCap(){var c=SNAP&&SNAP.cap||snapCaption();try{navigator.clipboard.writeText(c).then(function(){toast('Message copied – paste it in WhatsApp');},function(){toast(c);});}catch(e){toast(c);}}
 function snapShare(){var f=new File([SNAP.blob],SNAP.name,{type:'image/png'}),cap=SNAP.cap||snapCaption();try{navigator.clipboard&&navigator.clipboard.writeText(cap).catch(function(){});}catch(e){}
@@ -806,7 +925,7 @@ function snapDownload(){var a=document.createElement('a');a.href=SNAP.url;a.down
 var PENDING=null;
 function vUpload(){
   var U=S.data.uploads.slice().reverse();
-  return '<div class="glass pad"><h2>UPLOAD <em>SALE REPORT</em></h2><div class="glass pad" style="margin-bottom:12px;background:#f7faff"><div style="font-weight:700">Verify yourself before uploading</div><div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:1 1 160px"><label for="uEmp">E-Code</label><input id="uEmp" inputmode="numeric" value="'+esc(S.user.emp)+'"></div><div style="flex:1 1 160px"><label for="uPin">PIN</label><input id="uPin" type="password" inputmode="numeric"></div></div></div><div class="drop"><div class="sub" style="margin-bottom:8px">One upload updates <b>both</b> trackers: Apps Winter EOSS (qty) and FMCG Zero Sale (unique articles).</div><div style="font-weight:700;margin-bottom:8px">Choose the 0ANALYSIS_PATTERN sale file (.xls / .xlsx / .csv)</div><input type="file" id="upFile" accept=".xls,.xlsx,.csv,.htm,.html" onchange="readFile(this.files[0])" style="max-width:360px;margin:0 auto"><div class="sub" style="margin-top:8px">Only Apps EOSS articles from the stock list are counted (Qty only). Uploading the same day again replaces that day\'s figure for those stores and adds a new hourly point.</div></div><div id="upPrev" style="margin-top:12px"></div></div>'+
+  return '<div class="glass pad"><h2>UPLOAD <em>SALE REPORT</em></h2><div class="glass pad" style="margin-bottom:12px;background:#f7faff"><div style="font-weight:700">Verify yourself before uploading</div><div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:1 1 160px"><label for="uEmp">E-Code</label><input id="uEmp" inputmode="numeric" value="'+esc(S.user.emp)+'"></div><div style="flex:1 1 160px"><label for="uPin">PIN</label><input id="uPin" type="password" inputmode="numeric"></div></div></div><div class="drop"><div class="sub" style="margin-bottom:8px">The <b>0ANALYSIS</b> sale file updates Apps Winter EOSS and FMCG Zero Sale. The <b>Store_wise ECOM</b> file updates ECOM OMS. The portal recognises which file you chose.</div><div style="font-weight:700;margin-bottom:8px">Choose the 0ANALYSIS sale file or the Store_wise ECOM file (.xls / .xlsx / .csv)</div><input type="file" id="upFile" accept=".xls,.xlsx,.csv,.htm,.html" onchange="readFile(this.files[0])" style="max-width:360px;margin:0 auto"><div class="sub" style="margin-top:8px">Only Apps EOSS articles from the stock list are counted (Qty only). Uploading the same day again replaces that day\'s figure for those stores and adds a new hourly point.</div></div><div id="upPrev" style="margin-top:12px"></div></div>'+
    '<div class="glass pad" style="margin-top:14px"><h2>UPLOAD <em>HISTORY</em></h2><div class="tw"><table><thead><tr><th>Time</th><th>By</th><th>File</th><th>Bill date(s)</th><th>Stores</th><th>Lines read</th><th>EOSS lines</th><th>EOSS qty</th><th>Zero-sale articles sold</th></tr></thead><tbody>'+
    (U.length?U.map(function(u){return '<tr><td>'+fD(u.at.slice(0,10))+' '+fT(u.at)+'</td><td>'+esc(u.by)+'</td><td>'+esc(u.file)+'</td><td>'+u.dates.map(fD).join(', ')+'</td><td>'+u.stores+'</td><td>'+u.lines+'</td><td>'+u.matched+'</td><td>'+u.qty+'</td><td>'+(u.zsArts||0)+'</td></tr>';}).join(''):'<tr><td colspan="9">No uploads yet</td></tr>')+'</tbody></table></div></div>';
 }
@@ -826,6 +945,7 @@ function readFile(f){
 }
 function toISO(s){var m=String(s).match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/);if(m)return m[3]+'-'+pad(+m[2])+'-'+pad(+m[1]);m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:null;}
 function parseGrid(grid,file){
+  if(isEcomGrid(grid))return parseEcom(grid,file);
   var agg={},vals={},names={},lines=0,matched=0,qty=0,stores={},unknown={},EI=BUILT.eoss.IDX,ZI=BUILT.zs.IDX,zAgg={},zVals={},zSet={};
   grid.forEach(function(c){
     var d=toISO(c[0]);if(!d)return;
@@ -849,7 +969,9 @@ function parseGrid(grid,file){
    (Object.keys(unknown).length?'<div class="sub">Ignored stores not in either list: '+Object.keys(unknown).join(', ')+'</div>':'')+
    (ds.some(function(d){return d<BUILT.eoss.ST.asOn;})?'<div class="sub" style="color:#b45309;margin-bottom:8px">Note: bill date is before the EOSS stock date ('+fD(BUILT.eoss.ST.asOn)+').</div>':'')+(ds.some(function(d){return d<BUILT.zs.ST.asOn;})?'<div class="sub" style="color:#b45309;margin-bottom:8px">Note: bill date is before the FMCG zero-sale list date ('+fD(BUILT.zs.ST.asOn)+').</div>':'')+'<button class="btn" onclick="confirmUpload()">Update portal for everyone</button> <button class="btn ghost" onclick="PENDING=null;render()">Cancel</button>';
 }
-function confirmUpload(){if(!PENDING)return;var e=$('uEmp').value.trim(),p=$('uPin').value.trim();if(!e||!p){toast('Enter your E-Code and PIN to upload');$('uPin').focus();return;}api('eossUpload',{emp:e,pin:p,agg:PENDING.agg,meta:PENDING.meta,zsAgg:PENDING.zsAgg,zsVals:PENDING.zsVals,at:nowStr()}).then(function(){PENDING=null;toast('Both trackers updated');return refresh();}).then(function(){goHome();}).catch(handleErr);}
+function confirmUpload(){if(!PENDING)return;var e=$('uEmp').value.trim(),p=$('uPin').value.trim();if(!e||!p){toast('Enter your E-Code and PIN to upload');$('uPin').focus();return;}
+  if(PENDING.ecom){api('ecomUpload',{emp:e,pin:p,snap:PENDING.ecom,at:nowStr()}).then(function(){PENDING=null;toast('ECOM OMS updated');return refresh();}).then(function(){openEcom();}).catch(handleErr);return;}
+  api('eossUpload',{emp:e,pin:p,agg:PENDING.agg,meta:PENDING.meta,zsAgg:PENDING.zsAgg,zsVals:PENDING.zsVals,at:nowStr()}).then(function(){PENDING=null;toast('Both trackers updated');return refresh();}).then(function(){goHome();}).catch(handleErr);}
 function dlCsv(){var rs=rows(S.date),LN=[['Date','Store','Name',L('open'),'Target',L('sold'),'Sale value','Sell-thru %',L('bal')].join(',')];
   rs.forEach(function(r){LN.push([S.date,r.s,'"'+r.name+'"',r.open,r.tgt,r.today,r.val,r.st.toFixed(1),r.bal].join(','));});
   try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+LN.join('\n')],{type:'text/csv'}));a.download=(Z()?'FMCG-ZeroSale-':'EOSS-')+'sellthru-'+S.date+'.csv';document.body.appendChild(a);a.click();a.remove();}catch(e){toast('Download not available here');}}

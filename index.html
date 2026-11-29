@@ -827,7 +827,9 @@ function lLegend(t){return '';}
 function lLegendOld(t){return '<div class="elegend">'+LBAND.map(function(b){return '<span><i style="background:'+b[0]+'"></i>'+b[2]+'</span>';}).join('')+'<span class="sub">'+(t||'Colour = total sale growth vs LY')+'</span></div>';}
 // Target vs Achievement: store target and sale come from the sales portal (tg = [target ₹, sale ₹, portal Ach %])
 function lTg(v){var t=v&&v.tg;if(!t||!t[0])return null;return {tg:t[0],sl:t[1],a:t[2]!=null&&!isNaN(t[2])?t[2]/100:t[1]/t[0],bal:t[0]-t[1]};}
-function aBand(a){var p=Math.round(a*10000)/100;return p>=100?0:p>=90?1:p>=80?2:p>=70?3:4;}
+// Colour vs region average Ach %: 100%+ dark green · at/above RGN avg light green · below avg light red · 10+ points below avg dark red
+var TAVG=null;
+function aBand(a){var p=Math.round(a*10000)/100,v=TAVG==null?p:Math.round(TAVG*10000)/100;return p>=100?0:p>=v?1:p>v-10?3:4;}
 function aChip(a){if(a==null)return '–';var b=LBAND[aBand(a)];return '<span class="chip" style="background:'+b[0]+';color:'+b[1]+'">'+(a*100).toFixed(1)+'%</span>';}
 function lakh(x){return (x/1e5).toFixed(2)+' L';}
 function lBal(b){return b>0?rs(b):'<span style="color:#1b7f3b;font-weight:700">+'+rs(-b)+' over</span>';}
@@ -836,7 +838,7 @@ function lTgt(sn){
   var codes=Object.keys(src).filter(function(s){return lTg(src[s]);}),T={tg:0,sl:0};
   if(!codes.length)return lBar(sn)+'<div class="glass pad">Target data is not in this update yet. It will appear after the next hourly pull from the sales portal.</div>';
   var R={};codes.forEach(function(s){R[s]=lTg(src[s]);T.tg+=R[s].tg;T.sl+=R[s].sl;});
-  T.a=T.tg?T.sl/T.tg:0;T.bal=T.tg-T.sl;
+  T.a=T.tg?T.sl/T.tg:0;T.bal=T.tg-T.sl;TAVG=T.a;
   function card(lab,val,sm){return '<div class="kpi glass"><span>'+lab+'</span><b>'+val+'</b><small>'+sm+'</small></div>';}
   var k='<div class="kpis lkpis ltk">'+card('TARGET',rsL(T.tg),'Day target · '+codes.length+' stores')+card('ACHIEVED',rsL(T.sl),'Sale till '+fT('0000-00-00 '+sn.time))+
    card('ACH %',(T.a*100).toFixed(1)+'%',aChip(T.a))+card('BALANCE',T.bal>0?rsL(T.bal):'Target met','Left to reach target')+'</div>';
@@ -856,7 +858,7 @@ function lTgt(sn){
   return lBar(sn,SB)+'<div id="ltSnap"><div class="snaponly snaphead" style="margin-bottom:10px"><b>LIVE SALE · TARGET VS ACH · '+fD(sn.date).toUpperCase()+' · TILL '+fT('0000-00-00 '+sn.time)+'</b><span>'+fDay(sn.date)+'</span></div>'+k+
    '<div class="glass pad" style="margin-top:14px"><h2 style="margin:0 0 10px">STORE <em>TARGET VS ACH</em></h2><div class="ctiles ectiles">'+tiles+'</div></div>'+
    '<div class="glass pad" style="margin-top:14px"><h2 style="margin:0 0 10px">STORE-WISE <em>ACHIEVEMENT</em></h2>'+tb+
-   '<div class="sub" style="margin-top:8px">'+(sn.tga?'All stores (LFL and new). ':'')+'Target, sale and Ach % are the sales portal\'s own store figures (whole store, all segments). Ach % is partial until store close.</div></div></div>';
+   '<div class="sub" style="margin-top:8px">'+(sn.tga?'All stores (LFL and new). ':'')+'Target, sale and Ach % are the sales portal\'s own store figures (whole store, all segments). Colour: dark green = 100%+ · light green = at or above RGN avg ('+(T.a*100).toFixed(1)+'%) · light red = below RGN avg · dark red = 10+ points below RGN avg. Ach % is partial until store close.</div></div></div>';
 }
 function lDash(sn){
   var codes=Object.keys(sn.st).sort();

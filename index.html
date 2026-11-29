@@ -189,6 +189,7 @@ body.snapping .ekpis{grid-template-columns:repeat(5,minmax(0,1fr))}
     <div class="who"><b id="whoName"></b><span id="whoRole" hidden></span></div></div>
     <div class="acts"><div class="arow">
       <button class="btn ghost sm" onclick="openPin()">Change PIN</button>
+      <button class="btn ghost sm hidden" id="teamBtn" onclick="openTeam()">Team PINs</button>
       <button class="btn ghost sm" onclick="logout()">Sign out</button>
       <button class="btn sm" id="upBtn" onclick="go('upload')">⬆ Upload Excel</button></div>
       <button class="instlink instBtn" onclick="installApp()">📲 Install app</button></div>
@@ -204,6 +205,14 @@ body.snapping .ekpis{grid-template-columns:repeat(5,minmax(0,1fr))}
   <label for="pNew2">Confirm new PIN</label><input id="pNew2" type="password" inputmode="numeric">
   <div class="err" id="pErr"></div>
   <div style="display:flex;gap:8px"><button class="btn ghost" id="pCancel" onclick="closePin()">Cancel</button><button class="btn" onclick="savePin()">Save PIN</button></div>
+</div></div>
+
+<div id="teamModal" class="modal hidden"><div class="glass" style="max-width:460px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-weight:900;color:var(--blue);font-size:17px">Team PINs</div><button class="btn ghost sm" onclick="closeTeam()">Close</button></div>
+  <div class="sub">Reset a team member's PIN to <b>1234</b>. They must set a new PIN at their next sign-in. AM only.</div>
+  <input id="tSearch" placeholder="Search E-Code, name or store" oninput="drawTeam()" style="margin-top:10px">
+  <div class="err" id="tErr"></div>
+  <div id="tList" style="max-height:55vh;overflow:auto;margin-top:6px"></div>
 </div></div>
 
 <script>
@@ -535,7 +544,7 @@ function applyUpload(E,agg,at,by,meta){
 }
 function api(action,p){
   p=p||{};p.action=action;if(S.token&&!p.token)p.token=S.token;
-  if(!API_URL)return new Promise(function(res,rej){setTimeout(function(){try{var q=JSON.parse(JSON.stringify(p));res(/^(eoss|ecom)/.test(action)?sampleEoss(q):core.handle(q));}catch(e){rej(e);}},100);});
+  if(!API_URL)return new Promise(function(res,rej){setTimeout(function(){try{var q=JSON.parse(JSON.stringify(p));res(/^(eoss|ecom)/.test(action)?sampleEoss(q):/^team/.test(action)?teamPin_(db,core,q):core.handle(q));}catch(e){rej(e);}},100);});
   return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)}).then(function(r){return r.json();}).then(function(j){if(!j.ok)throw new Error(j.error||'Server error');return j.data;});
 }
 function handleErr(e){var m=e&&e.message||String(e);if(/sign in again|expired/i.test(m)){logout();$('lErr').textContent=m;}else toast(m);}
@@ -548,11 +557,40 @@ function doLogin(){
   api('login',{emp:e,pin:p}).then(function(r){S.view='home';S.divStore=null;S.date=null;S.token=r.token;S.user=r.user;ls('eoss_tok2',r.token);$('lPin').value='';showApp();if(r.mustChange)openPin(true);})
   .catch(function(er){$('lErr').textContent=er.message;}).then(function(){$('lBtn').disabled=false;});
 }
-function logout(){navReset();S.view='home';S.lview=null;S.lvsel='';S.ldst='';S.token=null;S.data=null;ls('eoss_tok2',null);$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');}
+function logout(){closeTeam();$('teamBtn').classList.add('hidden');navReset();S.view='home';S.lview=null;S.lvsel='';S.ldst='';S.token=null;S.data=null;ls('eoss_tok2',null);$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');}
 function openPin(force){$('pinModal').classList.remove('hidden');$('pErr').textContent='';['pOld','pNew','pNew2'].forEach(function(i){$(i).value='';});$('pinNote').textContent=force?'First sign-in: please set your own PIN (not 1234).':'';$('pCancel').classList.toggle('hidden',!!force);}
 function closePin(){$('pinModal').classList.add('hidden');}
 function savePin(){if($('pNew').value!==$('pNew2').value){$('pErr').textContent='New PINs do not match.';return;}
   api('changePin',{oldPin:$('pOld').value,newPin:$('pNew').value}).then(function(r){S.token=r.token;ls('eoss_tok2',r.token);closePin();toast('PIN changed');}).catch(function(e){$('pErr').textContent=e.message;});}
+/* ---------- Team PINs (AM only) ---------- */
+// same rules as apps-script/Code.gs teamPin_ (used in sample mode)
+function teamPin_(db,core,req){
+  var up=function(s){return String(s==null?'':s).trim().toUpperCase();};
+  var me=core.handle({action:'me',token:req.token}).user;
+  if(up(me.role)!=='AM')throw new Error('Only AM can reset team PINs.');
+  var team=db.all('Users').filter(function(x){return up(x.role)!=='AM';});
+  if(req.action==='teamList')return {team:team.map(function(x){return {emp:up(x.emp),name:x.name,role:up(x.role),store:up(x.store),active:up(x.active||'Y')==='N'?'N':'Y',onDefault:up(x.mustChange)==='Y'};})};
+  var t=team.filter(function(x){return up(x.emp)===up(req.emp);})[0];
+  if(!t)throw new Error('E-Code '+up(req.emp)+' is not in your team.');
+  db.update('Users','emp',t.emp,{pinHash:core.hashPin(up(t.emp),LeaveCore.DEFAULT_PIN),mustChange:'Y'});
+  return {emp:up(t.emp),name:t.name};
+}
+var TEAM={list:[],ask:null};
+function openTeam(){$('teamModal').classList.remove('hidden');$('tErr').textContent='';$('tSearch').value='';TEAM.ask=null;$('tList').innerHTML='<div class="sub">Loading team…</div>';
+  api('teamList').then(function(r){TEAM.list=(r.team||[]).sort(function(a,b){return (a.store+a.name).localeCompare(b.store+b.name);});drawTeam();})
+  .catch(function(e){$('tList').innerHTML='';$('tErr').textContent=/unknown action/i.test(e.message)?'Team PINs is not switched on yet: the Google Apps Script needs the latest Code.gs.':e.message;});}
+function closeTeam(){var m=$('teamModal');if(m)m.classList.add('hidden');TEAM.ask=null;}
+function drawTeam(){var q=$('tSearch').value.trim().toUpperCase();
+  var L=TEAM.list.filter(function(u){return !q||(u.emp+' '+u.name+' '+u.store+' '+u.role).toUpperCase().indexOf(q)>=0;});
+  if(!L.length){$('tList').innerHTML='<div class="sub">No one found.</div>';return;}
+  $('tList').innerHTML=L.map(function(u){var ask=TEAM.ask===u.emp;
+    return '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #e6ebf2">'+
+      '<div style="flex:1;min-width:0"><b>'+esc(u.name)+'</b> <span class="sub">'+esc(u.emp)+'</span><div class="sub">'+esc(u.role)+' · '+esc(u.store)+(u.active==='N'?' · inactive':'')+(u.onDefault?' · on 1234':'')+'</div></div>'+
+      (ask?'<button class="btn ghost sm" onclick="TEAM.ask=null;drawTeam()">No</button><button class="btn sm" onclick="doTeamReset(\''+esc(u.emp)+'\')">Yes, reset</button>'
+          :'<button class="btn ghost sm" onclick="TEAM.ask=\''+esc(u.emp)+'\';drawTeam()">Reset to 1234</button>')+'</div>';}).join('');}
+function doTeamReset(emp){$('tErr').textContent='';
+  api('teamResetPin',{emp:emp}).then(function(r){TEAM.ask=null;TEAM.list.forEach(function(u){if(u.emp===r.emp)u.onDefault=true;});drawTeam();toast('PIN reset to 1234 for '+r.name+' ('+r.emp+')');})
+  .catch(function(e){$('tErr').textContent=e.message;});}
 function setTheme(t){var c=document.documentElement.classList;['th-clean','th-band','th-soft','th-slate','th-navy'].forEach(function(x){c.remove(x);});if(t)c.add(t);}
 function setBand(){try{var t=$('tabs'),tp=document.querySelector('#appView .top'),el=(t&&t.offsetParent&&t.children.length)?t:tp;if(!el)return;var b=el.getBoundingClientRect().bottom+window.scrollY+(el===t?6:22);document.documentElement.style.setProperty('--band',Math.round(b)+'px');}catch(e){}}
 window.addEventListener('resize',setBand);
@@ -586,6 +624,7 @@ function refresh(){
     S.data=d;S.user=d.user;
     $('whoName').textContent=d.user.name+' · '+d.user.emp;
     $('whoRole').textContent=d.user.role==='AM'?'AM · all stores':(d.user.role+' · '+d.user.store);
+    $('teamBtn').classList.toggle('hidden',d.user.role!=='AM');
     useMode(MODE);ZC={};var ds=dates();if(!S.date||ds.indexOf(S.date)<0)S.date=ds[ds.length-1]||ST.asOn;
     render();
   }).catch(handleErr);

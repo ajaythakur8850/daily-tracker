@@ -119,10 +119,28 @@ function liveFor_(db, u) {
   }
   return o;
 }
+// Team PINs (AM only): list the team and reset a person's PIN back to 1234.
+// After a reset the person must set a new PIN at the next sign-in, and their old sign-ins stop working.
+function teamPin_(db, core, req) {
+  var up = function (s) { return String(s == null ? '' : s).trim().toUpperCase(); };
+  var me = core.handle({ action: 'me', token: req.token }).user;
+  if (up(me.role) !== 'AM') throw new Error('Only AM can reset team PINs.');
+  var team = db.all('Users').filter(function (x) { return up(x.role) !== 'AM'; });
+  if (req.action === 'teamList') {
+    return { team: team.map(function (x) {
+      return { emp: up(x.emp), name: x.name, role: up(x.role), store: up(x.store), active: up(x.active || 'Y') === 'N' ? 'N' : 'Y', onDefault: up(x.mustChange) === 'Y' };
+    }) };
+  }
+  var t = team.filter(function (x) { return up(x.emp) === up(req.emp); })[0];
+  if (!t) throw new Error('E-Code ' + up(req.emp) + ' is not in your team.');
+  db.update('Users', 'emp', t.emp, { pinHash: core.hashPin(up(t.emp), LeaveCore.DEFAULT_PIN), mustChange: 'Y' });
+  return { emp: up(t.emp), name: t.name };
+}
 // LIVE_KEY is kept in Script Properties (not in this copy)
 var handle_ = function (req) {
   var db = sheetDb(), env = makeEnv(), core = LeaveCore.create(db, env);
   if (req.action === 'login' || req.action === 'changePin') return core.handle(req);
+  if (req.action === 'teamList' || req.action === 'teamResetPin') return teamPin_(db, core, req);
   if (req.action === 'eossLoad') {
     var u = core.handle({ action: 'me', token: req.token }).user, sales = {}, names = {};
     db.all('EOSS_Sales').forEach(function (r) {

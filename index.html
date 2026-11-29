@@ -782,7 +782,7 @@ var LBAND=[['#57CA08','#102a00','10% and above'],['#6AF50B','#102a00','0.01% to 
 function lRole(){var u=S.user||{};if(S.lview)return S.lview;return {role:u.role,store:u.store};}
 function lScope(){var r=lRole();return (r.role==='ASM'||r.role==='DM')?(r.store||'-'):null;}
 function lsRaw(){return (S.data&&S.data.live)||(typeof LS_DEMO!=='undefined'?LS_DEMO:null);}
-setInterval(function(){if(S.token&&/^l(dash|stores|seg)$/.test(S.view)&&!document.hidden)refresh();},10*60*1000);
+setInterval(function(){if(S.token&&/^l(tgt|dash|stores|seg)$/.test(S.view)&&!document.hidden)refresh();},10*60*1000);
 function lsData(){var d=lsRaw(),sc=lScope();if(!d||!sc)return d;
   var c={};for(var k in d)c[k]=d[k];c.st={};c.names={};c.scoped=sc;
   if(d.st[sc]){c.st[sc]=d.st[sc];c.names[sc]=d.names[sc];if(d.region)c.region=d.st[sc].dv;}
@@ -796,7 +796,7 @@ function rs(x){return '₹'+n0(x);}
 function rsL(x){return '₹'+(x/1e5).toFixed(2)+' L';}
 function lRow(v){var ty=v.ty[0]+v.ty[1]+v.ty[2],ly=v.ly[0]+v.ly[1]+v.ly[2];return {ty:ty,ly:ly,g:lGr(ty,ly),sg:[0,1,2].map(function(i){return lGr(v.ty[i],v.ly[i]);}),nob:v.nob,ng:lGr(v.nob[0],v.nob[1]),abv:[v.nob[0]?ty/v.nob[0]:0,v.nob[1]?ly/v.nob[1]:0]};}
 function lAgg(sn){var t={ty:[0,0,0],ly:[0,0,0],nob:[0,0]};Object.keys(sn.st).forEach(function(s){var v=sn.st[s];for(var i=0;i<3;i++){t.ty[i]+=v.ty[i];t.ly[i]+=v.ly[i];}t.nob[0]+=v.nob[0];t.nob[1]+=v.nob[1];});return t;}
-function openLive(){S.view='ldash';render();window.scrollTo(0,0);}
+function openLive(){S.view='ltgt';render();window.scrollTo(0,0);}
 function liveCard(){
   var sn=lsData(),r=sn?lRow(lAgg(sn)):null;
   return '<button class="tile glass" onclick="openLive()"><div class="ic" style="background:#5B3CC4"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></div><h3>Live Sale</h3><p>Store-wise and segment-wise sale vs last year, with NOB and ABV.</p>'+
@@ -804,10 +804,10 @@ function liveCard(){
 }
 function renderLive(){
   $('homeBtn').classList.remove('hidden');$('upBtn').classList.add('hidden');$('trkName').textContent='Live Sale';$('tabs').classList.remove('hidden');
-  $('tabs').innerHTML=[['ldash','Dashboard'],['lstores','Store-wise'],['lseg','Segment & Division']].map(function(t){return '<button class="tab'+(S.view===t[0]?' on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';}).join('');
+  $('tabs').innerHTML=[['ltgt','Tar vs Ach'],['ldash','LFL Growth'],['lstores','Store-wise'],['lseg','Segment & Division']].map(function(t){return '<button class="tab'+(S.view===t[0]?' on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';}).join('');
   var sn=lsData();if(!sn){$('view').innerHTML='<div class="glass pad">No sale data yet.</div>';return;}
   if(sn.scoped&&!sn.st[sn.scoped]){$('view').innerHTML=lBar(sn)+'<div class="glass pad">Live Sale shows your own store only, and no LFL sale data was found for your store ('+esc(sn.scoped)+').</div>';return;}
-  $('view').innerHTML=({ldash:lDash,lstores:lStores,lseg:lSeg})[S.view](sn);
+  $('view').innerHTML=({ltgt:lTgt,ldash:lDash,lstores:lStores,lseg:lSeg})[S.view](sn);
 }
 function lBar(sn,extra){
   var vs=S.lvsel||'',demo=(typeof API_URL!=='undefined'&&!API_URL)?'<select aria-label="Demo view as" onchange="lViewAs(this.value)" style="font-size:12.5px">'+[['','Demo · view as: me'],['am','AM (all stores)'],['sm','SM HJ04 (all stores)'],['asm','ASM HJ04 (own store)'],['dm','DM HJ13 (own store)']].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===vs?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>':'';
@@ -824,6 +824,39 @@ function lKpis(sn){
 }
 function lLegend(t){return '';}
 function lLegendOld(t){return '<div class="elegend">'+LBAND.map(function(b){return '<span><i style="background:'+b[0]+'"></i>'+b[2]+'</span>';}).join('')+'<span class="sub">'+(t||'Colour = total sale growth vs LY')+'</span></div>';}
+// Target vs Achievement: store target and sale come from the sales portal (tg = [target ₹, sale ₹, portal Ach %])
+function lTg(v){var t=v&&v.tg;if(!t||!t[0])return null;return {tg:t[0],sl:t[1],a:t[2]!=null&&!isNaN(t[2])?t[2]/100:t[1]/t[0],bal:t[0]-t[1]};}
+function aBand(a){var p=Math.round(a*10000)/100;return p>=100?0:p>=90?1:p>=80?2:p>=70?3:4;}
+function aChip(a){if(a==null)return '–';var b=LBAND[aBand(a)];return '<span class="chip" style="background:'+b[0]+';color:'+b[1]+'">'+(a*100).toFixed(1)+'%</span>';}
+function lakh(x){return (x/1e5).toFixed(2)+' L';}
+function lBal(b){return b>0?rs(b):'<span style="color:#1b7f3b;font-weight:700">+'+rs(-b)+' over</span>';}
+function lTgt(sn){
+  var codes=Object.keys(sn.st).filter(function(s){return lTg(sn.st[s]);}),T={tg:0,sl:0};
+  if(!codes.length)return lBar(sn)+'<div class="glass pad">Target data is not in this update yet. It will appear after the next hourly pull from the sales portal.</div>';
+  var R={};codes.forEach(function(s){R[s]=lTg(sn.st[s]);T.tg+=R[s].tg;T.sl+=R[s].sl;});
+  T.a=T.tg?T.sl/T.tg:0;T.bal=T.tg-T.sl;var hit=codes.filter(function(s){return R[s].a>=1;}).length;
+  function card(lab,val,sm){return '<div class="kpi glass"><span>'+lab+'</span><b>'+val+'</b><small>'+sm+'</small></div>';}
+  var k='<div class="kpis lkpis">'+card('TARGET',rsL(T.tg),'Day target · '+codes.length+' stores')+card('ACHIEVED',rsL(T.sl),'Sale till '+fT('0000-00-00 '+sn.time))+
+   card('ACH %',(T.a*100).toFixed(1)+'%',aChip(T.a))+card('BALANCE',T.bal>0?rsL(T.bal):'Target met','Left to reach target')+
+   card('STORES AT 100%+',hit+' / '+codes.length,hit?'Target achieved':'None yet')+card('BEST STORE',(function(){var b=codes.slice().sort(function(x,y){return R[y].a-R[x].a;})[0];return b+' · '+(R[b].a*100).toFixed(1)+'%';})(),'Highest Ach %')+'</div>';
+  var tiles=codes.slice().sort().map(function(s){var r=R[s],b=LBAND[aBand(r.a)];
+    function gi(lab,v){return '<span><small>'+lab+'</small><b>'+v+'</b></span>';}
+    return '<div class="ct et" style="cursor:default;background:'+b[0]+';color:'+b[1]+'"><span class="r1"><span class="p">'+(r.a*100).toFixed(1)+'%</span></span><span class="nm">'+s+' '+esc(sn.names[s]||'')+'</span>'+
+     '<span class="lsv">'+rs(r.sl)+' <i>of '+rs(r.tg)+'</i></span><span class="pb"><i style="width:'+Math.min(100,r.a*100).toFixed(1)+'%;background:rgba(0,0,0,.35)"></i></span>'+
+     '<span class="eg leg">'+gi('TARGET',lakh(r.tg))+gi('SALE',lakh(r.sl))+gi(r.bal>0?'BALANCE':'OVER',lakh(Math.abs(r.bal)))+'</span></div>';}).join('');
+  var o=S.tsort||{k:'a',d:-1};
+  function val(s,x){return x==='s'?s:R[s][x];}
+  var ord=codes.slice().sort(function(a,b){var x=val(a,o.k),y=val(b,o.k);return (typeof x==='string'?x.localeCompare(y):(x-y))*o.d||a.localeCompare(b);});
+  function th(x,lab){var on=o.k===x;return '<th class="sortth'+(on?' on':'')+'" onclick="S.tsort={k:\''+x+'\',d:'+(on?-o.d:(x==='s'?1:-1))+'};render()">'+lab+'<span class="ar">'+(on?(o.d<0?' ▼':' ▲'):' ⇅')+'</span></th>';}
+  var tb='<div class="tw"><table class="etab ldt"><thead><tr>'+th('s','Store')+th('tg','Target')+th('sl','Sale')+th('a','Ach %')+th('bal','Balance')+'</tr></thead><tbody>'+
+   ord.map(function(s){var r=R[s];return '<tr><td><b>'+s+'</b> '+esc(sn.names[s]||'')+'</td><td>'+rs(r.tg)+'</td><td>'+rs(r.sl)+'</td><td>'+aChip(r.a)+'</td><td>'+lBal(r.bal)+'</td></tr>';}).join('')+
+   '<tr class="tot"><td>'+(sn.scoped?'Store total':'Region total')+'</td><td>'+rs(T.tg)+'</td><td>'+rs(T.sl)+'</td><td>'+(T.a*100).toFixed(1)+'%</td><td>'+(T.bal>0?rs(T.bal):'+'+rs(-T.bal)+' over')+'</td></tr></tbody></table></div>';
+  var SB='<button class="btn sm" onclick="snapshot(\'ltSnap\',\'Tar-vs-Ach\')">📷 Snapshot</button>';
+  return lBar(sn,SB)+'<div id="ltSnap"><div class="snaponly snaphead" style="margin-bottom:10px"><b>LIVE SALE · TARGET VS ACH · '+fD(sn.date).toUpperCase()+' · TILL '+fT('0000-00-00 '+sn.time)+'</b><span>'+fDay(sn.date)+'</span></div>'+k+
+   '<div class="glass pad" style="margin-top:14px"><h2 style="margin:0 0 10px">STORE <em>TARGET VS ACH</em></h2><div class="ctiles ectiles">'+tiles+'</div></div>'+
+   '<div class="glass pad" style="margin-top:14px"><h2 style="margin:0 0 10px">STORE-WISE <em>ACHIEVEMENT</em></h2>'+tb+
+   '<div class="sub" style="margin-top:8px">Target, sale and Ach % are the sales portal\'s own store figures (whole store, all segments). Ach % is partial until store close.</div></div></div>';
+}
 function lDash(sn){
   var codes=Object.keys(sn.st).sort();
   var tiles=codes.map(function(s){var r=lRow(sn.st[s]),b=LBAND[lBand(r.g)];
@@ -831,8 +864,8 @@ function lDash(sn){
     return '<button class="ct et" style="background:'+b[0]+';color:'+b[1]+'" onclick="go(\'lstores\')"><span class="r1"><span class="p">'+gp(r.g)+'</span></span><span class="nm">'+s+' '+esc(sn.names[s]||'')+'</span>'+
      '<span class="lsv">'+rs(r.ty)+' <i>vs '+rs(r.ly)+'</i></span>'+
      '<span class="eg leg">'+gi('APPS',r.sg[0])+gi('GM',r.sg[1])+gi('FMCG',r.sg[2])+gi('NOB',r.ng)+gi('ABV',lGr(r.abv[0],r.abv[1]))+'<span><small>ABV ₹</small><b>'+n0(r.abv[0])+'</b></span></span></button>';}).join('');
-  var SB='<button class="btn sm" onclick="snapshot(\'lsSnap\',\'Dashboard\')">📷 Snapshot</button>';
-  return lBar(sn,SB)+'<div id="lsSnap"><div class="snaponly snaphead" style="margin-bottom:10px"><b>LIVE SALE · '+fD(sn.date).toUpperCase()+' · TILL '+fT('0000-00-00 '+sn.time)+'</b><span>'+fDay(sn.date)+'</span></div>'+lKpis(sn)+
+  var SB='<button class="btn sm" onclick="snapshot(\'lsSnap\',\'LFL-Growth\')">📷 Snapshot</button>';
+  return lBar(sn,SB)+'<div id="lsSnap"><div class="snaponly snaphead" style="margin-bottom:10px"><b>LIVE SALE · LFL GROWTH · '+fD(sn.date).toUpperCase()+' · TILL '+fT('0000-00-00 '+sn.time)+'</b><span>'+fDay(sn.date)+'</span></div>'+lKpis(sn)+
    '<div class="glass pad" style="margin-top:14px"><h2 style="margin:0 0 10px">STORE <em>PERFORMANCE</em></h2><div class="ctiles ectiles">'+tiles+'</div>'+lLegend()+'</div></div>';
 }
 function lStores(sn){
@@ -938,7 +971,7 @@ function navReset(){NAV.stack=[];NAV.i=-1;navBtns();}
 function render0(){
   ZC={};
   if(/^e(dash|stores|trend)$/.test(S.view)){renderEcom();return;}
-  if(/^l(dash|stores|seg)$/.test(S.view)){renderLive();return;}
+  if(/^l(tgt|dash|stores|seg)$/.test(S.view)){renderLive();return;}
   var home=S.view==='home',up=S.view==='upload';$('homeBtn').classList.toggle('hidden',home);$('upBtn').classList.toggle('hidden',!home);
   $('trkName').textContent=home?'Jharkhand Store Trackers':up?'Upload Hourly Sale Report':TRK[MODE].name;$('tabs').classList.toggle('hidden',home||up);
   if(home){$('view').innerHTML=vHome();return;}
@@ -1072,7 +1105,7 @@ function snapshot(id,label){
   id=id||'snapArea';label=label||'Store-wise';
   toast('Preparing snapshot…');var cap=snapCaption(),bn=null;
   loadH2C().then(function(){document.body.classList.add('snapping');try{bn=document.createElement('div');bn.className='capbanner';bn.textContent=cap;$(id).insertBefore(bn,$(id).firstChild);}catch(e){}document.body.classList.toggle('snapfull',id==='snapFull');return html2canvas($(id),{backgroundColor:'#ffffff',scale:1.25,windowWidth:Math.max(window.innerWidth,1000),ignoreElements:function(el){return el.classList&&el.classList.contains('nosnap');}});})
-  .then(function(cv){if(bn)bn.remove();document.body.classList.remove('snapping','snapfull');cv.toBlob(function(b){if(SNAP)URL.revokeObjectURL(SNAP.url);SNAP={blob:b,url:URL.createObjectURL(b),cap:cap,name:(/^l(dash|stores|seg)$/.test(S.view)?'LiveSale-'+label:/^e(dash|stores|trend)$/.test(S.view)?'ECOM-OMS-'+label+'-'+S.edate:(Z()?'FMCG-ZeroSale-':'EOSS-')+label+'-'+S.date)+'.png'};showSnap();},'image/png');})
+  .then(function(cv){if(bn)bn.remove();document.body.classList.remove('snapping','snapfull');cv.toBlob(function(b){if(SNAP)URL.revokeObjectURL(SNAP.url);SNAP={blob:b,url:URL.createObjectURL(b),cap:cap,name:(/^l(tgt|dash|stores|seg)$/.test(S.view)?'LiveSale-'+label:/^e(dash|stores|trend)$/.test(S.view)?'ECOM-OMS-'+label+'-'+S.edate:(Z()?'FMCG-ZeroSale-':'EOSS-')+label+'-'+S.date)+'.png'};showSnap();},'image/png');})
   .catch(function(e){if(bn)bn.remove();document.body.classList.remove('snapping','snapfull');toast(e.message);});
 }
 function showSnap(){
@@ -1085,7 +1118,7 @@ function showSnap(){
   document.body.appendChild(m);
 }
 function closeSnap(){var m=$('snapModal');if(m)m.remove();}
-function snapCaption(){var n=new Date(),h=n.getHours(),m=n.getMinutes(),t=((h%12)||12)+':'+(m<10?'0':'')+m+' '+(h<12?'AM':'PM');var ld=/^l(dash|stores|seg)$/.test(S.view)&&lsData();if(ld)return 'Live Sale Till '+fT('0000-00-00 '+ld.time);return (/^l(dash|stores|seg)$/.test(S.view)?'Live Sale Till ':/^e(dash|stores|trend)$/.test(S.view)?'ECOM OMS Till ':Z()?'FMCG Zero Sale Till ':'Apps EOSS Sale Till ')+t;}
+function snapCaption(){var n=new Date(),h=n.getHours(),m=n.getMinutes(),t=((h%12)||12)+':'+(m<10?'0':'')+m+' '+(h<12?'AM':'PM');var ld=/^l(tgt|dash|stores|seg)$/.test(S.view)&&lsData();if(ld)return 'Live Sale Till '+fT('0000-00-00 '+ld.time);return (/^l(tgt|dash|stores|seg)$/.test(S.view)?'Live Sale Till ':/^e(dash|stores|trend)$/.test(S.view)?'ECOM OMS Till ':Z()?'FMCG Zero Sale Till ':'Apps EOSS Sale Till ')+t;}
 function isIOS(){var u=navigator.userAgent||'';return /iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&'ontouchend' in document);}
 function copyCap(){var c=SNAP&&SNAP.cap||snapCaption();try{navigator.clipboard.writeText(c).then(function(){toast('Message copied – paste it in WhatsApp');},function(){toast(c);});}catch(e){toast(c);}}
 function snapShare(){var f=new File([SNAP.blob],SNAP.name,{type:'image/png'}),cap=SNAP.cap||snapCaption();try{navigator.clipboard&&navigator.clipboard.writeText(cap).catch(function(){});}catch(e){}

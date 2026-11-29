@@ -1,7 +1,7 @@
-// Leave Planner service worker: makes the portal installable and opens fast.
+// Daily Tracker service worker: makes the portal installable and opens fast.
 // Pages are fetched fresh when online (so updates show at once); the saved copy is used only offline.
 // Requests to the Google backend are never cached.
-const CACHE = 'daily-tracker-v16';
+const CACHE = 'daily-tracker-v17';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -11,7 +11,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(fetch(req).then(res => {
+  e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
     const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return res;
   }).catch(() => caches.match(req).then(r => r || caches.match('./index.html'))));
 });

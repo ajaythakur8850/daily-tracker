@@ -138,6 +138,7 @@ body.snapping .ctiles{grid-template-columns:repeat(5,minmax(0,1fr))}
 .tbi{display:flex;align-items:center;gap:8px;width:100%;background:#F8F9FA;border:1px solid #E3E7EE;border-radius:8px;padding:6px 8px;margin-bottom:5px;cursor:pointer;font-family:inherit;font-size:12.5px;text-align:left;min-height:36px}.tbi .md{width:20px;text-align:center;font-size:15px}.tbi .tn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:600px){.tbstrip{grid-template-columns:1fr;gap:8px}}
 button,input,select,textarea{font-family:inherit}
+#updBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:#0068A9;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:14px;max-width:calc(100% - 24px)}#updBar button{background:#C2006F;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;min-height:36px}
 </style>
 </head>
 <body>
@@ -554,6 +555,13 @@ function installApp(){
   m.addEventListener('click',function(e){if(e.target===m)closeInst();});document.body.appendChild(m);
 }
 function closeInst(){var m=$('instModal');if(m)m.remove();}
+
+/* ---------- new-version check ---------- */
+var APP_BUILD='20261129023104';
+function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
+function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
+function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
+setTimeout(checkUpdate,4000);setInterval(checkUpdate,5*60*1000);document.addEventListener('visibilitychange',function(){if(!document.hidden)checkUpdate();});
 function showApp(){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');refresh();}
 function refresh(){
   return api('eossLoad').then(function(d){return (BUILT.eoss&&BUILT.zs?Promise.resolve():loadStock(d.key)).then(function(){return d;});}).then(function(d){

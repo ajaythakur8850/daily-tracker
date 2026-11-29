@@ -139,6 +139,12 @@ body.snapping .ctiles{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media(max-width:600px){.tbstrip{grid-template-columns:1fr;gap:8px}}
 button,input,select,textarea{font-family:inherit}
 #updBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:90;background:#0068A9;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:14px;max-width:calc(100% - 24px)}#updBar button{background:#C2006F;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;min-height:36px}
+.top .tl{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto}
+.top .tl .who{margin:0;text-align:left;font-size:13px;color:var(--mut)}
+.top .acts{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.top .arow{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.top .arow .btn{font-size:13px;padding:7px 14px;min-height:36px}
+.instlink{background:none;border:0;color:#0068A9;font-size:11px;font-weight:600;cursor:pointer;padding:2px 2px;text-decoration:underline;font-family:inherit}
+@media(max-width:600px){.top .acts{margin-left:0;align-items:flex-start;width:100%}.top .arow{justify-content:flex-start}.top .arow .btn{padding:6px 10px;font-size:12.5px}}
 </style>
 </head>
 <body>
@@ -170,14 +176,13 @@ button,input,select,textarea{font-family:inherit}
 <!-- APP -->
 <div id="appView" class="wrap hidden">
   <div class="top glass">
-    <div class="navcol"><button class="btn ghost sm hidden" id="homeBtn" onclick="goHome()">⌂ Home</button></div><div class="t"><span id="trkName">Jharkhand Store Trackers</span> <span class="sub" style="font-weight:500">· Jharkhand</span></div>
-    <div class="who"><b id="whoName"></b><br><span id="whoRole"></span></div>
-    <button class="btn ghost sm" onclick="openPin()">Change PIN</button>
-    <div style="display:flex;flex-direction:column;gap:4px;align-items:stretch">
+    <div class="navcol"><button class="btn ghost sm hidden" id="homeBtn" onclick="goHome()">⌂ Home</button></div><div class="tl"><div class="t"><span id="trkName">Jharkhand Store Trackers</span> <span class="sub" style="font-weight:500">· Jharkhand</span></div>
+    <div class="who"><b id="whoName"></b> · <span id="whoRole"></span></div></div>
+    <div class="acts"><div class="arow">
+      <button class="btn ghost sm" onclick="openPin()">Change PIN</button>
       <button class="btn ghost sm" onclick="logout()">Sign out</button>
-      <button class="btn sm" id="upBtn" style="font-size:11px;padding:4px 10px" onclick="go('upload')">⬆ Upload Excel</button>
-      <button class="btn ghost sm instBtn" style="font-size:11px;padding:4px 10px" onclick="installApp()">📲 Install app</button>
-    </div>
+      <button class="btn sm" id="upBtn" onclick="go('upload')">⬆ Upload Excel</button></div>
+      <button class="instlink instBtn" onclick="installApp()">📲 Install app</button></div>
   </div>
   <nav class="tabs" id="tabs" aria-label="Sections"></nav>
   <div id="view"></div>
@@ -557,7 +562,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261129023456';
+var APP_BUILD='20261129024437';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}

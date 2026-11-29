@@ -177,7 +177,7 @@ button,input,select,textarea{font-family:inherit}
 <div id="appView" class="wrap hidden">
   <div class="top glass">
     <div class="navcol"><button class="btn ghost sm hidden" id="homeBtn" onclick="goHome()">⌂ Home</button></div><div class="tl"><div class="t"><span id="trkName">Jharkhand Store Trackers</span> <span class="sub" style="font-weight:500">· Jharkhand</span></div>
-    <div class="who"><b id="whoName"></b> · <span id="whoRole"></span></div></div>
+    <div class="who"><b id="whoName"></b><span id="whoRole" hidden></span></div></div>
     <div class="acts"><div class="arow">
       <button class="btn ghost sm" onclick="openPin()">Change PIN</button>
       <button class="btn ghost sm" onclick="logout()">Sign out</button>
@@ -562,7 +562,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261129024437';
+var APP_BUILD='20261129024812';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -618,8 +618,8 @@ function vHome(){
                ['eoss','#0068A9','<path d="M12 2v20M4.9 7l14.2 10M4.9 17L19.1 7"/>','Apps Winter EOSS stock sell-thru by qty. Daily target: 5% of opening stock.']];
   var hr=new Date().getHours(),gw=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening',fn=String((S.user&&S.user.name)||'').trim().split(/\s+/)[0]||'',fn2=fn?fn.charAt(0).toUpperCase()+fn.slice(1).toLowerCase():'',lu=lastUpload();
   var sz=summary('zs'),se=summary('eoss'),okz,oke,nz,ne;(function(){var k=MODE;function f(d){var r=rows(d).filter(function(x){return x.open>0;});return [r.filter(function(x){return Math.round(x.st*10)/10>=DAILY_TARGET_PCT;}).length,r.length];}useMode('zs');var a=f(sz.d);okz=a[0];nz=a[1];useMode('eoss');a=f(se.d);oke=a[0];ne=a[1];useMode(k);})();
-  var greet='<div class="glass greet"><div class="g1">'+gw+(fn2?', '+esc(fn2):'')+'</div><div class="g2">'+fDay(todayStr())+' · '+(lu?'Last upload '+fD(lu.at.slice(0,10))+', '+fT(lu.at)+' by '+esc(lu.by):'No sale uploaded yet')+'</div>'+
-   '<div class="g3"><span>FMCG Zero Sale <b>'+pc(sz.t.st)+'</b> · '+okz+'/'+nz+' stores at target</span><span>Apps EOSS <b>'+pc(se.t.st)+'</b> · '+oke+'/'+ne+' stores at target</span></div></div>';
+  var greet='<div class="glass greet"><div class="g1">'+gw+(fn2?', '+esc(fn2):'')+'</div><div class="g2">'+fDay(todayStr())+'</div>'+
+   '</div>';
   return greet+'<div class="tiles" style="margin-top:4px">'+cards.map(function(c){var m=c[0],sm=summary(m),t=sm.t;var keep=MODE;useMode(m);var cc=col(t.st);useMode(keep);
     return '<button class="tile glass" onclick="openTracker(\''+m+'\')"><div class="ic" style="background:'+c[1]+'"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+c[2]+'</svg></div><h3>'+TRK[m].name+'</h3><p>'+c[3]+'</p>'+
      '<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px"><span class="chip" style="background:'+cc[0]+';color:'+cc[1]+'">'+pc(t.st)+'</span><span>'+fD(sm.d)+': <b>'+n0(t.today)+'</b> '+(m==='zs'?'articles':'qty')+' sold of <b>'+n0(t.open)+'</b></span></div></button>';}).join('')+

@@ -116,6 +116,7 @@ function liveFor_(db, u) {
     var s = String(u.store || '').toUpperCase(), st = {}, nm = {};
     if (o.st && o.st[s]) { st[s] = o.st[s]; nm[s] = (o.names || {})[s] || ''; }
     o.st = st; o.names = nm; o.region = st[s] ? st[s].dv : null; o.scoped = s;
+    if (o.tga) { var tg = {}, tn = {}; if (o.tga[s]) { tg[s] = o.tga[s]; tn[s] = (o.tnames || {})[s] || ''; } o.tga = tg; o.tnames = tn; }
   }
   return o;
 }

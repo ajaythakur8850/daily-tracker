@@ -126,6 +126,14 @@ html.standalone .instBtn{display:none!important}
 .fltbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.chipbtn{border:1px solid #cfd8e3;background:#fff;border-radius:16px;padding:5px 11px;font-size:12px;font-weight:600;color:#36506b;cursor:pointer;min-height:30px}.chipbtn.on{background:#0068A9;border-color:#0068A9;color:#fff}
 body.snapping .sortth .ar{display:none}
 .capbanner{background:#0068A9;color:#fff;font-weight:900;font-size:20px;letter-spacing:.02em;padding:10px 14px;border-radius:8px;margin-bottom:10px;text-align:left}
+.ctiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}@media(max-width:420px){.ctiles{grid-template-columns:repeat(2,minmax(0,1fr))}.ct{padding:6px 7px}.ct .p{font-size:15px}.ct .nm{font-size:10.5px}.ct .vs{font-size:9.5px}.ct .r4{gap:2px 7px}.ct .r4 b{font-size:11px}.ct .r4 small{font-size:8px}}
+.ct{border:0;border-radius:8px;padding:7px 9px 7px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;font-family:inherit;min-height:44px}
+.ct .r1{display:flex;justify-content:space-between;align-items:center;gap:6px}.ct .p{font-size:17px;font-weight:900;line-height:1.1}
+.ct .vs{font-size:10.5px;font-weight:700;background:rgba(255,255,255,.55);color:#1d2b3a;padding:1px 7px;border-radius:10px;white-space:nowrap}
+.ct .nm{font-size:11.5px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct .pbr{display:flex;align-items:center;gap:6px}.ct .pbr .pb{flex:1}.ct .nd{font-size:10px;font-weight:900;white-space:nowrap}.ct .pb{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.45);overflow:hidden}.ct .pb i{display:block;height:5px;border-radius:3px}
+.ct .r4{display:grid;grid-template-columns:auto auto 1fr;gap:4px 10px;white-space:nowrap;margin-top:1px}.ct .r4>span{display:flex;flex-direction:column;line-height:1.15}.ct .r4>span:last-child{text-align:right}.ct .r4 small{font-size:8.5px;font-weight:700;opacity:.8;letter-spacing:.04em}.ct .r4 b{font-size:12px;font-weight:900}
+body.snapping .ctiles{grid-template-columns:repeat(5,minmax(0,1fr))}
 </style>
 </head>
 <body>
@@ -567,7 +575,7 @@ function storeRow(s,d){var o=openOn(s,d),td=soldOf(d,s);return {s:s,name:ST.stor
 function rows(d){return STORE_LIST.map(function(s){return storeRow(s,d);});}
 function totals(rs){var t={open:0,today:0,bal:0,tgt:0,val:0};rs.forEach(function(r){t.open+=r.open;t.today+=r.today;t.bal+=r.bal;t.tgt+=r.tgt;t.val+=r.val;});t.st=t.open?t.today/t.open*100:0;return t;}
 // sell-thru colour bands: below 2% red, 2–5% amber, above 5–8% green, above 8% dark green
-function col(p){if(Z())return p>=15?['#1b7f3b','#fff']:p>=10?['#7cc142','#10240a']:p>=5?['#f59e0b','#2b1900']:['#d93025','#fff'];return p>8?['#1b7f3b','#fff']:p>5?['#7cc142','#10240a']:p>=2?['#f59e0b','#2b1900']:['#d93025','#fff'];}
+function col(p){p=Math.round(p*10)/10;if(Z())return p>=15?['#1b7f3b','#fff']:p>=10?['#7cc142','#10240a']:p>=5?['#f59e0b','#2b1900']:['#d93025','#fff'];return p>8?['#1b7f3b','#fff']:p>5?['#7cc142','#10240a']:p>=2?['#f59e0b','#2b1900']:['#d93025','#fff'];}
 function chip(p){var c=col(p);return '<span class="chip" style="background:'+c[0]+';color:'+c[1]+'">'+pc(p)+'</span>';}
 function lastUpload(){var u=S.data.uploads;return u.length?u[u.length-1]:null;}
 // labels that differ between the two trackers
@@ -638,13 +646,14 @@ function vDash(){
   var rs=rows(S.date),t=totals(rs),me=myStore();
   var dv=ST.divs.map(function(n,i){var o=0,s=0;STORE_LIST.forEach(function(st){o+=openOn(st,S.date,i);s+=soldOf(S.date,st).div[i]||0;});return {n:n,o:o,sold:s,p:o?s/o*100:0};}).filter(function(x){return x.o>0;});
   var mx=Math.max.apply(null,dv.map(function(x){return x.p;}).concat([10]));
+  var _ds=dates(),_pi=_ds.indexOf(S.date),prevRow={};if(_pi>0)STORE_LIST.forEach(function(x){prevRow[x]=storeRow(x,_ds[_pi-1]);});
   var SB='<button class="btn sm" onclick="snapshot(\'snapFull\',\'Snapshot\')">📷 Snapshot</button>';
   var h=dateBar(SB)+'<div id="snapFull">'+'<div class="snaponly snaphead" style="margin-bottom:10px"><b>'+TRK[MODE].tag+' · TOTALS AND STORE-WISE</b><span>'+fDay(S.date)+(lastUpload()?' · Last update '+fT(lastUpload().at):'')+'</span></div>'+'<div id="snapKpi"><div class="snaponly part snaphead" style="margin-bottom:10px"><b>'+TRK[MODE].tag+' · REGION TOTALS</b><span>'+fDay(S.date)+(lastUpload()?' · Last update '+fT(lastUpload().at):'')+'</span></div>'+kpis(t)+'</div>';
   h+='<div class="grid2">'+(true?'':'<div class="glass pad"><h2>DIVISION <em>SELL-THRU</em> TODAY</h2><div class="bars">'+dv.map(function(x){var c=col(x.p);
     return '<div class="bg"><div class="bp"><div class="bar" style="height:'+Math.max(2,x.p/mx*150)+'px;background:'+c[0]+'"><i>'+pc(x.p)+'</i></div></div><div class="bl">'+esc(x.n)+'<br><b>'+x.sold+'</b>/'+x.o+'</div></div>';}).join('')+
    '</div>'+legend()+'</div>');
-  h+='<div class="glass pad" id="snapTiles"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">STORE <em>SELL-THRU</em> TODAY</h2></div><div class="snaponly part sub" style="margin:-6px 0 10px">'+TRK[MODE].name+' · '+fDay(S.date)+(lastUpload()?' · Last update '+fT(lastUpload().at):'')+'</div><div class="stiles">'+rs.map(function(r){var c=col(r.st);
-    return '<button class="st" style="background:'+c[0]+';color:'+c[1]+(r.s===me?';outline:3px solid #C2006F;outline-offset:1px':'')+'" onclick="go(\'store\',\''+r.s+'\')"><span class="p">'+pc(r.st)+'</span><span class="nm">'+r.s+'-'+esc(r.name)+'</span><span class="ln"><span>'+L('tile')+'</span><b>'+n0(r.open)+'</b></span><span class="ln"><span>Target</span><b>'+n0(r.tgt)+'</b></span><span class="ln"><span>'+L('tileSold')+'</span><b>'+n0(r.today)+'</b></span><span class="ln"><span>Sale Value</span><b>₹'+n0(r.val)+'</b></span></button>';}).join('')+
+  h+='<div class="glass pad" id="snapTiles"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">STORE <em>SELL-THRU</em> TODAY</h2></div><div class="snaponly part sub" style="margin:-6px 0 10px">'+TRK[MODE].name+' · '+fDay(S.date)+(lastUpload()?' · Last update '+fT(lastUpload().at):'')+'</div><div class="ctiles">'+rs.map(function(r){var c=col(r.st),pv=prevRow[r.s],dlt=pv?r.st-pv.st:null,pg=r.tgt?Math.min(100,r.today/r.tgt*100):0,need=Math.max(0,r.tgt-r.today);
+    return '<button class="ct" style="background:'+c[0]+';color:'+c[1]+(r.s===me?';outline:3px solid #C2006F;outline-offset:1px':'')+'" onclick="go(\'store\',\''+r.s+'\')" title="'+esc(r.s+' '+r.name)+' · '+L('tile')+' '+n0(r.open)+'"><span class="r1"><span class="p">'+pc(r.st)+'</span>'+(dlt==null?'':'<span class="vs">'+(dlt>0.05?'▲ ':dlt<-0.05?'▼ ':'= ')+Math.abs(dlt).toFixed(1)+'</span>')+'</span><span class="nm">'+r.s+' '+esc(r.name)+'</span><span class="pbr"><span class="pb"><i style="width:'+pg.toFixed(0)+'%;background:'+c[1]+'"></i></span><span class="nd">'+(need?'need '+n0(need):'✓ done')+'</span></span><span class="r4"><span><small>TGT</small><b>'+n0(r.tgt)+'</b></span><span><small>'+(Z()?'SOLD ART':'SOLD QTY')+'</small><b>'+n0(r.today)+(need?'':' ✓')+'</b></span><span><small>VALUE</small><b>₹'+n0(r.val)+'</b></span></span></button>';}).join('')+
    '</div>'+legend()+'</div></div></div>';
   return h;
 }

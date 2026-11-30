@@ -638,7 +638,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261130200500';
+var APP_BUILD='20261130203000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -917,7 +917,7 @@ function lSsr(sn){
   var sname=function(i){return srTitle(o.stores[i][1]);};
   var types=srGroup(R,function(r){return MC[r.m].t;}),divs=srGroup(R,function(r){return MC[r.m].d;}),stores=srGroup(R,function(r){return r.s;});
   S.srOp=S.srOp||{};
-  if(S.srInit!==key){S.srInit=key;S.srOp={};var w=stores[0];if(w){S.srOp['s'+w.k]=1;var wt=srGroup(w.list,function(r){return MC[r.m].t;})[0];if(wt)S.srOp['s'+w.k+'_'+wt.k]=1;}if(S.srSF&&!stores.some(function(x){return String(x.k)===S.srSF;}))S.srSF='';}
+  if(S.srInit!==key){S.srInit=key;S.srOp={};if(S.srSF&&!stores.some(function(x){return String(x.k)===S.srSF;}))S.srSF='';}
   S.srKeys={t:types.map(function(x){return 't'+x.k;}),d:divs.map(function(d){return 'd'+d.k;}),s:stores.map(function(x){return 's'+x.k;})};
   var g=T.lv?T.v/T.lv-1:0;
   function card(lab,val,cl){return '<div class="kpi glass"><span>'+lab+'</span><b'+(cl?' style="color:'+cl+'"':'')+'>'+val+'</b></div>';}

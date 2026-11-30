@@ -145,6 +145,35 @@ function liveFor_(db, u) {
   if (out) out.days = days;
   return out;
 }
+// Apps SSR (store x MC sale, TY vs LY) – one JSON per sale date, split across rows of the LiveSSR tab (cell limit), latest 7 dates kept
+function ssrSheet_() {
+  var ss = openSheet_(), sh = ss.getSheetByName('LiveSSR');
+  if (!sh) { sh = ss.insertSheet('LiveSSR'); sh.getRange(1, 1, 1, 3).setValues([['date', 'part', 'data']]).setFontWeight('bold'); }
+  return sh;
+}
+function ssrDate_(v) { return v instanceof Date ? Utilities.formatDate(v, TIMEZONE, 'yyyy-MM-dd') : String(v); }
+function ssrSave_(date, obj) {
+  var sh = ssrSheet_(), js = JSON.stringify(obj), parts = [], i;
+  for (i = 0; i < js.length; i += 45000) parts.push(js.slice(i, i + 45000));
+  var vals = sh.getDataRange().getValues(), rows = [], dates = [];
+  for (i = 1; i < vals.length; i++) {
+    var d = ssrDate_(vals[i][0]);
+    if (d && d !== date) { rows.push([d, String(vals[i][1]), String(vals[i][2])]); if (dates.indexOf(d) < 0) dates.push(d); }
+  }
+  parts.forEach(function (p, k) { rows.push([date, String(k), p]); });
+  dates.push(date); dates.sort(); var keep = dates.slice(-7);
+  rows = rows.filter(function (r) { return keep.indexOf(r[0]) >= 0; });
+  sh.clearContents();
+  var out = [['date', 'part', 'data']].concat(rows);
+  sh.getRange(1, 1, out.length, 3).setNumberFormat('@').setValues(out);
+}
+function ssrLoad_(date) {
+  var vals = ssrSheet_().getDataRange().getValues(), parts = [];
+  for (var i = 1; i < vals.length; i++) if (ssrDate_(vals[i][0]) === date) parts.push([+vals[i][1], String(vals[i][2])]);
+  if (!parts.length) return null;
+  parts.sort(function (a, b) { return a[0] - b[0]; });
+  try { return JSON.parse(parts.map(function (p) { return p[1]; }).join('')); } catch (e) { return null; }
+}
 // Team PINs (AM only): list the team and reset a person's PIN back to 1234.
 // After a reset the person must set a new PIN at the next sign-in, and their old sign-ins stop working.
 function teamPin_(db, core, req) {
@@ -196,8 +225,22 @@ var handle_ = function (req) {
     if (!lk || String(req.key || '') !== lk) throw new Error('Live sale feed not allowed');
     var ls = req.snap || {};
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(ls.date)) || !/^\d{2}:\d{2}$/.test(String(ls.time)) || !ls.st) throw new Error('Live sale data incomplete');
+    var ssrRows = 0;
+    if (ls.ssr) { ssrSave_(ls.date, ls.ssr); ssrRows = (ls.ssr.rows || []).length; delete ls.ssr; }
     liveSave_(db, ls, env.now());
-    return { ok: true, stores: Object.keys(ls.st).length };
+    return { ok: true, stores: Object.keys(ls.st).length, ssrRows: ssrRows };
+  }
+  if (req.action === 'liveSsr') {
+    var su = core.handle({ action: 'me', token: req.token }).user;
+    var so = ssrLoad_(String(req.date || ''));
+    var srole = String(su.role || '').toUpperCase();
+    if (so && (srole === 'ASM' || srole === 'DM')) {
+      var sc = String(su.store || '').toUpperCase(), si = -1;
+      (so.stores || []).forEach(function (s, i) { if (String(s[0]).toUpperCase() === sc) si = i; });
+      so.rows = si < 0 ? [] : (so.rows || []).filter(function (r) { return r[0] === si; });
+      so.scoped = sc;
+    }
+    return so;
   }
   if (req.action === 'ecomUpload') {
     var ev;

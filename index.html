@@ -178,7 +178,7 @@ body.snapping .ekpis{grid-template-columns:repeat(5,minmax(0,1fr))}
 .srtg{display:inline-block;width:14px;color:#0068A9}
 body.snapping #ssrSnap{width:1240px;padding:14px;background:#fff}body.snapping #ssrSnap .srcols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 @media(max-width:1100px){.srcols{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.srt{font-size:12px}.srt th,.srt td{padding:5px 3px}.srt .hs{display:none}}
+@media(max-width:600px){.srt{font-size:10.5px}.srt th{font-size:10px}.srt th,.srt td{padding:5px 1px}.srt tr.m td{font-size:10px}.srt td:first-child{min-width:4.2em;font-size:10px}.srt tr.t td:first-child{padding-left:6px}.srt tr.m td:first-child{padding-left:10px}.srt .chip{font-size:9.5px;padding:1px 2px}.srt .srtg{width:9px}.srcard{padding-left:10px!important;padding-right:10px!important}}
 </style>
 </head>
 <body>
@@ -638,7 +638,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261130211500';
+var APP_BUILD='20261130212500';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}

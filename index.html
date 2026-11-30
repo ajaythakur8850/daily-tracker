@@ -638,7 +638,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261130203000';
+var APP_BUILD='20261130210000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -836,13 +836,13 @@ function renderLive(){
   $('homeBtn').classList.remove('hidden');$('upBtn').classList.add('hidden');$('trkName').textContent='Live Sale';$('tabs').classList.remove('hidden');
   $('tabs').innerHTML=[['ltgt','Tar vs Ach'],['ldash','LFL Growth'],['lstores','Store-wise'],['lseg','Segment & Division'],['lssr','Apps SSR']].map(function(t){return '<button class="tab'+(S.view===t[0]?' on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';}).join('');
   var sn=lsData();if(!sn){$('view').innerHTML='<div class="glass pad">No sale data yet.</div>';return;}
-  if(sn.scoped&&!sn.st[sn.scoped]&&!(S.view==='ltgt'&&sn.tga&&sn.tga[sn.scoped])){$('view').innerHTML=lBar(sn)+'<div class="glass pad">Live Sale shows your own store only, and no LFL sale data was found for your store ('+esc(sn.scoped)+').</div>';return;}
+  if(sn.scoped&&S.view!=='lssr'&&!sn.st[sn.scoped]&&!(S.view==='ltgt'&&sn.tga&&sn.tga[sn.scoped])){$('view').innerHTML=lBar(sn)+'<div class="glass pad">Live Sale shows your own store only, and no LFL sale data was found for your store ('+esc(sn.scoped)+').</div>';return;}
   $('view').innerHTML=({ltgt:lTgt,ldash:lDash,lstores:lStores,lseg:lSeg,lssr:lSsr})[S.view](sn);
 }
 function lBar(sn,extra){
   var vs=S.lvsel||'',demo=(typeof API_URL!=='undefined'&&!API_URL)?'<select aria-label="Demo view as" onchange="lViewAs(this.value)" style="font-size:12.5px">'+[['','Demo · view as: me'],['am','AM (all stores)'],['sm','SM HJ04 (all stores)'],['asm','ASM HJ04 (own store)'],['dm','DM HJ13 (own store)']].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===vs?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>':'';
-  var sc=sn.scoped?'<span class="chip" style="background:#fff4e5;color:#8a4b00">Your store only: '+esc(sn.scoped)+(sn.names[sn.scoped]?' '+esc(sn.names[sn.scoped]):'')+'</span>':'';
-  if(sn.scoped&&!sn.st[sn.scoped]&&!(S.view==='ltgt'&&sn.tga&&sn.tga[sn.scoped]))return '<div class="toolbar">'+demo+'</div>';
+  var sc=(sn.scoped&&S.view!=='lssr')?'<span class="chip" style="background:#fff4e5;color:#8a4b00">Your store only: '+esc(sn.scoped)+(sn.names[sn.scoped]?' '+esc(sn.names[sn.scoped]):'')+'</span>':'';
+  if(sn.scoped&&S.view!=='lssr'&&!sn.st[sn.scoped]&&!(S.view==='ltgt'&&sn.tga&&sn.tga[sn.scoped]))return '<div class="toolbar">'+demo+'</div>';
   return '<div class="toolbar">'+demo+sc+''+(lIsLatest(sn)&&!lFull(sn)?'<span class="chip" style="background:#e8f0fe;color:#0068A9">● LIVE</span>':'<span class="chip" style="background:#eef0f3;color:#444">'+(lFull(sn)?'FULL DAY':'PREVIOUS DAY')+'</span>')+(function(){var ds=lDates();return ds.length>1?'<select aria-label="Date" onchange="S.ldate=this.value;S.ldst=\'\';S.lexp={};render()">'+ds.slice().reverse().map(function(d){return '<option value="'+d+'"'+(d===sn.date?' selected':'')+'>'+fDay(d)+'</option>';}).join('')+'</select>':'<b>'+fDay(sn.date)+'</b>';})()+'<span class="sub" style="margin-left:auto">'+(S.view==='ltgt'&&sn.tga?'All stores · day target':'LFL stores · vs LY same day')+' · '+(lFull(sn)?'full day':'last updated '+fT('0000-00-00 '+sn.time))+' from sales portal</span>'+'<span class="snapbtns"><button class="btn ghost sm" onclick="refresh()">↻ Refresh</button>'+(extra||'')+'</span></div>';
 }
 function lKpis(sn){
@@ -908,7 +908,7 @@ function lSsr(sn){
   var o=SSRC[key];
   if(o===null)return lBar(sn,SB)+'<div class="glass pad">Loading Apps SSR…</div>';
   if(o.err)return lBar(sn)+'<div class="glass pad">Apps SSR could not load: '+esc(o.err)+' <button class="btn ghost sm" onclick="delete SSRC[\''+key+'\'];render()">Try again</button></div>';
-  if(o.none||!o.rows||!o.rows.length)return lBar(sn)+'<div class="glass pad">Apps SSR is not available for '+fDay(sn.date)+'. It is collected with each sales portal pull from 30 Nov 2026'+(sn.scoped?' and covers LFL stores only':'')+'.</div>';
+  if(o.none||!o.rows||!o.rows.length)return lBar(sn)+'<div class="glass pad">Apps SSR is not available for '+fDay(sn.date)+'. It is collected with each sales portal pull from 30 Nov 2026'+' and covers LFL stores only.</div>';
   var MC=o.mcs.map(function(m){return {n:m[2],d:m[1],t:MCTYPE[m[0]]||'NA'};});
   var R=o.rows.map(function(r){return {s:r[0],m:r[1],q:r[2],v:r[3],lq:r[4],lv:r[5]};});
   var T=srAgg(R),past=lFull(sn)||!lIsLatest(sn),QH=past?'YD-Q':'TY_Q';

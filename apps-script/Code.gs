@@ -233,13 +233,7 @@ var handle_ = function (req) {
   if (req.action === 'liveSsr') {
     var su = core.handle({ action: 'me', token: req.token }).user;
     var so = ssrLoad_(String(req.date || ''));
-    var srole = String(su.role || '').toUpperCase();
-    if (so && (srole === 'ASM' || srole === 'DM')) {
-      var sc = String(su.store || '').toUpperCase(), si = -1;
-      (so.stores || []).forEach(function (s, i) { if (String(s[0]).toUpperCase() === sc) si = i; });
-      so.rows = si < 0 ? [] : (so.rows || []).filter(function (r) { return r[0] === si; });
-      so.scoped = sc;
-    }
+    // Apps SSR is open to every role (AM, SM, ASM, DM) for all LFL stores.
     return so;
   }
   if (req.action === 'ecomUpload') {

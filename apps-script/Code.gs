@@ -102,15 +102,25 @@ function ecomList_(db) {
   return L.filter(function (x) { return keep.indexOf(x.date) >= 0; });
 }
 function liveSave_(db, sn, at) {
-  var rec = { key: sn.date + '|' + sn.time, date: sn.date, time: sn.time, at: at, data: JSON.stringify(sn) };
+  // one row per sale date: each pull overwrites that day's row with the latest figures
+  var rec = { key: sn.date, date: sn.date, time: sn.time, at: at, data: JSON.stringify(sn) };
   var ex = db.all('LiveSale').some(function (r) { return r.key === rec.key; });
   if (ex) db.update('LiveSale', 'key', rec.key, rec); else db.insert('LiveSale', rec);
+  // tidy: blank out older per-pull rows for this date, and rows older than the latest 7 dates
+  var rows = db.all('LiveSale'), ds = [];
+  rows.forEach(function (r) { if (ds.indexOf(String(r.date)) < 0) ds.push(String(r.date)); });
+  ds.sort(); var keep = ds.slice(-7), sh = null;
+  rows.forEach(function (r) {
+    var d = String(r.date);
+    if ((d === sn.date && r.key !== rec.key) || keep.indexOf(d) < 0) {
+      sh = sh || openSheet_().getSheetByName('LiveSale');
+      sh.getRange(r._row, 1, 1, SHEETS.LiveSale.length).clearContent();
+    }
+  });
 }
-// Live Sale: AM and SM get all stores; ASM and DM get only their own store
-function liveFor_(db, u) {
-  var rows = db.all('LiveSale'); if (!rows.length) return null;
-  rows.sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
-  var o; try { o = JSON.parse(rows[rows.length - 1].data); } catch (e) { return null; }
+// Live Sale: AM and SM get all stores; ASM and DM get only their own store.
+// Returns the latest day's snapshot, with the previous days (up to 7 dates in all) under .days
+function liveScope_(o, u) {
   var role = String(u.role || '').toUpperCase();
   if (role === 'ASM' || role === 'DM') {
     var s = String(u.store || '').toUpperCase(), st = {}, nm = {};
@@ -119,6 +129,21 @@ function liveFor_(db, u) {
     if (o.tga) { var tg = {}, tn = {}; if (o.tga[s]) { tg[s] = o.tga[s]; tn[s] = (o.tnames || {})[s] || ''; } o.tga = tg; o.tnames = tn; }
   }
   return o;
+}
+function liveFor_(db, u) {
+  var rows = db.all('LiveSale'); if (!rows.length) return null;
+  rows.sort(function (a, b) { return (String(a.date) + String(a.time)).localeCompare(String(b.date) + String(b.time)); });
+  var byDate = {}, ds = [];
+  rows.forEach(function (r) { var d = String(r.date); if (!byDate[d]) ds.push(d); byDate[d] = r; });
+  ds = ds.slice(-7);
+  var out = null, days = {};
+  for (var k = ds.length - 1; k >= 0; k--) {
+    var o; try { o = JSON.parse(byDate[ds[k]].data); } catch (e) { continue; }
+    o = liveScope_(o, u);
+    if (!out) out = o; else days[ds[k]] = o;
+  }
+  if (out) out.days = days;
+  return out;
 }
 // Team PINs (AM only): list the team and reset a person's PIN back to 1234.
 // After a reset the person must set a new PIN at the next sign-in, and their old sign-ins stop working.

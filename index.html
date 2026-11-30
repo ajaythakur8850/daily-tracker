@@ -613,7 +613,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261129203840';
+var APP_BUILD='20261130072344';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -781,7 +781,11 @@ var LSEG=['Apps','GM','FMCG'];
 var LBAND=[['#57CA08','#102a00','10% and above'],['#6AF50B','#102a00','0.01% to 9.99%'],['#FFD966','#3a2a00','0.00%'],['#F4705E','#3b0a03','-0.01% to -9.99%'],['#F04028','#fff','-10% and below']];
 function lRole(){var u=S.user||{};if(S.lview)return S.lview;return {role:u.role,store:u.store};}
 function lScope(){var r=lRole();return (r.role==='ASM'||r.role==='DM')?(r.store||'-'):null;}
-function lsRaw(){return (S.data&&S.data.live)||(typeof LS_DEMO!=='undefined'?LS_DEMO:null);}
+function lsRaw(){var L=(S.data&&S.data.live)||(typeof LS_DEMO!=='undefined'?LS_DEMO:null);if(L&&S.ldate&&S.ldate!==L.date&&L.days&&L.days[S.ldate])return L.days[S.ldate];return L;}
+function lDates(){var L=S.data&&S.data.live;if(!L)return [];return Object.keys(L.days||{}).concat([L.date]).sort().slice(-7);}
+function lIsLatest(sn){var L=S.data&&S.data.live;return !L||sn.date===L.date;}
+function lFull(sn){return sn.time==='23:59';}
+function lTill(sn){return lFull(sn)?'FULL DAY':'TILL '+fT('0000-00-00 '+sn.time);}
 setInterval(function(){if(S.token&&/^l(tgt|dash|stores|seg)$/.test(S.view)&&!document.hidden)refresh();},10*60*1000);
 function lsData(){var d=lsRaw(),sc=lScope();if(!d||!sc)return d;
   var c={};for(var k in d)c[k]=d[k];c.st={};c.names={};c.scoped=sc;
@@ -797,7 +801,7 @@ function rs(x){return '₹'+n0(x);}
 function rsL(x){return '₹'+(x/1e5).toFixed(2)+' L';}
 function lRow(v){var ty=v.ty[0]+v.ty[1]+v.ty[2],ly=v.ly[0]+v.ly[1]+v.ly[2];return {ty:ty,ly:ly,g:lGr(ty,ly),sg:[0,1,2].map(function(i){return lGr(v.ty[i],v.ly[i]);}),nob:v.nob,ng:lGr(v.nob[0],v.nob[1]),abv:[v.nob[0]?ty/v.nob[0]:0,v.nob[1]?ly/v.nob[1]:0]};}
 function lAgg(sn){var t={ty:[0,0,0],ly:[0,0,0],nob:[0,0]};Object.keys(sn.st).forEach(function(s){var v=sn.st[s];for(var i=0;i<3;i++){t.ty[i]+=v.ty[i];t.ly[i]+=v.ly[i];}t.nob[0]+=v.nob[0];t.nob[1]+=v.nob[1];});return t;}
-function openLive(){S.view='ltgt';render();window.scrollTo(0,0);}
+function openLive(){S.view='ltgt';S.ldate='';render();window.scrollTo(0,0);}
 function liveCard(){
   var sn=lsData(),r=sn?lRow(lAgg(sn)):null;
   return '<button class="tile glass" onclick="openLive()"><div class="ic" style="background:#5B3CC4"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></div><h3>Live Sale</h3><p>Store-wise and segment-wise sale vs last year, with NOB and ABV.</p>'+
@@ -814,7 +818,7 @@ function lBar(sn,extra){
   var vs=S.lvsel||'',demo=(typeof API_URL!=='undefined'&&!API_URL)?'<select aria-label="Demo view as" onchange="lViewAs(this.value)" style="font-size:12.5px">'+[['','Demo · view as: me'],['am','AM (all stores)'],['sm','SM HJ04 (all stores)'],['asm','ASM HJ04 (own store)'],['dm','DM HJ13 (own store)']].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===vs?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>':'';
   var sc=sn.scoped?'<span class="chip" style="background:#fff4e5;color:#8a4b00">Your store only: '+esc(sn.scoped)+(sn.names[sn.scoped]?' '+esc(sn.names[sn.scoped]):'')+'</span>':'';
   if(sn.scoped&&!sn.st[sn.scoped]&&!(S.view==='ltgt'&&sn.tga&&sn.tga[sn.scoped]))return '<div class="toolbar">'+demo+'</div>';
-  return '<div class="toolbar">'+demo+sc+'<span class="chip" style="background:#e8f0fe;color:#0068A9">● LIVE</span><b>'+fDay(sn.date)+'</b><span class="sub" style="margin-left:auto">'+(S.view==='ltgt'&&sn.tga?'All stores · day target':'LFL stores · vs LY same day')+' · last updated '+fT('0000-00-00 '+sn.time)+' from sales portal</span>'+'<span class="snapbtns"><button class="btn ghost sm" onclick="refresh()">↻ Refresh</button>'+(extra||'')+'</span></div>';
+  return '<div class="toolbar">'+demo+sc+''+(lIsLatest(sn)&&!lFull(sn)?'<span class="chip" style="background:#e8f0fe;color:#0068A9">● LIVE</span>':'<span class="chip" style="background:#eef0f3;color:#444">'+(lFull(sn)?'FULL DAY':'PREVIOUS DAY')+'</span>')+(function(){var ds=lDates();return ds.length>1?'<select aria-label="Date" onchange="S.ldate=this.value;S.ldst=\'\';S.lexp={};render()">'+ds.slice().reverse().map(function(d){return '<option value="'+d+'"'+(d===sn.date?' selected':'')+'>'+fDay(d)+'</option>';}).join('')+'</select>':'<b>'+fDay(sn.date)+'</b>';})()+'<span class="sub" style="margin-left:auto">'+(S.view==='ltgt'&&sn.tga?'All stores · day target':'LFL stores · vs LY same day')+' · '+(lFull(sn)?'full day':'last updated '+fT('0000-00-00 '+sn.time))+' from sales portal</span>'+'<span class="snapbtns"><button class="btn ghost sm" onclick="refresh()">↻ Refresh</button>'+(extra||'')+'</span></div>';
 }
 function lKpis(sn){
   var t=lAgg(sn),r=lRow(t);
@@ -854,7 +858,7 @@ function lTgt(sn){
    ord.map(function(s){var r=R[s];return '<tr><td><b>'+s+'</b> '+esc(NM[s]||'')+'</td><td>'+rs(r.tg)+'</td><td>'+rs(r.sl)+'</td><td>'+aChip(r.a)+'</td><td>'+lBal(r.bal)+'</td></tr>';}).join('')+
    '<tr class="tot"><td>'+(sn.scoped?'Store total':'Region total')+'</td><td>'+rs(T.tg)+'</td><td>'+rs(T.sl)+'</td><td>'+(T.a*100).toFixed(1)+'%</td><td>'+(T.bal>0?rs(T.bal):'+'+rs(-T.bal)+' over')+'</td></tr></tbody></table></div>';
   var SB='<button class="btn sm" onclick="snapshot(\'ltSnap\',\'Tar-vs-Ach\')">📷 Snapshot</button>';
-  return lBar(sn,SB)+'<div id="ltSnap"><div class="snaponly snaphead" style="margin-bottom:10px"><b>LIVE SALE · TARGET VS ACH · '+fD(sn.date).toUpperCase()+' · TILL '+fT('0000-00-00 '+sn.time)+'</b><span>'+fDay(sn.date)+'</span></div>'+k+
+  return lBar(sn,SB)+'<div id="ltSnap"><div class="snaponly snaphead" style="margin-bottom:10px"><b>LIVE SALE · TARGET VS ACH · '+fD(sn.date).toUpperCase()+' · '+lTill(sn)+'</b><span>'+fDay(sn.date)+'</span></div>'+k+
    '<div class="glass pad" style="margin-top:14px"><h2 style="margin:0 0 10px">STORE <em>TARGET VS ACH</em></h2><div class="ctiles ectiles">'+tiles+'</div></div>'+
    '<div class="glass pad" style="margin-top:14px"><h2 style="margin:0 0 10px">STORE-WISE <em>ACHIEVEMENT</em></h2>'+tb+
    '<div class="sub" style="margin-top:8px">'+(sn.tga?'All stores (LFL and new). ':'')+'Target, sale and Ach % are the sales portal\'s own store figures (whole store, all segments). Colour: dark green = 100%+ · light green = at or above RGN avg ('+(T.a*100).toFixed(1)+'%) · light red = below RGN avg · dark red = 10+ points below RGN avg. Ach % is partial until store close.</div></div></div>';
@@ -867,7 +871,7 @@ function lDash(sn){
      '<span class="lsv">'+rs(r.ty)+' <i>vs '+rs(r.ly)+'</i></span>'+
      '<span class="eg leg">'+gi('APPS',r.sg[0])+gi('GM',r.sg[1])+gi('FMCG',r.sg[2])+gi('NOB',r.ng)+gi('ABV',lGr(r.abv[0],r.abv[1]))+'<span><small>ABV ₹</small><b>'+n0(r.abv[0])+'</b></span></span></button>';}).join('');
   var SB='<button class="btn sm" onclick="snapshot(\'lsSnap\',\'LFL-Growth\')">📷 Snapshot</button>';
-  return lBar(sn,SB)+'<div id="lsSnap"><div class="snaponly snaphead" style="margin-bottom:10px"><b>LIVE SALE · LFL GROWTH · '+fD(sn.date).toUpperCase()+' · TILL '+fT('0000-00-00 '+sn.time)+'</b><span>'+fDay(sn.date)+'</span></div>'+lKpis(sn)+
+  return lBar(sn,SB)+'<div id="lsSnap"><div class="snaponly snaphead" style="margin-bottom:10px"><b>LIVE SALE · LFL GROWTH · '+fD(sn.date).toUpperCase()+' · '+lTill(sn)+'</b><span>'+fDay(sn.date)+'</span></div>'+lKpis(sn)+
    '<div class="glass pad" style="margin-top:14px"><h2 style="margin:0 0 10px">STORE <em>PERFORMANCE</em></h2><div class="ctiles ectiles">'+tiles+'</div>'+lLegend()+'</div></div>';
 }
 function lStores(sn){
@@ -887,7 +891,7 @@ function lStores(sn){
   var hd='<tr>'+th('s','Store')+show.map(function(g){return g.h();}).join('')+'</tr>';
   function line(lab,v,r,cls){return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+lab+'</td>'+show.map(function(g){return g.c(v,r);}).join('')+'</tr>';}
   var t=lAgg(sn),ttl=sel==='all'?'':' · '+show[0].lab;
-  return lBar(sn,'<button class="btn sm" onclick="snapshot(\'snapArea\',\'Store-wise\')">📷 Snapshot</button>')+chips+'<div class="glass pad'+(sel==='all'?'':' lsnap1')+'" id="snapArea"><div class="snaphead"><b>LIVE SALE · STORE-WISE'+ttl+' · TILL '+fT('0000-00-00 '+sn.time)+'</b><span>'+fDay(sn.date)+' · values in ₹</span></div><div class="tw"><table class="etab ltab'+(sel==='all'?'':' lone')+'"><thead>'+grp+hd+'</thead><tbody>'+
+  return lBar(sn,'<button class="btn sm" onclick="snapshot(\'snapArea\',\'Store-wise\')">📷 Snapshot</button>')+chips+'<div class="glass pad'+(sel==='all'?'':' lsnap1')+'" id="snapArea"><div class="snaphead"><b>LIVE SALE · STORE-WISE'+ttl+' · '+lTill(sn)+'</b><span>'+fDay(sn.date)+' · values in ₹</span></div><div class="tw"><table class="etab ltab'+(sel==='all'?'':' lone')+'"><thead>'+grp+hd+'</thead><tbody>'+
    codes.map(function(s){return line('<b>'+s+'</b> '+esc(sn.names[s]||''),sn.st[s],R[s]);}).join('')+line(sn.scoped?'Store total':'Region total',t,lRow(t),'tot')+'</tbody></table></div>'+lLegend()+
    '<div class="sub" style="margin-top:6px">NOB and ABV are for the whole store (all segments together). Today\'s figures are partial until store close.</div></div>';
 }
@@ -936,7 +940,7 @@ function lSeg(sn){
   var mx='<table class="etab lheat"><thead><tr><th>Store</th>'+LSEG.map(function(n){return '<th>'+n+'</th>';}).join('')+'<th>Total</th><th>NOB</th><th>ABV</th></tr></thead><tbody>'+
    codes.map(function(s){var q=lRow(sn.st[s]);return '<tr><td><b>'+s+'</b> '+esc(sn.names[s]||'')+'</td>'+q.sg.map(lChip).map(function(c){return '<td>'+c+'</td>';}).join('')+'<td>'+lChip(q.g)+'</td><td>'+lChip(q.ng)+'</td><td>'+lChip(lGr(q.abv[0],q.abv[1]))+'</td></tr>';}).join('')+
    '<tr class="tot"><td>Region total</td>'+r.sg.map(function(g){return '<td>'+gp(g)+'</td>';}).join('')+'<td>'+gp(r.g)+'</td><td>'+gp(r.ng)+'</td><td>'+gp(lGr(r.abv[0],r.abv[1]))+'</td></tr></tbody></table>';
-  return lBar(sn,'<button class="btn sm" onclick="snapshot(\'snapArea\',\'Segment-wise\')">📷 Snapshot</button>')+'<div id="snapArea"><div class="glass pad"><div class="snaphead"><b>LIVE SALE · SEGMENT-WISE · TILL '+fT('0000-00-00 '+sn.time)+'</b><span>'+fDay(sn.date)+'</span></div><h2 style="margin:0 0 10px">SEGMENT <em>SUMMARY</em></h2><div class="tw">'+sum+'</div></div>'+lDiv(sn)+'</div>';
+  return lBar(sn,'<button class="btn sm" onclick="snapshot(\'snapArea\',\'Segment-wise\')">📷 Snapshot</button>')+'<div id="snapArea"><div class="glass pad"><div class="snaphead"><b>LIVE SALE · SEGMENT-WISE · '+lTill(sn)+'</b><span>'+fDay(sn.date)+'</span></div><h2 style="margin:0 0 10px">SEGMENT <em>SUMMARY</em></h2><div class="tw">'+sum+'</div></div>'+lDiv(sn)+'</div>';
 }
 function vHome(){
   var cards=[['zs','#C2006F','<circle cx="8" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3h3l2.4 11.2a1 1 0 0 0 1 .8h9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="17" cy="5" r="3.2" fill="#C2006F"/><text x="17" y="6.5" font-size="4.4" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle" font-family="Arial">0</text>','Track unique zero-sale FMCG articles getting sold, store by store. Daily target: 15% of articles.'],
@@ -1120,7 +1124,7 @@ function showSnap(){
   document.body.appendChild(m);
 }
 function closeSnap(){var m=$('snapModal');if(m)m.remove();}
-function snapCaption(){var n=new Date(),h=n.getHours(),m=n.getMinutes(),t=((h%12)||12)+':'+(m<10?'0':'')+m+' '+(h<12?'AM':'PM');var ld=/^l(tgt|dash|stores|seg)$/.test(S.view)&&lsData();if(ld)return 'Live Sale Till '+fT('0000-00-00 '+ld.time);return (/^l(tgt|dash|stores|seg)$/.test(S.view)?'Live Sale Till ':/^e(dash|stores|trend)$/.test(S.view)?'ECOM OMS Till ':Z()?'FMCG Zero Sale Till ':'Apps EOSS Sale Till ')+t;}
+function snapCaption(){var n=new Date(),h=n.getHours(),m=n.getMinutes(),t=((h%12)||12)+':'+(m<10?'0':'')+m+' '+(h<12?'AM':'PM');var ld=/^l(tgt|dash|stores|seg)$/.test(S.view)&&lsData();if(ld)return (lFull(ld)?'Live Sale '+fD(ld.date)+' Full Day':'Live Sale Till '+fT('0000-00-00 '+ld.time));return (/^l(tgt|dash|stores|seg)$/.test(S.view)?'Live Sale Till ':/^e(dash|stores|trend)$/.test(S.view)?'ECOM OMS Till ':Z()?'FMCG Zero Sale Till ':'Apps EOSS Sale Till ')+t;}
 function isIOS(){var u=navigator.userAgent||'';return /iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&'ontouchend' in document);}
 function copyCap(){var c=SNAP&&SNAP.cap||snapCaption();try{navigator.clipboard.writeText(c).then(function(){toast('Message copied – paste it in WhatsApp');},function(){toast(c);});}catch(e){toast(c);}}
 function snapShare(){var f=new File([SNAP.blob],SNAP.name,{type:'image/png'}),cap=SNAP.cap||snapCaption();try{navigator.clipboard&&navigator.clipboard.writeText(cap).catch(function(){});}catch(e){}

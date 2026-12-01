@@ -154,6 +154,17 @@ button,input,select,textarea{font-family:inherit}
 .etab td,.etab th{white-space:nowrap}.etab td:nth-child(2),.etab th:nth-child(2){text-align:left}.elegend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:10px;font-size:12.5px}.elegend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}.etab tr.bench td{color:#6C757D;font-style:italic;background:#f8f9fa}
 .ebars{display:flex;align-items:flex-end;gap:10px;height:200px;padding-top:10px;overflow-x:auto}.eb{display:flex;flex-direction:column;align-items:center;min-width:48px}.ebb{width:34px;background:#0E8C7F;border-radius:4px 4px 0 0}.ebv{font-size:11px;font-weight:700;margin-bottom:3px}.ebl{font-size:11px;color:#6C757D;margin-top:4px}
 body.snapping .ekpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+.dpf{display:flex;gap:12px;flex-wrap:wrap}.dpf label{margin:0;flex:0 1 260px;min-width:200px}.dpf label select{margin-top:4px}.dpf label b{display:block;margin-top:8px;color:var(--ink)}
+.dpb{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.dpb select.dpl{width:auto;padding:6px 8px;font-size:13px}
+.dpw{max-height:72vh;overflow:auto;max-width:800px;border:1px solid #dfe5ee;border-radius:8px}
+table.dpv{border-collapse:collapse;width:100%;font-size:14px;color:#222;background:#fff}
+table.dpv th{position:sticky;top:0;background:#4f81bd;color:#fff;padding:8px;text-align:right;white-space:nowrap;z-index:1}
+table.dpv td{padding:6px 8px;border-bottom:1px solid #e4e9f2;text-align:right;white-space:nowrap}
+table.dpv .l{text-align:left}
+table.dpv tr.d0 td{background:#dce6f1;font-weight:800}table.dpv tr.dpr:not(.lf):not(.d0) td{font-weight:700}
+table.dpv tfoot td{position:sticky;bottom:0;background:#fff;border-top:2px solid #4f81bd;font-weight:800}
+.dpt{display:inline-block;width:18px}.dpg{cursor:pointer;color:#555;user-select:none}
+@media(max-width:600px){table.dpv{font-size:12.5px}table.dpv td,table.dpv th{padding:5px 6px}}
 </style>
 <style>
 .srcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start;margin-top:14px}
@@ -244,7 +255,8 @@ body.snapping #ssrSnap{width:1240px;padding:14px;background:#fff}body.snapping #
 /* ===== SETTINGS ===== */
 var API_URL = 'https://script.google.com/macros/s/AKfycbwSPywNdYSR_1iM2Y0tnzWtnN9qD2upx8nHpg1pif3qvTwBxiY3qkeIF8QOf9zQamGU/exec';               // Google Apps Script URL (empty = sample mode in this browser)
 var DAILY_TARGET_PCT = 5;
-var STOCK_VERSION = '28nov';       // daily sell-thru target = 5% of opening EOSS stock qty
+var STOCK_VERSION = '28nov';
+var DEC_VERSION = '1dec';       // daily sell-thru target = 5% of opening EOSS stock qty
 /* ==================== */
 </script>
 <script></script>
@@ -638,7 +650,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261130212500';
+var APP_BUILD='20261201190500';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -1019,6 +1031,63 @@ function lSeg(sn){
    '<tr class="tot"><td>Region total</td>'+r.sg.map(function(g){return '<td>'+gp(g)+'</td>';}).join('')+'<td>'+gp(r.g)+'</td><td>'+gp(r.ng)+'</td><td>'+gp(lGr(r.abv[0],r.abv[1]))+'</td></tr></tbody></table>';
   return lBar(sn,'<button class="btn sm" onclick="snapshot(\'snapArea\',\'Segment-wise\')">📷 Snapshot</button>')+'<div id="snapArea"><div class="glass pad"><div class="snaphead"><b>LIVE SALE · SEGMENT-WISE · '+lTill(sn)+'</b><span>'+fDay(sn.date)+'</span></div><h2 style="margin:0 0 10px">SEGMENT <em>SUMMARY</em></h2><div class="tw">'+sum+'</div></div>'+lDiv(sn)+'</div>';
 }
+/* ---- DEC'25 REPORTS: LY Apps sale pivot (data in dec25.enc, unlocked with the signed-in key) ---- */
+var DEC=null,DECERR='',DECLOAD=null,DP={day:'',lv:'ty,dv,mc,mrp',open:{},all:null,st:''};
+var DEC_WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function decWd(d){return DEC_WD[new Date(2025,11,d).getDay()];}
+function decCard(){return '<button class="tile glass" onclick="openDec()"><div class="ic" style="background:#D9730D"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M14 13h3M14 17h3"/></svg></div><h3>Dec\'25 Reports</h3><p>Last year\'s December Apps sale: MC type, division, MC and MRP wise qty and value, date by date.</p></button>';}
+function openDec(){S.view='dapps';if(DP.day===''){var t=todayStr();DP.day=t.slice(5,7)==='12'?String(+t.slice(8,10)):'1';}render();window.scrollTo(0,0);}
+function loadDec(){
+  if(DEC||DECLOAD)return;var key=S.data&&S.data.key;
+  if(!key){DECERR='Dec\'25 data opens only on the live portal after sign-in.';return;}
+  DECLOAD=fetch('dec25.enc?v='+DEC_VERSION,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('Dec\'25 file missing');return r.arrayBuffer();}).then(function(buf){
+    var b=new Uint8Array(buf);
+    return crypto.subtle.importKey('raw',b64bytes(key),'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));});
+  }).then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}).then(function(t){
+    var D=JSON.parse(t);D.v=D.v.map(function(x){return x/100;});D.N=D.d.length;D.code={};D.stores.forEach(function(s,i){D.code[s[0]]=i;});DEC=D;
+  }).catch(function(e){DECERR='Could not open Dec\'25 data: '+(e.message||e);}).then(function(){DECLOAD=null;if(S.view==='dapps')render();});
+}
+var DECDIM={st:{n:'Store',k:function(D,i){return D.s[i];},l:function(D,k){return D.stores[k][1].toUpperCase();}},
+ ty:{n:'MC Type',k:function(D,i){return D.mcs[D.m[i]][3];},l:function(D,k){return D.types[k];}},
+ dv:{n:'Division',k:function(D,i){return D.mcs[D.m[i]][2];},l:function(D,k){return D.divs[k].toUpperCase();}},
+ mc:{n:'MC',k:function(D,i){return D.m[i];},l:function(D,k){return D.mcs[k][1];}},
+ mrp:{n:'MRP',k:function(D,i){return D.p[i];},l:function(D,k){return '₹'+D.mrps[k];}}};
+var DECPRE=[['ty,dv,mc,mrp','MC Type › Division › MC › MRP'],['st,dv,ty,mc,mrp','Store › Division › MC Type › MC › MRP']];
+function decOpen(p,d){var o=DP.open[p];if(o!==undefined)return o;if(DP.all!==null)return DP.all;return d===0;}
+function decTog(p,d){DP.open[p]=!decOpen(p,d);render();}
+function decAll(v){DP.all=v;DP.open={};render();}
+function decLv(j,v){var lv=DP.lv.split(',');lv[j]=v;lv=lv.filter(function(x,i){return x&&lv.indexOf(x)===i;});if(!lv.length)lv=['ty'];DP.lv=lv.join(',');DP.open={};DP.all=null;render();}
+function decSet(k,v){DP[k]=v;if(k==='lv'){DP.open={};DP.all=null;}render();}
+function renderDec(){
+  $('homeBtn').classList.remove('hidden');$('upBtn').classList.add('hidden');$('trkName').textContent='Dec\'25 Reports';$('tabs').classList.remove('hidden');
+  $('tabs').innerHTML='<button class="tab on">Apps Sale-Dec\'25</button>';
+  if(!DEC){loadDec();$('view').innerHTML='<div class="glass pad">'+(DECERR?esc(DECERR):'Opening Dec\'25 Apps sale…')+'</div>';return;}
+  $('view').innerHTML=vDecApps();
+}
+function vDecApps(){
+  var D=DEC,sc=lScope(),st=sc?(sc in D.code?D.code[sc]:-2):(DP.st===''?-1:+DP.st),lv=DP.lv.split(','),dy=DP.day===''?-1:+DP.day;
+  if(st===-2)return '<div class="glass pad">Dec\'25 Reports shows your own store only, and your store ('+esc(sc)+') has no December 2025 Apps sale in the file.</div>';
+  var root={c:{},q:0,v:0};
+  for(var i=0;i<D.N;i++){if(dy>=0&&D.d[i]!==dy)continue;if(st>=0&&D.s[i]!==st)continue;var n=root,q=D.q[i],v=D.v[i];n.q+=q;n.v+=v;
+    for(var j=0;j<lv.length;j++){var k=DECDIM[lv[j]].k(D,i);n=n.c[k]||(n.c[k]={k:k,c:{},q:0,v:0});n.q+=q;n.v+=v;}}
+  var out=[];(function walk(n,dep,path){Object.keys(n.c).map(function(k){return n.c[k];}).sort(function(a,b){return b.v-a.v;}).forEach(function(c){
+    var p=path+'/'+c.k,leaf=dep===lv.length-1,op=!leaf&&decOpen(p,dep);
+    out.push('<tr class="dpr d'+dep+(leaf?' lf':'')+'"><td class="l" style="padding-left:'+(8+dep*20)+'px">'+(leaf?'<span class="dpt"></span>':'<span class="dpt dpg" onclick="decTog(\''+p+'\','+dep+')">'+(op?'⊟':'⊞')+'</span>')+esc(DECDIM[lv[dep]].l(D,c.k))+'</td><td>'+n0(c.q)+'</td><td>'+n0(c.v)+'</td></tr>');
+    if(op)walk(c,dep+1,p);});})(root,0,'');
+  var days='<option value=""'+(dy<0?' selected':'')+'>All dates (1–31 Dec)</option>';for(var d=1;d<=31;d++)days+='<option value="'+d+'"'+(d===dy?' selected':'')+'>'+('0'+d).slice(-2)+'-12-2025 ('+decWd(d)+')</option>';
+  var stSel=sc?'<b>'+esc(sc)+' '+esc(D.stores[st][1])+'</b>':'<select aria-label="Store" onchange="decSet(\'st\',this.value)"><option value="">All stores ('+D.stores.length+')</option>'+D.stores.map(function(s,i){return '<option value="'+i+'"'+(String(i)===DP.st?' selected':'')+'>'+esc(s[0]+' '+s[1])+'</option>';}).join('')+'</select>';
+  var lvSel=function(j){return '<select class="dpl" onchange="decLv('+j+',this.value)"><option value="">—</option>'+Object.keys(DECDIM).map(function(k){return '<option value="'+k+'"'+(lv[j]===k?' selected':'')+'>'+DECDIM[k].n+'</option>';}).join('')+'</select>';};
+  var ttl=(dy<0?'1–31 Dec 2025':('0'+dy).slice(-2)+'-12-2025 ('+decWd(dy)+')')+' · '+(st>=0?esc(D.stores[st][0]+' '+D.stores[st][1]):'all '+D.stores.length+' stores');
+  return '<div class="glass pad" style="margin-bottom:12px"><div class="dpf"><label>Calendar Day<select aria-label="Calendar Day" onchange="decSet(\'day\',this.value)">'+days+'</select></label><label>Store'+stSel+'</label></div>'+
+   '<div class="sub" style="font-weight:700;margin:12px 0 6px">PIVOT LAYOUT – ROWS</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'+DECPRE.map(function(x){return '<button class="btn sm'+(DP.lv===x[0]?' blue':' ghost')+'" onclick="decSet(\'lv\',\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>'+
+   '<div class="dpb"><span class="sub">Or build your own:</span>'+[0,1,2,3,4].map(lvSel).join('<span class="sub">›</span>')+'</div></div>'+
+   '<div class="glass pad"><div class="toolbar"><b>APPS SALE DEC\'25 · '+ttl+'</b><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost sm" onclick="decAll(true)">⊞ Expand all</button><button class="btn ghost sm" onclick="decAll(false)">⊟ Collapse all</button><button class="btn ghost sm" onclick="decCsv()">⬇ Excel (CSV)</button></span></div>'+
+   '<div class="sub" style="margin:-4px 0 8px;font-weight:700">'+lv.map(function(k){return DECDIM[k].n.toUpperCase();}).join(' › ')+'</div>'+
+   '<div class="tw dpw"><table class="dpv" id="dpTab"><thead><tr><th class="l">Row Labels</th><th>Sale_Q</th><th>Sale_V</th></tr></thead><tbody>'+(out.join('')||'<tr><td class="l" colspan="3">No sale for these filters.</td></tr>')+'</tbody><tfoot><tr><td class="l">Grand Total</td><td>'+n0(root.q)+'</td><td>'+n0(root.v)+'</td></tr></tfoot></table></div>'+
+   '<div class="sub" style="margin-top:8px">Last year\'s Apps sale, 18 LFL stores, from the Dec 2025 Apps sale file. ⊞ opens a row, ⊟ closes it; each level is sorted by Sale_V, high to low. Sale_V in ₹. Calendar Day opens on today\'s date last year.</div></div>';
+}
+function decCsv(){var t=$('dpTab'),L=[];if(!t)return;t.querySelectorAll('tr').forEach(function(tr){var m=tr.className.match(/d(\d)/),dep=m?+m[1]:0;L.push([].map.call(tr.children,function(c,j){var s=c.textContent.replace(/[⊞⊟]/g,'').trim();if(j===0&&dep)s=Array(dep+1).join('   ')+s;return '"'+s.replace(/"/g,'""')+'"';}).join(','));});
+  try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+L.join('\n')],{type:'text/csv'}));a.download='Apps-Sale-Dec25-'+(DP.day?('0'+DP.day).slice(-2)+'-12-2025':'month')+'.csv';document.body.appendChild(a);a.click();a.remove();}catch(e){toast('Download not available here');}}
 function vHome(){
   var cards=[['zs','#C2006F','<circle cx="8" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3h3l2.4 11.2a1 1 0 0 0 1 .8h9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="17" cy="5" r="3.2" fill="#C2006F"/><text x="17" y="6.5" font-size="4.4" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle" font-family="Arial">0</text>','Track unique zero-sale FMCG articles getting sold, store by store. Daily target: 15% of articles.'],
                ['eoss','#0068A9','<path d="M12 2v20M4.9 7l14.2 10M4.9 17L19.1 7"/>','Apps Winter EOSS stock sell-thru by qty. Daily target: 5% of opening stock.']];
@@ -1028,7 +1097,7 @@ function vHome(){
    '</div>';
   return greet+'<div class="tiles" style="margin-top:4px">'+cards.map(function(c){var m=c[0],sm=summary(m),t=sm.t;var keep=MODE;useMode(m);var cc=col(t.st);useMode(keep);
     return '<button class="tile glass" onclick="openTracker(\''+m+'\')"><div class="ic" style="background:'+c[1]+'"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+c[2]+'</svg></div><h3>'+TRK[m].name+'</h3><p>'+c[3]+'</p>'+'</button>';}).join('')+
-   ecomCard()+liveCard()+'</div>';
+   ecomCard()+liveCard()+decCard()+'</div>';
 }
 var TITLES={dash:'Region Dashboard',stores:'Store-wise',hourly:'Hourly Tracker',divs:'Division-wise',upload:'Upload Sale Excel',store:'Store Detail'};
 function go(v,arg){S.view=v;if(v==='store')S.store=arg;render();window.scrollTo(0,0);}
@@ -1055,6 +1124,7 @@ function render0(){
   ZC={};
   if(/^e(dash|stores|trend)$/.test(S.view)){renderEcom();return;}
   if(/^l(tgt|dash|stores|seg|ssr|gsr|fsr)$/.test(S.view)){renderLive();return;}
+  if(S.view==='dapps'){renderDec();return;}
   var home=S.view==='home',up=S.view==='upload';$('homeBtn').classList.toggle('hidden',home);$('upBtn').classList.toggle('hidden',!home);
   $('trkName').textContent=home?'Jharkhand Store Trackers':up?'Upload Hourly Sale Report':TRK[MODE].name;$('tabs').classList.toggle('hidden',home||up);
   if(home){$('view').innerHTML=vHome();return;}

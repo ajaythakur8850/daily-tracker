@@ -160,7 +160,7 @@ body.snapping .ekpis{grid-template-columns:repeat(5,minmax(0,1fr))}
 table.dpv{border-collapse:collapse;width:100%;font-size:14px;color:#222;background:#fff}
 table.dpv th{position:sticky;top:0;background:#4f81bd;color:#fff;padding:8px;text-align:right;white-space:nowrap;z-index:1}
 table.dpv td{padding:6px 8px;border-bottom:1px solid #e4e9f2;text-align:right;white-space:nowrap}
-table.dpv .l{text-align:left}
+table.dpv .l{text-align:left}.dpm{max-width:none}table.dpv tr.hrt td,.dpm table.dpv tr.hrt td:first-child{background:#dce6f1;font-weight:800}body.snapping .dpw{max-height:none!important;overflow:visible!important}body.snapping .dpm table.dpv td:first-child,body.snapping .dpm table.dpv th:first-child{position:static}table.dpv tr.hrs td{font-weight:800;border-top:2px solid #b9c8dc}.dpm table.dpv{font-size:13px}.dpm table.dpv td,.dpm table.dpv th{padding:5px 7px}.dpm table.dpv td:first-child,.dpm table.dpv th:first-child{position:sticky;left:0;background:#fff;z-index:2}.dpm table.dpv th:first-child{background:#4f81bd;z-index:3}
 table.dpv tr.d0 td{background:#dce6f1;font-weight:800}table.dpv tr.dpr:not(.lf):not(.d0) td{font-weight:700}
 table.dpv tfoot td{position:sticky;bottom:0;background:#fff;border-top:2px solid #4f81bd;font-weight:800}
 .dpt{display:inline-block;width:18px}.dpg{cursor:pointer;color:#555;user-select:none}
@@ -256,7 +256,7 @@ body.snapping #ssrSnap{width:1240px;padding:14px;background:#fff}body.snapping #
 var API_URL = 'https://script.google.com/macros/s/AKfycbwSPywNdYSR_1iM2Y0tnzWtnN9qD2upx8nHpg1pif3qvTwBxiY3qkeIF8QOf9zQamGU/exec';               // Google Apps Script URL (empty = sample mode in this browser)
 var DAILY_TARGET_PCT = 5;
 var STOCK_VERSION = '28nov';
-var DEC_VERSION = '1dec';       // daily sell-thru target = 5% of opening EOSS stock qty
+var DEC_VERSION = '1dec-7';       // daily sell-thru target = 5% of opening EOSS stock qty
 /* ==================== */
 </script>
 <script></script>
@@ -650,7 +650,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261201191600';
+var APP_BUILD='20261201204000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -1031,63 +1031,152 @@ function lSeg(sn){
    '<tr class="tot"><td>Region total</td>'+r.sg.map(function(g){return '<td>'+gp(g)+'</td>';}).join('')+'<td>'+gp(r.g)+'</td><td>'+gp(r.ng)+'</td><td>'+gp(lGr(r.abv[0],r.abv[1]))+'</td></tr></tbody></table>';
   return lBar(sn,'<button class="btn sm" onclick="snapshot(\'snapArea\',\'Segment-wise\')">📷 Snapshot</button>')+'<div id="snapArea"><div class="glass pad"><div class="snaphead"><b>LIVE SALE · SEGMENT-WISE · '+lTill(sn)+'</b><span>'+fDay(sn.date)+'</span></div><h2 style="margin:0 0 10px">SEGMENT <em>SUMMARY</em></h2><div class="tw">'+sum+'</div></div>'+lDiv(sn)+'</div>';
 }
-/* ---- DEC'25 REPORTS: LY Apps sale pivot (data in dec25.enc, unlocked with the signed-in key) ---- */
-var DEC=null,DECERR='',DECLOAD=null,DP={day:'',lv:'ty,dv,mc,mrp',open:{},all:null,st:''};
+/* ---- DEC'25 REPORTS: LY Apps / GM / FMCG sale and FMCG bulk pivots (data in dec25*.enc, unlocked with the signed-in key) ---- */
+var DECSET={dapps:{file:'dec25.enc',tab:'Apps Sale-Dec\'25',ttl:'APPS SALE',seg:'Apps',pre:[['ty,dv,mc,mrp','MC Type › Division › MC › MRP'],['st,dv,ty,mc,mrp','Store › Division › MC Type › MC › MRP']]},
+ dgm:{file:'dec25gm.enc',tab:'GM Sale-Dec\'25',ttl:'GM SALE',seg:'GM',pre:[['dv,mc,mrp','Division › MC › MRP'],['st,dv,mc,mrp','Store › Division › MC › MRP']]},
+ dfm:{file:'dec25fm.enc',tab:'FMCG Sale-Dec\'25',ttl:'FMCG SALE',seg:'FMCG',pre:[['dv,mc,art,mrp','Division › MC › Article › MRP'],['st,dv,mc,art,mrp','Store › Division › MC › Article › MRP']]},
+ dfb:{file:'dec25fb.enc',tab:'FMCG Bulk (Retail & SAP)',ttl:'FMCG BULK',bulk:1,subs:[['date','Date-wise'],['sum','Store-wise'],['piv','Store › Division › MC']],pre:[['st,dv,mc','Store › Division › MC']]},
+ dhr:{file:'dec25hr.enc',tab:'Dec\'25 Hourly Sale',ttl:'HOURLY SALE',hourly:1,subs:[['hs','Store-wise Hourly'],['hd','Store Day-wise']],pre:[]}};
+Object.keys(DECSET).forEach(function(k){var C=DECSET[k];if(!C.subs){C.subs=C.pre.map(function(x,i){return ['p'+i,x[1]];});C.subs.push(['mat','Date × Store']);}});
+var DEC={},DECERR={},DECLOAD={},DP={day:'',bday:'',st:'',lv:{},open:{},sub:{}};
 var DEC_WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function decWd(d){return DEC_WD[new Date(2025,11,d).getDay()];}
-function decCard(){return '<button class="tile glass" onclick="openDec()"><div class="ic" style="background:#D9730D"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M14 13h3M14 17h3"/></svg></div><h3>Dec\'25 Reports</h3><p>Last year\'s December Apps sale: MC type, division, MC and MRP wise qty and value, date by date.</p></button>';}
-function openDec(){S.view='dapps';if(DP.day===''){var t=todayStr();DP.day=t.slice(5,7)==='12'?String(+t.slice(8,10)):'1';}render();window.scrollTo(0,0);}
-function loadDec(){
-  if(DEC||DECLOAD)return;var key=S.data&&S.data.key;
-  if(!key){DECERR='Dec\'25 data opens only on the live portal after sign-in.';return;}
-  DECLOAD=fetch('dec25.enc?v='+DEC_VERSION,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('Dec\'25 file missing');return r.arrayBuffer();}).then(function(buf){
+function isDec(v){return v in DECSET;}
+function decCard(){return '<button class="tile glass" onclick="openDec()"><div class="ic" style="background:#D9730D"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M14 13h3M14 17h3"/></svg></div><h3>Dec\'25 Reports</h3><p>Last year\'s December Apps, GM and FMCG sale and FMCG bulk (retail &amp; SAP): division, MC, article and MRP wise.</p></button>';}
+function openDec(v){S.view=v||'dapps';DP.open={};if(DP.day===''){var t=todayStr();DP.day=t.slice(5,7)==='12'?String(+t.slice(8,10)):'1';}render();window.scrollTo(0,0);}
+function decQ(D,x){return (D.qs||1)>1?x.toLocaleString('en-IN',{maximumFractionDigits:3}):n0(x);}
+function decPrep(D){
+  var c=function(x){return x/100;},f=D.qs||1;D.N=D.s.length;D.code={};D.stores.forEach(function(s,i){D.code[s[0]]=i;});
+  if(D.hourly){D.h=D.h.map(function(r){return r.map(c);});return D;}
+  if(D.bulk){D.r=D.r.map(c);D.b=D.b.map(c);D.m=D.a.map(function(a){return D.arts[a][2];});
+    D.vals=[D.r,D.b,D.r.map(function(x,i){return x+D.b[i];})];D.ml=['RXL Bulk Sales-CY','SAP Bulk Sales-CY','Total'];D.si=2;var bz=function(x){return Math.round(x)?n0(x):'';};D.fm=[bz,bz,bz];return D;}
+  D.v=D.v.map(c);if(f!==1)D.q=D.q.map(function(x){return x/f;});
+  D.vals=[D.q,D.v];D.ml=['Sale_Q','Sale_V'];D.si=1;D.fm=[function(x){return decQ(D,x);},n0];return D;}
+function loadDec(v){
+  if(DEC[v]||DECLOAD[v])return;
+  if(typeof DEC_RAW!=='undefined'&&DEC_RAW[v]){DEC[v]=decPrep(DEC_RAW[v]);return;}
+  var key=S.data&&S.data.key;
+  if(!key){DECERR[v]='Dec\'25 data opens only on the live portal after sign-in.';return;}
+  DECLOAD[v]=fetch(DECSET[v].file+'?v='+DEC_VERSION,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('file missing');return r.arrayBuffer();}).then(function(buf){
     var b=new Uint8Array(buf);
     return crypto.subtle.importKey('raw',b64bytes(key),'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));});
-  }).then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}).then(function(t){
-    var D=JSON.parse(t);D.v=D.v.map(function(x){return x/100;});D.N=D.d.length;D.code={};D.stores.forEach(function(s,i){D.code[s[0]]=i;});DEC=D;
-  }).catch(function(e){DECERR='Could not open Dec\'25 data: '+(e.message||e);}).then(function(){DECLOAD=null;if(S.view==='dapps')render();});
+  }).then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}).then(function(t){DEC[v]=decPrep(JSON.parse(t));
+  }).catch(function(e){DECERR[v]='Could not open Dec\'25 data: '+(e.message||e);}).then(function(){DECLOAD[v]=null;if(S.view===v)render();});
 }
-var DECDIM={st:{n:'Store',k:function(D,i){return D.s[i];},l:function(D,k){return D.stores[k][1].toUpperCase();}},
- ty:{n:'MC Type',k:function(D,i){return D.mcs[D.m[i]][3];},l:function(D,k){return D.types[k];}},
+var DECDIM={dt:{n:'Date',has:'d',k:function(D,i){return D.d[i];},l:function(D,k){return ('0'+k).slice(-2)+'-12-2025 ('+decWd(k)+')';}},
+ st:{n:'Store',k:function(D,i){return D.s[i];},l:function(D,k){return D.stores[k][1].toUpperCase();}},
+ ty:{n:'MC Type',has:'types',k:function(D,i){return D.mcs[D.m[i]][3];},l:function(D,k){return D.types[k];}},
  dv:{n:'Division',k:function(D,i){return D.mcs[D.m[i]][2];},l:function(D,k){return D.divs[k].toUpperCase();}},
  mc:{n:'MC',k:function(D,i){return D.m[i];},l:function(D,k){return D.mcs[k][1];}},
- mrp:{n:'MRP',k:function(D,i){return D.p[i];},l:function(D,k){return '₹'+D.mrps[k];}}};
-var DECPRE=[['ty,dv,mc,mrp','MC Type › Division › MC › MRP'],['st,dv,ty,mc,mrp','Store › Division › MC Type › MC › MRP']];
-function decOpen(p,d){var o=DP.open[p];return o===undefined?false:o;}
-function decTog(p,d){DP.open[p]=!decOpen(p,d);render();}
+ mo:{n:'Mother Company',has:'moth',k:function(D,i){return D.arts[D.a[i]][4];},l:function(D,k){return D.moth[k];}},
+ br:{n:'Brand',has:'brands',k:function(D,i){return D.arts[D.a[i]][3];},l:function(D,k){return D.brands[k];}},
+ art:{n:'Article',has:'arts',k:function(D,i){return D.a[i];},l:function(D,k){return D.arts[k][1]+' ('+D.arts[k][0]+')';}},
+ mrp:{n:'MRP',has:'mrps',k:function(D,i){return D.p[i];},l:function(D,k){return '₹'+D.mrps[k];}}};
+function decLvOf(v){return DP.lv[v]||DECSET[v].pre[0][0];}
+function decTog(p){DP.open[p]=!DP.open[p];render();}
 function decAll(){DP.open={};render();}
-function decLv(j,v){var lv=DP.lv.split(',');lv[j]=v;lv=lv.filter(function(x,i){return x&&lv.indexOf(x)===i;});if(!lv.length)lv=['ty'];DP.lv=lv.join(',');DP.open={};DP.all=null;render();}
-function decSet(k,v){DP[k]=v;DP.open={};render();}
+function decLv(j,x){var v=S.view,lv=decLvOf(v).split(',');lv[j]=x;lv=lv.filter(function(y,i){return y&&lv.indexOf(y)===i;});if(!lv.length)lv=['dv'];DP.lv[v]=lv.join(',');DP.open={};render();}
+function decSet(k,x){if(k==='lv')DP.lv[S.view]=x;else if(k==='day'&&DECSET[S.view].bulk)DP.bday=x;else DP[k]=x;DP.open={};render();}
 function renderDec(){
+  var v=S.view;
   $('homeBtn').classList.remove('hidden');$('upBtn').classList.add('hidden');$('trkName').textContent='Dec\'25 Reports';$('tabs').classList.remove('hidden');
-  $('tabs').innerHTML='<button class="tab on">Apps Sale-Dec\'25</button>';
-  if(!DEC){loadDec();$('view').innerHTML='<div class="glass pad">'+(DECERR?esc(DECERR):'Opening Dec\'25 Apps sale…')+'</div>';return;}
-  $('view').innerHTML=vDecApps();
+  $('tabs').innerHTML=Object.keys(DECSET).map(function(k){return '<button class="tab'+(k===v?' on':'')+'" onclick="openDec(\''+k+'\')">'+DECSET[k].tab+'</button>';}).join('');
+  if(!DEC[v]){loadDec(v);if(!DEC[v]){$('view').innerHTML='<div class="glass pad">'+(DECERR[v]?esc(DECERR[v]):'Opening '+DECSET[v].tab+'…')+'</div>';return;}}
+  $('view').innerHTML=vDec(v);
 }
-function vDecApps(){
-  var D=DEC,sc=lScope(),st=sc?(sc in D.code?D.code[sc]:-2):(DP.st===''?-1:+DP.st),lv=DP.lv.split(','),dy=DP.day===''?-1:+DP.day;
-  if(st===-2)return '<div class="glass pad">Dec\'25 Reports shows your own store only, and your store ('+esc(sc)+') has no December 2025 Apps sale in the file.</div>';
-  var root={c:{},q:0,v:0};
-  for(var i=0;i<D.N;i++){if(dy>=0&&D.d[i]!==dy)continue;if(st>=0&&D.s[i]!==st)continue;var n=root,q=D.q[i],v=D.v[i];n.q+=q;n.v+=v;
-    for(var j=0;j<lv.length;j++){var k=DECDIM[lv[j]].k(D,i);n=n.c[k]||(n.c[k]={k:k,c:{},q:0,v:0});n.q+=q;n.v+=v;}}
-  var out=[];(function walk(n,dep,path){Object.keys(n.c).map(function(k){return n.c[k];}).sort(function(a,b){return b.v-a.v;}).forEach(function(c){
-    var p=path+'/'+c.k,leaf=dep===lv.length-1,op=!leaf&&decOpen(p,dep);
-    out.push('<tr class="dpr d'+dep+(leaf?' lf':'')+'"><td class="l" style="padding-left:'+(8+dep*20)+'px">'+(leaf?'<span class="dpt"></span>':'<span class="dpt dpg" onclick="decTog(\''+p+'\','+dep+')">'+(op?'⊟':'⊞')+'</span>')+esc(DECDIM[lv[dep]].l(D,c.k))+'</td><td>'+n0(c.q)+'</td><td>'+n0(c.v)+'</td></tr>');
+function vDec(v){
+  if(DECSET[v].hourly)return vDecHr(v,DEC[v],DECSET[v],lScope());
+  var D=DEC[v],C=DECSET[v],sc=lScope(),st=sc?(sc in D.code?D.code[sc]:-2):(DP.st===''?-1:+DP.st),lvs=decLvOf(v),lv=lvs.split(','),dk=C.bulk?DP.bday:DP.day,dy=(dk===''||!D.d)?-1:+dk;
+  if(st===-2)return '<div class="glass pad">Dec\'25 Reports shows your own store only, and your store ('+esc(sc)+') is not in this file.</div>';
+  var sb=decSubOf(v),subBar=C.subs?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">'+C.subs.map(function(x){return '<button class="btn sm'+(sb===x[0]?' blue':' ghost')+'" onclick="decSub(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>':'';
+  if(sb==='mat')return subBar+vDecMat(D,C,st);
+  if(C.bulk&&sb!=='piv')return subBar+vDecSum(D,C,st,dy,!!sc,sb==='date');
+  var V=D.vals,NV=V.length,SI=D.si,z=function(){var a=[];for(var t=0;t<NV;t++)a.push(0);return a;},ad=function(n,i){for(var t=0;t<NV;t++)n.t[t]+=V[t][i];};
+  var root={c:{},t:z()};
+  for(var i=0;i<D.N;i++){if(dy>=0&&D.d[i]!==dy)continue;if(st>=0&&D.s[i]!==st)continue;var n=root;ad(n,i);
+    for(var j=0;j<lv.length;j++){var k=DECDIM[lv[j]].k(D,i);n=n.c[k]||(n.c[k]={k:k,c:{},t:z()});ad(n,i);}}
+  var cells=function(t){return t.map(function(x,j){return '<td>'+D.fm[j](x)+'</td>';}).join('');};
+  var out=[];(function walk(n,dep,path){Object.keys(n.c).map(function(k){return n.c[k];}).sort(function(a,b){return lv[dep]==='dt'?a.k-b.k:b.t[SI]-a.t[SI];}).forEach(function(c){
+    var p=path+'/'+c.k,leaf=dep===lv.length-1,op=!leaf&&!!DP.open[p];
+    out.push('<tr class="dpr d'+dep+(leaf?' lf':'')+'"><td class="l" style="padding-left:'+(8+dep*20)+'px">'+(leaf?'<span class="dpt"></span>':'<span class="dpt dpg" onclick="decTog(\''+p+'\')">'+(op?'⊟':'⊞')+'</span>')+esc(DECDIM[lv[dep]].l(D,c.k))+'</td>'+cells(c.t)+'</tr>');
     if(op)walk(c,dep+1,p);});})(root,0,'');
   var days='<option value=""'+(dy<0?' selected':'')+'>All dates (1–31 Dec)</option>';for(var d=1;d<=31;d++)days+='<option value="'+d+'"'+(d===dy?' selected':'')+'>'+('0'+d).slice(-2)+'-12-2025 ('+decWd(d)+')</option>';
+  var dayF=D.d?'<label>Calendar Day<select aria-label="Calendar Day" onchange="decSet(\'day\',this.value)">'+days+'</select></label>':'<label>Period<b>December 2025 (whole month)</b></label>';
   var stSel=sc?'<b>'+esc(sc)+' '+esc(D.stores[st][1])+'</b>':'<select aria-label="Store" onchange="decSet(\'st\',this.value)"><option value="">All stores ('+D.stores.length+')</option>'+D.stores.map(function(s,i){return '<option value="'+i+'"'+(String(i)===DP.st?' selected':'')+'>'+esc(s[0]+' '+s[1])+'</option>';}).join('')+'</select>';
-  var lvSel=function(j){return '<select class="dpl" onchange="decLv('+j+',this.value)"><option value="">—</option>'+Object.keys(DECDIM).map(function(k){return '<option value="'+k+'"'+(lv[j]===k?' selected':'')+'>'+DECDIM[k].n+'</option>';}).join('')+'</select>';};
-  var ttl=(dy<0?'1–31 Dec 2025':('0'+dy).slice(-2)+'-12-2025 ('+decWd(dy)+')')+' · '+(st>=0?esc(D.stores[st][0]+' '+D.stores[st][1]):'all '+D.stores.length+' stores');
-  return '<div class="glass pad" style="margin-bottom:12px"><div class="dpf"><label>Calendar Day<select aria-label="Calendar Day" onchange="decSet(\'day\',this.value)">'+days+'</select></label><label>Store'+stSel+'</label></div>'+
-   '<div class="sub" style="font-weight:700;margin:12px 0 6px">PIVOT LAYOUT – ROWS</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'+DECPRE.map(function(x){return '<button class="btn sm'+(DP.lv===x[0]?' blue':' ghost')+'" onclick="decSet(\'lv\',\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>'+
+  var dims=Object.keys(DECDIM).filter(function(k){return !DECDIM[k].has||D[DECDIM[k].has];});
+  var lvSel=function(j){return '<select class="dpl" onchange="decLv('+j+',this.value)"><option value="">—</option>'+dims.map(function(k){return '<option value="'+k+'"'+(lv[j]===k?' selected':'')+'>'+DECDIM[k].n+'</option>';}).join('')+'</select>';};
+  var ttl=(D.d?(dy<0?'1–31 Dec 2025':('0'+dy).slice(-2)+'-12-2025 ('+decWd(dy)+')'):'December 2025')+' · '+(st>=0?esc(D.stores[st][0]+' '+D.stores[st][1]):'all '+D.stores.length+' stores');
+  var note=C.bulk?'FMCG bulk sale, December 2025, '+D.stores.length+' stores. RXL Bulk = bulk billed at the store (retail), SAP Bulk = bulk billed through SAP, Total = both. Values in ₹. All rows start closed: ⊞ opens a row, ⊟ closes it; each level is sorted by Total, high to low.'
+   :'Last year\'s '+C.seg+' sale, '+D.stores.length+' LFL stores, from the Dec 2025 '+C.seg+' sale file. All rows start closed: ⊞ opens a row, ⊟ closes it; each level is sorted by Sale_V, high to low. Sale_V in ₹'+((D.qs||1)>1?'; Sale_Q includes loose items sold by weight':'')+'. Calendar Day opens on today\'s date last year.';
+  return subBar+'<div class="glass pad" style="margin-bottom:12px"><div class="dpf">'+dayF+'<label>Store'+stSel+'</label></div>'+
+   (C.subs?'<div style="height:12px"></div>':'<div class="sub" style="font-weight:700;margin:12px 0 6px">PIVOT LAYOUT – ROWS</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'+C.pre.map(function(x){return '<button class="btn sm'+(lvs===x[0]?' blue':' ghost')+'" onclick="decSet(\'lv\',\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>')+
    '<div class="dpb"><span class="sub">Or build your own:</span>'+[0,1,2,3,4].map(lvSel).join('<span class="sub">›</span>')+'</div></div>'+
-   '<div class="glass pad"><div class="toolbar"><b>APPS SALE DEC\'25 · '+ttl+'</b><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost sm" onclick="decAll()">⊟ Collapse all</button><button class="btn ghost sm" onclick="decCsv()">⬇ Excel (CSV)</button></span></div>'+
+   '<div class="glass pad"><div class="toolbar"><b>'+C.ttl+' DEC\'25 · '+ttl+'</b><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost sm" onclick="decAll()">⊟ Collapse all</button><button class="btn ghost sm" onclick="decCsv()">⬇ Excel (CSV)</button></span></div>'+
    '<div class="sub" style="margin:-4px 0 8px;font-weight:700">'+lv.map(function(k){return DECDIM[k].n.toUpperCase();}).join(' › ')+'</div>'+
-   '<div class="tw dpw"><table class="dpv" id="dpTab"><thead><tr><th class="l">Row Labels</th><th>Sale_Q</th><th>Sale_V</th></tr></thead><tbody>'+(out.join('')||'<tr><td class="l" colspan="3">No sale for these filters.</td></tr>')+'</tbody><tfoot><tr><td class="l">Grand Total</td><td>'+n0(root.q)+'</td><td>'+n0(root.v)+'</td></tr></tfoot></table></div>'+
-   '<div class="sub" style="margin-top:8px">Last year\'s Apps sale, 18 LFL stores, from the Dec 2025 Apps sale file. All rows start closed: ⊞ opens a row, ⊟ closes it; each level is sorted by Sale_V, high to low. Sale_V in ₹. Calendar Day opens on today\'s date last year.</div></div>';
+   '<div class="tw dpw"><table class="dpv" id="dpTab"><thead><tr><th class="l">Row Labels</th>'+D.ml.map(function(m){return '<th>'+m+'</th>';}).join('')+'</tr></thead><tbody>'+(out.join('')||'<tr><td class="l" colspan="'+(NV+1)+'">No data for these filters.</td></tr>')+'</tbody><tfoot><tr><td class="l">Grand Total</td>'+cells(root.t)+'</tr></tfoot></table></div>'+
+   '<div class="sub" style="margin-top:8px">'+note+'</div></div>';
+}
+function decSubOf(v){var C=DECSET[v];return DP.sub[v]||(C.subs&&C.subs[0][0]);}
+function decSub(id){var v=S.view,C=DECSET[v],m=/^p(\d+)$/.exec(id);DP.sub[v]=id;if(m)DP.lv[v]=C.pre[+m[1]][0];DP.open={};render();}
+function vDecMat(D,C,st){
+  var SI=D.si,V=D.vals[SI],cols=st>=0?[st]:D.stores.map(function(s,i){return i;}),M={},RT={},CT={},GT=0;
+  for(var i=0;i<D.N;i++){var s=D.s[i];if(st>=0&&s!==st)continue;var d=D.d[i],x=V[i];(M[d]||(M[d]={}))[s]=(M[d][s]||0)+x;RT[d]=(RT[d]||0)+x;CT[s]=(CT[s]||0)+x;GT+=x;}
+  var c=function(x){return '<td>'+(x?n0(x):'')+'</td>';},body='';
+  for(var d=1;d<=31;d++){if(!M[d])continue;var we=/Sat|Sun/.test(decWd(d));body+='<tr'+(we?' style="font-weight:800"':'')+'><td class="l">'+('0'+d).slice(-2)+'-12-2025</td><td class="l">'+decWd(d)+'</td>'+cols.map(function(s){return c(M[d][s]||0);}).join('')+(st>=0?'':'<td><b>'+n0(RT[d])+'</b></td>')+'</tr>';}
+  return '<div class="glass pad"><div class="toolbar"><b>'+C.ttl+' DEC\'25 · SALE_V · DATE × STORE · '+(st>=0?esc(D.stores[st][0]+' '+D.stores[st][1]):'all '+D.stores.length+' stores')+'</b><span style="margin-left:auto"><button class="btn ghost sm" onclick="decCsv()">⬇ Excel (CSV)</button></span></div>'+
+   '<div class="tw dpw dpm"><table class="dpv" id="dpTab"><thead><tr><th class="l">Date</th><th class="l">Day</th>'+cols.map(function(s){return '<th title="'+esc(D.stores[s][1])+'">'+esc(D.stores[s][0])+'</th>';}).join('')+(st>=0?'':'<th>RGN Total</th>')+'</tr></thead><tbody>'+body+'</tbody><tfoot><tr><td class="l" colspan="2">Total</td>'+cols.map(function(s){return c(CT[s]||0);}).join('')+(st>=0?'':'<td>'+n0(GT)+'</td>')+'</tr></tfoot></table></div>'+
+   '<div class="sub" style="margin-top:8px">Sale_V in ₹ by day and store, '+C.seg+', December 2025. Saturdays and Sundays in bold. Use the other sub-tabs for division, MC and MRP detail.</div></div>';
+}
+function decHl(h){return (h>12?h-12:h)+':00 '+(h>=12?'PM':'AM');}
+function vDecHr(v,D,C,sc){
+  var st=sc?(sc in D.code?D.code[sc]:-2):-1;if(st===-2)return '<div class="glass pad">Your store ('+esc(sc)+') is not in the Dec\'25 hourly file.</div>';
+  var sb=decSubOf(v),subBar='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">'+C.subs.map(function(x){return '<button class="btn sm'+(sb===x[0]?' blue':' ghost')+'" onclick="decSub(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>';
+  var H=D.hrs,NH=H.length,z=function(){var a=[];for(var t=0;t<NH;t++)a.push(0);return a;},add=function(a,r){for(var t=0;t<NH;t++)a[t]+=r[t];};
+  var c=function(x){return '<td>'+n0(x)+'</td>';},hh=H.map(function(h){return '<th>'+decHl(h)+'</th>';}).join('');
+  var dopt=function(sel,all){var o=all?'<option value=""'+(sel===''?' selected':'')+'>(All)</option>':'';for(var d=1;d<=31;d++)o+='<option value="'+d+'"'+(String(d)===String(sel)?' selected':'')+'>'+('0'+d).slice(-2)+'-12-2025 ('+decWd(d)+')</option>';return o;};
+  if(sb==='hs'){
+    var dy=DP.hday===undefined?'':DP.hday,T=z(),TS=[z(),z(),z()],SS={};
+    for(var i=0;i<D.N;i++){if(dy!==''&&D.d[i]!==+dy)continue;var s=D.s[i];if(st>=0&&s!==st)continue;var g=D.g[i],r=D.h[i];add(T,r);add(TS[g],r);var o=SS[s]||(SS[s]={t:z(),g:[z(),z(),z()]});add(o.t,r);add(o.g[g],r);}
+    var blk=function(lab,t,gs,top){return '<tr class="'+(top?'hrt':'hrs')+'"><td class="l">'+esc(lab)+'</td>'+t.map(c).join('')+'</tr>'+gs.map(function(a,j){return '<tr><td class="l" style="padding-left:22px">'+D.segs[j]+'</td>'+a.map(c).join('')+'</tr>';}).join('');};
+    var body=(st>=0?'':blk('Total',T,TS,1))+Object.keys(SS).map(Number).sort(function(a,b){return a-b;}).map(function(s){return blk(D.stores[s][1].toUpperCase(),SS[s].t,SS[s].g);}).join('');
+    return subBar+'<div class="glass pad" style="margin-bottom:12px"><div class="dpf"><label>Bill Date<select aria-label="Bill Date" onchange="DP.hday=this.value;render()">'+dopt(dy,1)+'</select></label></div></div>'+
+     '<div class="glass pad" id="snapArea"><div class="toolbar"><b>DEC\'25 HOURLY SALE · TILL-HOUR (CUMULATIVE) · '+(dy===''?'all days 1–31 Dec':('0'+dy).slice(-2)+'-12-2025 ('+decWd(+dy)+')')+'</b><span class="nosnap" style="margin-left:auto;display:flex;gap:6px"><button class="btn sm" onclick="snapshot(\'snapArea\',\'Hourly-'+(dy===''?'All':('0'+dy).slice(-2)+'-12-2025')+'\')">📷 Snapshot</button><button class="btn ghost sm" onclick="decCsv()">⬇ Excel (CSV)</button></span></div>'+
+     '<div class="tw dpw dpm"><table class="dpv" id="dpTab"><thead><tr><th class="l">Site Name</th>'+hh+'</tr></thead><tbody>'+body+'</tbody></table></div>'+
+     '<div class="sub" style="margin-top:8px">Sale value in ₹ billed up to each hour (11:00 AM = sale till 11 AM; 11:00 PM = full day). '+D.stores.length+' stores, segments APP / FM / GM, December 2025.</div></div>';
+  }
+  // store day-wise
+  var s2=st>=0?st:(DP.hst===undefined?0:+DP.hst),sg=DP.hseg||'',mode=DP.hmode||'c',M={};
+  for(var i=0;i<D.N;i++){if(D.s[i]!==s2)continue;if(sg!==''&&D.g[i]!==+sg)continue;var d=D.d[i];add(M[d]||(M[d]=z()),D.h[i]);}
+  var days=Object.keys(M).map(Number).sort(function(a,b){return a-b;}),A=z(),n=days.length;days.forEach(function(d){add(A,M[d]);});
+  var per=function(a){return a.map(function(x,t){return t?x-a[t-1]:x;});},show=function(a){return mode==='p'?per(a):a;};
+  var body2=days.map(function(d){var we=/Sat|Sun/.test(decWd(d));return '<tr'+(we?' style="font-weight:800"':'')+'><td class="l">'+('0'+d).slice(-2)+'-12-2025</td><td class="l">'+decWd(d)+'</td>'+show(M[d]).map(c).join('')+'</tr>';}).join('');
+  var avg=A.map(function(x){return n?x/n:0;}),full=avg[NH-1]||1;
+  var pct=(mode==='p'?per(avg):avg).map(function(x){return '<td>'+(x/full*100).toFixed(1)+'%</td>';}).join('');
+  var stSel=st>=0?'<b>'+esc(D.stores[st][0]+' '+D.stores[st][1])+'</b>':'<select aria-label="Store" onchange="DP.hst=this.value;render()">'+D.stores.map(function(s,i){return '<option value="'+i+'"'+(i===s2?' selected':'')+'>'+esc(s[0]+' '+s[1])+'</option>';}).join('')+'</select>';
+  var sgSel='<select aria-label="Segment" onchange="DP.hseg=this.value;render()">'+[['','Total (APP + FM + GM)'],['0','APP'],['1','FM'],['2','GM']].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===sg?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>';
+  var mdSel='<select aria-label="View" onchange="DP.hmode=this.value;render()"><option value="c"'+(mode==='c'?' selected':'')+'>Till hour (cumulative)</option><option value="p"'+(mode==='p'?' selected':'')+'>Sale in each hour</option></select>';
+  return subBar+'<div class="glass pad" style="margin-bottom:12px"><div class="dpf"><label>Store'+stSel+'</label><label>Segment'+sgSel+'</label><label>Show'+mdSel+'</label></div></div>'+
+   '<div class="glass pad"><div class="toolbar"><b>'+esc(D.stores[s2][0]+' '+D.stores[s2][1]).toUpperCase()+' · DEC\'25 HOURLY · '+(sg===''?'TOTAL':D.segs[+sg])+' · '+(mode==='p'?'SALE IN EACH HOUR':'TILL HOUR')+'</b><span style="margin-left:auto"><button class="btn ghost sm" onclick="decCsv()">⬇ Excel (CSV)</button></span></div>'+
+   '<div class="tw dpw dpm"><table class="dpv" id="dpTab"><thead><tr><th class="l">Date</th><th class="l">Day</th>'+hh+'</tr></thead><tbody>'+body2+'</tbody><tfoot><tr><td class="l" colspan="2">Daily average</td>'+(mode==='p'?per(avg):avg).map(c).join('')+'</tr><tr><td class="l" colspan="2">% of day\'s sale</td>'+pct+'</tr></tfoot></table></div>'+
+   '<div class="sub" style="margin-top:8px">'+(mode==='p'?'Sale billed within each hour (e.g. 3:00 PM = sale between 2 and 3 PM). ':'Sale billed up to each hour; 11:00 PM = full day. ')+'"% of day\'s sale" shows how much of an average December day was done by each hour – use it to check whether today is on pace. Saturdays and Sundays in bold.</div></div>';
+}
+function vDecSum(D,C,st,dy,own,byDate){
+  var V=D.vals,NV=V.length,rows={},T=[0,0,0];
+  for(var i=0;i<D.N;i++){if(!byDate&&dy>=0&&D.d[i]!==dy)continue;if(st>=0&&D.s[i]!==st)continue;var g=byDate?D.d[i]:D.s[i],a=rows[g]||(rows[g]=[0,0,0]);for(var t=0;t<NV;t++){a[t]+=V[t][i];T[t]+=V[t][i];}}
+  var cell=function(x){return '<td>'+(Math.round(x)?n0(x):'')+'</td>';},keys=Object.keys(rows).map(Number).sort(function(a,b){return a-b;});
+  var head=byDate?'<th class="l">Calendar Day</th>':'<th class="l">Store</th><th class="l">Store Name</th>',span=byDate?1:2;
+  var body=keys.map(function(g){return '<tr>'+(byDate?'<td class="l">'+('0'+g).slice(-2)+'-12-2025 <span class="sub">'+decWd(g)+'</span></td>':'<td class="l"><b>'+esc(D.stores[g][0])+'</b></td><td class="l">'+esc(D.stores[g][1].toUpperCase())+'</td>')+rows[g].map(cell).join('')+'</tr>';}).join('');
+  var days='<option value=""'+(dy<0?' selected':'')+'>(All)</option>';for(var d=1;d<=31;d++)days+='<option value="'+d+'"'+(d===dy?' selected':'')+'>'+('0'+d).slice(-2)+'-12-2025 ('+decWd(d)+')</option>';
+  var stSel=own?'<b>'+esc(D.stores[st][0]+' '+D.stores[st][1])+'</b>':'<select aria-label="Store" onchange="decSet(\'st\',this.value)"><option value="">All stores ('+D.stores.length+')</option>'+D.stores.map(function(s,i){return '<option value="'+i+'"'+(String(i)===DP.st?' selected':'')+'>'+esc(s[0]+' '+s[1])+'</option>';}).join('')+'</select>';
+  var flt=byDate?'<label>Store'+stSel+'</label>':'<label>Calendar Day<select aria-label="Calendar Day" onchange="decSet(\'day\',this.value)">'+days+'</select></label>';
+  var sc=byDate?(st>=0?esc(D.stores[st][0]+' '+D.stores[st][1]):'all '+D.stores.length+' stores'):(dy<0?'December 2025 (all days)':('0'+dy).slice(-2)+'-12-2025 ('+decWd(dy)+')');
+  return '<div class="glass pad" style="margin-bottom:12px"><div class="dpf">'+flt+'</div></div>'+
+   '<div class="glass pad"><div class="toolbar"><b>FMCG BULK (RETAIL &amp; SAP) · '+(byDate?'DATE-WISE':'STORE-WISE')+' · '+sc+'</b><span style="margin-left:auto"><button class="btn ghost sm" onclick="decCsv()">⬇ Excel (CSV)</button></span></div>'+
+   '<div class="tw dpw"><table class="dpv" id="dpTab"><thead><tr>'+head+D.ml.map(function(m){return '<th>'+m+'</th>';}).join('')+'</tr></thead><tbody>'+(body||'<tr><td class="l" colspan="'+(span+3)+'">No bulk sale for these filters.</td></tr>')+'</tbody><tfoot><tr><td class="l" colspan="'+span+'">Grand Total</td>'+T.map(cell).join('')+'</tr></tfoot></table></div>'+
+   '<div class="sub" style="margin-top:8px">FMCG bulk sale, December 2025, '+(own?'your store':D.stores.length+' stores')+'. RXL Bulk Sales = bulk billed at the store (retail); SAP Bulk Sales = bulk billed through SAP; Total = both. Values in ₹.</div></div>';
 }
 function decCsv(){var t=$('dpTab'),L=[];if(!t)return;t.querySelectorAll('tr').forEach(function(tr){var m=tr.className.match(/d(\d)/),dep=m?+m[1]:0;L.push([].map.call(tr.children,function(c,j){var s=c.textContent.replace(/[⊞⊟]/g,'').trim();if(j===0&&dep)s=Array(dep+1).join('   ')+s;return '"'+s.replace(/"/g,'""')+'"';}).join(','));});
-  try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+L.join('\n')],{type:'text/csv'}));a.download='Apps-Sale-Dec25-'+(DP.day?('0'+DP.day).slice(-2)+'-12-2025':'month')+'.csv';document.body.appendChild(a);a.click();a.remove();}catch(e){toast('Download not available here');}}
+  try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+L.join('\n')],{type:'text/csv'}));a.download=DECSET[S.view].tab.replace(/[^A-Za-z0-9]+/g,'-')+(DP.day&&!DECSET[S.view].bulk?('0'+DP.day).slice(-2)+'-12-2025':'month')+'.csv';document.body.appendChild(a);a.click();a.remove();}catch(e){toast('Download not available here');}}
 function vHome(){
   var cards=[['zs','#C2006F','<circle cx="8" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3h3l2.4 11.2a1 1 0 0 0 1 .8h9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="17" cy="5" r="3.2" fill="#C2006F"/><text x="17" y="6.5" font-size="4.4" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle" font-family="Arial">0</text>','Track unique zero-sale FMCG articles getting sold, store by store. Daily target: 15% of articles.'],
                ['eoss','#0068A9','<path d="M12 2v20M4.9 7l14.2 10M4.9 17L19.1 7"/>','Apps Winter EOSS stock sell-thru by qty. Daily target: 5% of opening stock.']];
@@ -1124,7 +1213,7 @@ function render0(){
   ZC={};
   if(/^e(dash|stores|trend)$/.test(S.view)){renderEcom();return;}
   if(/^l(tgt|dash|stores|seg|ssr|gsr|fsr)$/.test(S.view)){renderLive();return;}
-  if(S.view==='dapps'){renderDec();return;}
+  if(isDec(S.view)){renderDec();return;}
   var home=S.view==='home',up=S.view==='upload';$('homeBtn').classList.toggle('hidden',home);$('upBtn').classList.toggle('hidden',!home);
   $('trkName').textContent=home?'Jharkhand Store Trackers':up?'Upload Hourly Sale Report':TRK[MODE].name;$('tabs').classList.toggle('hidden',home||up);
   if(home){$('view').innerHTML=vHome();return;}
@@ -1258,7 +1347,7 @@ function snapshot(id,label){
   id=id||'snapArea';label=label||'Store-wise';
   toast('Preparing snapshot…');var cap=snapCaption(),bn=null;
   loadH2C().then(function(){document.body.classList.add('snapping');try{bn=document.createElement('div');bn.className='capbanner';bn.textContent=cap;$(id).insertBefore(bn,$(id).firstChild);}catch(e){}document.body.classList.toggle('snapfull',id==='snapFull');return html2canvas($(id),{backgroundColor:'#ffffff',scale:1.25,windowWidth:Math.max(window.innerWidth,1000),ignoreElements:function(el){return el.classList&&el.classList.contains('nosnap');}});})
-  .then(function(cv){if(bn)bn.remove();document.body.classList.remove('snapping','snapfull');cv.toBlob(function(b){if(SNAP)URL.revokeObjectURL(SNAP.url);SNAP={blob:b,url:URL.createObjectURL(b),cap:cap,name:(/^l(tgt|dash|stores|seg|ssr|gsr|fsr)$/.test(S.view)?'LiveSale-'+label:/^e(dash|stores|trend)$/.test(S.view)?'ECOM-OMS-'+label+'-'+S.edate:(Z()?'FMCG-ZeroSale-':'EOSS-')+label+'-'+S.date)+'.png'};showSnap();},'image/png');})
+  .then(function(cv){if(bn)bn.remove();document.body.classList.remove('snapping','snapfull');cv.toBlob(function(b){if(SNAP)URL.revokeObjectURL(SNAP.url);SNAP={blob:b,url:URL.createObjectURL(b),cap:cap,name:(isDec(S.view)?'Dec25-'+label:/^l(tgt|dash|stores|seg|ssr|gsr|fsr)$/.test(S.view)?'LiveSale-'+label:/^e(dash|stores|trend)$/.test(S.view)?'ECOM-OMS-'+label+'-'+S.edate:(Z()?'FMCG-ZeroSale-':'EOSS-')+label+'-'+S.date)+'.png'};showSnap();},'image/png');})
   .catch(function(e){if(bn)bn.remove();document.body.classList.remove('snapping','snapfull');toast(e.message);});
 }
 function showSnap(){

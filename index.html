@@ -37,7 +37,7 @@ input,select{width:100%;padding:10px;border:1px solid #c9d1dc;border-radius:6px;
 .top .t{font-weight:900;color:var(--blue);font-size:26px;line-height:1.15}.top .t .sub{font-size:13px}
 .top .who{margin-left:auto;font-size:12px;text-align:right;color:var(--mut)}
 /* home tiles */
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px}@media(max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tile{padding:18px;cursor:pointer;text-align:left;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;border:1px solid rgba(255,255,255,.8);transition:transform .15s}
 .tile:hover{transform:translateY(-2px)}
 .tile .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;margin-bottom:10px}
@@ -650,7 +650,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261201190500';
+var APP_BUILD='20261201191600';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -1053,11 +1053,11 @@ var DECDIM={st:{n:'Store',k:function(D,i){return D.s[i];},l:function(D,k){return
  mc:{n:'MC',k:function(D,i){return D.m[i];},l:function(D,k){return D.mcs[k][1];}},
  mrp:{n:'MRP',k:function(D,i){return D.p[i];},l:function(D,k){return '₹'+D.mrps[k];}}};
 var DECPRE=[['ty,dv,mc,mrp','MC Type › Division › MC › MRP'],['st,dv,ty,mc,mrp','Store › Division › MC Type › MC › MRP']];
-function decOpen(p,d){var o=DP.open[p];if(o!==undefined)return o;if(DP.all!==null)return DP.all;return d===0;}
+function decOpen(p,d){var o=DP.open[p];return o===undefined?false:o;}
 function decTog(p,d){DP.open[p]=!decOpen(p,d);render();}
-function decAll(v){DP.all=v;DP.open={};render();}
+function decAll(){DP.open={};render();}
 function decLv(j,v){var lv=DP.lv.split(',');lv[j]=v;lv=lv.filter(function(x,i){return x&&lv.indexOf(x)===i;});if(!lv.length)lv=['ty'];DP.lv=lv.join(',');DP.open={};DP.all=null;render();}
-function decSet(k,v){DP[k]=v;if(k==='lv'){DP.open={};DP.all=null;}render();}
+function decSet(k,v){DP[k]=v;DP.open={};render();}
 function renderDec(){
   $('homeBtn').classList.remove('hidden');$('upBtn').classList.add('hidden');$('trkName').textContent='Dec\'25 Reports';$('tabs').classList.remove('hidden');
   $('tabs').innerHTML='<button class="tab on">Apps Sale-Dec\'25</button>';
@@ -1081,10 +1081,10 @@ function vDecApps(){
   return '<div class="glass pad" style="margin-bottom:12px"><div class="dpf"><label>Calendar Day<select aria-label="Calendar Day" onchange="decSet(\'day\',this.value)">'+days+'</select></label><label>Store'+stSel+'</label></div>'+
    '<div class="sub" style="font-weight:700;margin:12px 0 6px">PIVOT LAYOUT – ROWS</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'+DECPRE.map(function(x){return '<button class="btn sm'+(DP.lv===x[0]?' blue':' ghost')+'" onclick="decSet(\'lv\',\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>'+
    '<div class="dpb"><span class="sub">Or build your own:</span>'+[0,1,2,3,4].map(lvSel).join('<span class="sub">›</span>')+'</div></div>'+
-   '<div class="glass pad"><div class="toolbar"><b>APPS SALE DEC\'25 · '+ttl+'</b><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost sm" onclick="decAll(true)">⊞ Expand all</button><button class="btn ghost sm" onclick="decAll(false)">⊟ Collapse all</button><button class="btn ghost sm" onclick="decCsv()">⬇ Excel (CSV)</button></span></div>'+
+   '<div class="glass pad"><div class="toolbar"><b>APPS SALE DEC\'25 · '+ttl+'</b><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost sm" onclick="decAll()">⊟ Collapse all</button><button class="btn ghost sm" onclick="decCsv()">⬇ Excel (CSV)</button></span></div>'+
    '<div class="sub" style="margin:-4px 0 8px;font-weight:700">'+lv.map(function(k){return DECDIM[k].n.toUpperCase();}).join(' › ')+'</div>'+
    '<div class="tw dpw"><table class="dpv" id="dpTab"><thead><tr><th class="l">Row Labels</th><th>Sale_Q</th><th>Sale_V</th></tr></thead><tbody>'+(out.join('')||'<tr><td class="l" colspan="3">No sale for these filters.</td></tr>')+'</tbody><tfoot><tr><td class="l">Grand Total</td><td>'+n0(root.q)+'</td><td>'+n0(root.v)+'</td></tr></tfoot></table></div>'+
-   '<div class="sub" style="margin-top:8px">Last year\'s Apps sale, 18 LFL stores, from the Dec 2025 Apps sale file. ⊞ opens a row, ⊟ closes it; each level is sorted by Sale_V, high to low. Sale_V in ₹. Calendar Day opens on today\'s date last year.</div></div>';
+   '<div class="sub" style="margin-top:8px">Last year\'s Apps sale, 18 LFL stores, from the Dec 2025 Apps sale file. All rows start closed: ⊞ opens a row, ⊟ closes it; each level is sorted by Sale_V, high to low. Sale_V in ₹. Calendar Day opens on today\'s date last year.</div></div>';
 }
 function decCsv(){var t=$('dpTab'),L=[];if(!t)return;t.querySelectorAll('tr').forEach(function(tr){var m=tr.className.match(/d(\d)/),dep=m?+m[1]:0;L.push([].map.call(tr.children,function(c,j){var s=c.textContent.replace(/[⊞⊟]/g,'').trim();if(j===0&&dep)s=Array(dep+1).join('   ')+s;return '"'+s.replace(/"/g,'""')+'"';}).join(','));});
   try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+L.join('\n')],{type:'text/csv'}));a.download='Apps-Sale-Dec25-'+(DP.day?('0'+DP.day).slice(-2)+'-12-2025':'month')+'.csv';document.body.appendChild(a);a.click();a.remove();}catch(e){toast('Download not available here');}}

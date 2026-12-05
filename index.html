@@ -655,7 +655,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261205173000';
+var APP_BUILD='20261205180000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -1238,9 +1238,16 @@ function vHome(){
   var sz=summary('zs'),se=summary('eoss'),okz,oke,nz,ne;(function(){var k=MODE;function f(d){var r=rows(d).filter(function(x){return x.open>0;});return [r.filter(function(x){return x.tg?x.today>=x.tgt:Math.round(x.st*10)/10>=DAILY_TARGET_PCT;}).length,r.length];}useMode('zs');var a=f(sz.d);okz=a[0];nz=a[1];useMode('eoss');a=f(se.d);oke=a[0];ne=a[1];useMode(k);})();
   var greet='<div class="glass greet"><div class="g1">'+gw+(fn2?', '+esc(fn2):'')+'</div><div class="g2">'+fDay(todayStr())+'</div>'+
    '</div>';
-  return greet+'<div class="tiles" style="margin-top:4px">'+cards.map(function(c){var m=c[0],sm=summary(m),t=sm.t;var keep=MODE;useMode(m);var cc=col(t.st,t.tp);useMode(keep);
-    return '<button class="tile glass" onclick="openTracker(\''+m+'\')"><div class="ic" style="background:'+c[1]+'"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+c[2]+'</svg></div><h3>'+TRK[m].name+'</h3><p>'+c[3]+'</p>'+'</button>';}).join('')+
-   ecomCard()+liveCard()+decCard()+'</div>';
+  var tc=function(m){var c=cards.filter(function(x){return x[0]===m;})[0];
+    return '<button class="tile glass" onclick="openTracker(\''+m+'\')"><div class="ic" style="background:'+c[1]+'"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+c[2]+'</svg></div><h3>'+TRK[m].name+'</h3><p>'+c[3]+'</p>'+'</button>';};
+  // trackers still being set up: tile shows "Coming soon" until their data is added
+  var soon=function(name,bg,ic,txt){return '<button class="tile glass" onclick="toast(\''+name+' is coming soon.\')"><div class="ic" style="background:'+bg+'"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ic+'</svg></div><h3>'+name+' <span class="chip" style="background:#eef0f3;color:#555;font-size:11px;vertical-align:middle">Coming soon</span></h3><p>'+txt+'</p></button>';};
+  var ZIC='<circle cx="8" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3h3l2.4 11.2a1 1 0 0 0 1 .8h9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="17" cy="5" r="3.2"/>';
+  return greet+'<div class="tiles" style="margin-top:4px">'+liveCard()+decCard()+tc('eoss')+tc('zs')+
+   soon('Apps Zero Sale Tracker','#7B3FA0',ZIC,'Clear the zero-sale Apps article list, store by store. A sold article drops off the list automatically.')+
+   soon('GM Zero Sale Tracker','#2E7D32',ZIC,'Clear the zero-sale GM article list, store by store. A sold article drops off the list automatically.')+
+   ecomCard()+
+   soon('NPS','#B8860B','<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z"/>','Customer Net Promoter Score, store by store.')+'</div>';
 }
 var TITLES={dash:'Region Dashboard',stores:'Store-wise',hourly:'Hourly Tracker',divs:'Division-wise',upload:'Upload Sale Excel',store:'Store Detail'};
 function go(v,arg){S.view=v;if(v==='store')S.store=arg;render();window.scrollTo(0,0);}

@@ -656,7 +656,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261205200000';
+var APP_BUILD='20261205201500';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -1106,7 +1106,7 @@ function vNpsStores(D){
    '<tr class="tot"><td></td><td></td><td style="text-align:left">Region total</td>'+grp(M.T,mT,null,1)+grp(Y.T,yT,null,1)+'</tr>';
   var dsel='<select aria-label="Day" onchange="NPSP.d=this.value;render()">'+ds.slice().reverse().map(function(x){return '<option value="'+x+'"'+(x===d?' selected':'')+'>'+fDay(x)+'</option>';}).join('')+'</select>';
   var ssel='<div class="fltbar nosnap"><span class="sub">Sort worst to best by:</span>'+[['m','NPS MTD'],['y','NPS '+lbl]].map(function(o){return '<button class="chipbtn'+(srt===o[0]?' on':'')+'" onclick="NPSP.sort=\''+o[0]+'\';render()">'+o[1]+'</button>';}).join('')+'</div>';
-  return '<div class="toolbar">'+NPS_DEMO+'<label class="sub">Day '+dsel+'</label><span style="margin-left:auto">'+NPS_TB+'</span><span class="snapbtns"><button class="btn sm" onclick="snapshot(\'snapArea\',\'NPS-Store-wise-'+d+'\')">📷 Snapshot</button></span></div>'+
+  return '<div class="toolbar">'+NPS_DEMO+'<label class="sub">Day '+dsel+'</label><span class="snapbtns" style="margin-left:auto"><button class="btn sm" onclick="snapshot(\'snapArea\',\'NPS-Store-wise-'+d+'\')">📷 Snapshot</button></span></div>'+
    '<div class="glass pad" id="snapArea"><div class="snaphead"><b>NPS · STORE-WISE · MTD &amp; '+lbl.toUpperCase()+'</b><span>'+fDay(d)+'</span>'+NPS_TB+'</div>'+kp+ssel+
    '<div class="tw" style="margin-top:10px"><table class="pwt zst">'+H+'<tbody>'+body+'</tbody></table></div>'+
    '<div class="sub" style="margin-top:6px">NPS = (Very Likely − Unlikely) ÷ Responses. Stores worst to best by '+(srt==='y'?'the day\'s NPS':'NPS MTD')+'; colour red (lowest) to green (highest) across stores, as in Excel. "–" = no response that day. Source: '+esc(D.src||'NPS report')+'.</div></div>';
@@ -1121,7 +1121,7 @@ function vNpsDay(D){
   var H='<thead><tr class="g2"><th>Site</th><th style="text-align:left">Site Name</th>'+ds.map(function(d){return '<th>'+fD(d)+'</th>';}).join('')+'<th>MTD</th></tr></thead>';
   var body=idx.map(function(i){return '<tr><td><b>'+esc(D.stores[i][0])+'</b></td><td style="text-align:left">'+esc(npsName(D,i))+'</td>'+ds.map(function(d){return cell(C[i+'|'+d],sc);}).join('')+cell(M.by[i],scM)+'</tr>';}).join('')+
    '<tr class="tot"><td></td><td style="text-align:left">Region</td>'+ds.map(function(d){return cell(DT[d]);}).join('')+cell(M.T)+'</tr>';
-  return '<div class="toolbar">'+NPS_DEMO+'<span style="margin-left:auto">'+NPS_TB+'</span><span class="snapbtns"><button class="btn sm" onclick="snapshot(\'snapArea\',\'NPS-Day-wise\')">📷 Snapshot</button></span></div>'+
+  return '<div class="toolbar">'+NPS_DEMO+'<span class="snapbtns" style="margin-left:auto"><button class="btn sm" onclick="snapshot(\'snapArea\',\'NPS-Day-wise\')">📷 Snapshot</button></span></div>'+
    '<div class="glass pad" id="snapArea"><div class="snaphead"><b>NPS · DAY-WISE BY STORE · '+fD(ds[0]).toUpperCase()+' – '+fD(ds[ds.length-1]).toUpperCase()+'</b><span>Month to date</span>'+NPS_TB+'</div>'+
    '<div class="tw"><table class="pwt zst">'+H+'<tbody>'+body+'</tbody></table></div>'+
    '<div class="sub" style="margin-top:6px">Each cell = that day\'s NPS and number of responses (tap/hover for Very Likely / Likely / Unlikely). Stores worst to best by NPS MTD; colour red (lowest) to green (highest).</div></div>';

@@ -256,7 +256,7 @@ body.snapping #ssrSnap{width:1240px;padding:14px;background:#fff}body.snapping #
 /* ===== SETTINGS ===== */
 var API_URL = 'https://script.google.com/macros/s/AKfycbwSPywNdYSR_1iM2Y0tnzWtnN9qD2upx8nHpg1pif3qvTwBxiY3qkeIF8QOf9zQamGU/exec';               // Google Apps Script URL (empty = sample mode in this browser)
 var DAILY_TARGET_PCT = 5;
-var STOCK_VERSION = '2dec';
+var STOCK_VERSION = '5dec';
 var DEC_VERSION = '1dec-7';       // daily sell-thru target = 5% of opening EOSS stock qty
 /* ==================== */
 </script>
@@ -653,7 +653,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261205130000';
+var APP_BUILD='20261205140000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -672,10 +672,12 @@ function refresh(){
 
 /* ---------- calculations ---------- */
 function SALES(){return Z()?((S.data.zs&&S.data.zs.sales)||{}):S.data.sales;}
-function dates(){var k=Object.keys(SALES()).sort(),t=todayStr();if(ST&&ST.asOn)k=k.filter(function(d){return d>=ST.asOn;});if(ST&&ST.asOn&&t>=ST.asOn&&(!k.length||t>k[k.length-1]))k.push(t);return k;}
+function nextDay(d){var t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+1);return t.toISOString().slice(0,10);}
+function zsRep(d){return Z()&&ST&&ST.preThru&&d<=ST.preThru;}   // day covered by the FMCG day-wise sale report: uploads for it are not used
+function dates(){var k=Object.keys(SALES()),t=todayStr();if(Z()&&ST&&ST.preThru&&ST.asOn){for(var dx=ST.asOn;dx<=ST.preThru;dx=nextDay(dx))if(k.indexOf(dx)<0)k.push(dx);}k.sort();if(ST&&ST.asOn)k=k.filter(function(d){return d>=ST.asOn;});if(ST&&ST.asOn&&t>=ST.asOn&&(!k.length||t>k[k.length-1]))k.push(t);return k;}
 // zero sale: articles already sold on earlier days (they are no longer "zero sale")
-function zsPrior(s,d){var k=s+'|'+d;if(ZC[k])return ZC[k];var set={},SL=SALES(),P=(ST.pre&&ST.pre[s])||{};Object.keys(P).forEach(function(a){if(P[a][0]<d&&IDX[s][a])set[a]=1;});dates().forEach(function(x){if(x<d){var y=SL[x]&&SL[x][s];if(y)Object.keys(y.arts).forEach(function(a){if(IDX[s][a]&&y.arts[a]>0)set[a]=1;});}});return ZC[k]=set;}
-function soldOf(d,s){var x=SALES()[d]&&SALES()[d][s];
+function zsPrior(s,d){var k=s+'|'+d;if(ZC[k])return ZC[k];var set={},SL=SALES(),P=(ST.pre&&ST.pre[s])||{};Object.keys(P).forEach(function(a){if(P[a][0]<d&&IDX[s][a])set[a]=1;});dates().forEach(function(x){if(x<d&&!zsRep(x)){var y=SL[x]&&SL[x][s];if(y)Object.keys(y.arts).forEach(function(a){if(IDX[s][a]&&y.arts[a]>0)set[a]=1;});}});return ZC[k]=set;}
+function soldOf(d,s){var x=zsRep(d)?null:SALES()[d]&&SALES()[d][s];
   if(Z()&&ST.pre&&ST.pre[s]){var P=ST.pre[s],ex=null;Object.keys(P).forEach(function(a){if(P[a][0]===d&&!(x&&x.arts[a]>0)){ex=ex||{};ex[a]=P[a][1];}});if(ex){var ar=Object.assign({},x?x.arts:{}),vv=(x&&x.val&&typeof x.val==='object')?Object.assign({},x.val):{};Object.keys(ex).forEach(function(a){ar[a]=1;vv[a]=ex[a];});x={arts:ar,val:vv,at:x?x.at:null};}}
   if(!x)return {q:0,div:{},ty:[0,0],arts:{},val:0};
   if(Z()){var pr=zsPrior(s,d),q2=0,dv2={},list=[];Object.keys(x.arts).forEach(function(a){var r=IDX[s][a];if(!r||!(x.arts[a]>0)||pr[a])return;q2++;dv2[r[1]]=(dv2[r[1]]||0)+1;list.push(a);});var v2=0;if(x.val&&typeof x.val==='object')list.forEach(function(a){v2+=+x.val[a]||0;});else v2=+x.val||0;return {q:q2,div:dv2,arts:x.arts,list:list,at:x.at,val:Math.round(v2)};}var q=0,dv={},ty=[0,0];Object.keys(x.arts).forEach(function(a){var r=IDX[s][a];if(!r)return;q+=x.arts[a];dv[r[1]]=(dv[r[1]]||0)+x.arts[a];if(r[4]!=null)ty[r[4]]=(ty[r[4]]||0)+x.arts[a];});return {q:q,div:dv,ty:ty,arts:x.arts,at:x.at,val:+x.val||0};}
@@ -1236,7 +1238,7 @@ function render0(){
 }
 function dateBar(extra){
   var ds=dates().slice(-7),lu=lastUpload();if(ds.indexOf(S.date)<0&&S.date)ds.push(S.date);
-  var sel=ds.length?'<select id="dSel" aria-label="Date" onchange="S.date=this.value;render()">'+ds.map(function(d){return '<option value="'+d+'"'+(d===S.date?' selected':'')+'>'+fDay(d)+(SALES()[d]?'':' – no upload yet')+'</option>';}).join('')+'</select>':'<b>'+fDay(S.date)+'</b>';
+  var sel=ds.length?'<select id="dSel" aria-label="Date" onchange="S.date=this.value;render()">'+ds.map(function(d){return '<option value="'+d+'"'+(d===S.date?' selected':'')+'>'+fDay(d)+(zsRep(d)?' – sale report':SALES()[d]?'':' – no upload yet')+'</option>';}).join('')+'</select>':'<b>'+fDay(S.date)+'</b>';
   return '<div class="toolbar">'+sel+'<span class="sub" style="margin-left:auto">'+(lu?'Last update '+fD(lu.at.slice(0,10))+', '+fT(lu.at)+' by '+esc(lu.by):'No sale uploaded yet')+'</span>'+(extra?'<span class="snapbtns">'+extra+'</span>':'')+'</div>';
 }
 function kpis(r){

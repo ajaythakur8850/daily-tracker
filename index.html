@@ -188,7 +188,7 @@ table.dpv tfoot td{position:sticky;bottom:0;background:#fff;border-top:2px solid
 .srt .ty{color:#6C757D;font-size:11px}
 .srneg{color:#d93025;font-weight:700}.srpos{color:#1b7f3b;font-weight:700}
 .srtg{display:inline-block;width:14px;color:#0068A9}
-body .ecg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}@media(max-width:900px){body .ecg{grid-template-columns:1fr}}.ech{font-weight:800;font-size:12.5px;color:#0068A9;margin:4px 0 6px}.ecg .dpw{max-height:none;overflow:auto}.ect{width:100%}.ect td,.ect th{text-align:right;padding-left:8px;padding-right:8px}.ect td:nth-child(2):not(:last-child){white-space:normal}.ect td.l,.ect th.l{text-align:left}.ect tr.ecsel td{background:#fff4d6}body.snapping .ecg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+body .ecg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}@media(max-width:900px){body .ecg{grid-template-columns:1fr}}.ech{font-weight:800;font-size:12.5px;color:#0068A9;margin:4px 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ech .btn{margin-left:auto}.ecbox{background:#fff;border-radius:10px}body.snapping .ecbox{padding:10px}.ecg .dpw{max-height:none;overflow:auto}.ect{width:100%}.ect td,.ect th{text-align:right;padding-left:8px;padding-right:8px}.ect td:nth-child(2):not(:last-child){white-space:normal}.ect td.l,.ect th.l{text-align:left}.ect tr.ecsel td{background:#fff4d6}body.snapping .ecg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 body.snapping #ssrSnap{width:1240px;padding:14px;background:#fff}body.snapping #ssrSnap .srcols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 @media(max-width:1100px){.srcols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.srt{font-size:10.5px}.srt th{font-size:10px}.srt th,.srt td{padding:5px 1px}.srt tr.m td{font-size:10px}.srt td:first-child{min-width:4.2em;font-size:10px}.srt tr.t td:first-child{padding-left:6px}.srt tr.m td:first-child{padding-left:10px}.srt .chip{font-size:9.5px;padding:1px 2px}.srt .srtg{width:9px}.srcard{padding-left:10px!important;padding-right:10px!important}}
@@ -654,7 +654,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261205163000';
+var APP_BUILD='20261205170000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -1199,8 +1199,9 @@ function vDecEc(v,D,sc){
   var mSel='<select aria-label="Measure" onchange="DP.emet=this.value;render()"><option value="v"'+(qty?'':' selected')+'>Sale Value (Gross) ₹</option><option value="q"'+(qty?' selected':'')+'>Qty</option></select>';
   var dl=(dy<0?'December 2025 (all days)':('0'+dy).slice(-2)+'-12-2025 ('+decWd(dy)+')'),sl=st>=0?D.stores[st][0]+' '+D.stores[st][1]:'all '+D.stores.length+' stores';
   return '<div class="glass pad" style="margin-bottom:12px"><div class="dpf"><label>Date<select aria-label="Date" onchange="DP.eday=this.value;render()">'+days+'</select></label><label>Store'+stSel+'</label><label>Show'+mSel+'</label></div></div>'+
-   '<div class="glass pad" id="snapArea"><div class="toolbar"><b>E-COM SALE DEC\'25 · '+(qty?'QTY':'SALE VALUE (GROSS)')+'</b><span class="nosnap" style="margin-left:auto;display:flex;gap:6px"><button class="btn sm" onclick="snapshot(\'snapArea\',\'ECom-Sale\')">📷 Snapshot</button><button class="btn ghost sm" onclick="decEcXlsx()">⬇ Download Excel</button></span></div>'+
-   '<div class="ecg"><div><div class="ech">SITE-WISE · '+dl+'</div><div class="tw dpw">'+t1+'</div></div><div><div class="ech">DATE-WISE · '+esc(sl)+'</div><div class="tw dpw">'+t2+'</div></div></div>'+
+   '<div class="glass pad" id="snapArea"><div class="toolbar"><b>E-COM SALE DEC\'25 · '+(qty?'QTY':'SALE VALUE (GROSS)')+'</b><span class="nosnap" style="margin-left:auto;display:flex;gap:6px"><button class="btn sm" onclick="snapshot(\'snapArea\',\'ECom-Sale\')">📷 Snapshot (both)</button><button class="btn ghost sm" onclick="decEcXlsx()">⬇ Download Excel</button></span></div>'+
+   '<div class="ecg"><div id="ecSite" class="ecbox"><div class="ech"><span class="snaponly">E-COM SALE DEC\'25 · '+(qty?'QTY':'SALE VALUE (GROSS)')+' · </span>SITE-WISE · '+dl+'<button class="btn sm nosnap" onclick="snapshot(\'ecSite\',\'ECom-Site-wise'+(dy<0?'':'-'+('0'+dy).slice(-2)+'-12-2025')+'\')">📷 Snapshot</button></div><div class="tw dpw">'+t1+'</div></div>'+
+   '<div id="ecDate" class="ecbox"><div class="ech"><span class="snaponly">E-COM SALE DEC\'25 · '+(qty?'QTY':'SALE VALUE (GROSS)')+' · </span>DATE-WISE · '+esc(sl)+'<button class="btn sm nosnap" onclick="snapshot(\'ecDate\',\'ECom-Date-wise'+(st<0?'':'-'+D.stores[st][0])+'\')">📷 Snapshot</button></div><div class="tw dpw">'+t2+'</div></div></div>'+
    '<div class="sub" style="margin-top:8px">E-Com sale (gross), December 2025, '+D.stores.length+' stores, segments APP / FMCG / GM. Site-wise follows the Date filter; Date-wise follows the Store filter. Saturdays and Sundays in bold.</div></div>';
 }
 function decEcXlsx(){var D=DEC.dec;if(!D)return;if(typeof XLSX==='undefined'){toast('Excel writer not loaded – check internet.');return;}

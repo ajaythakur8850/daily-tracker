@@ -493,7 +493,7 @@ function pc(x){return (isFinite(x)?x:0).toFixed(1)+'%';}
 /* ---------- stock index ---------- */
 var TRK={
   eoss:{name:'Apps Winter EOSS Tracker',tag:'APPS WINTER EOSS',pct:5,file:'stock.enc'},
-  zs:{name:'FMCG Zero Sale Tracker',tag:'FMCG ZERO SALE',pct:15,file:'zs.enc',kf:'zs.key'}};   // kf: the list's own key, locked with the portal key
+  zs:{name:'FMCG Zero Sale Tracker',tag:'FMCG ZERO SALE',pct:5,file:'zs.enc',kf:'zs.key'}};   // kf: the list's own key, locked with the portal key
 var MODE='eoss',BUILT={},ST=null, IDX={}, STORE_LIST=[], OPEN={};
 function buildIdx(st){var b={ST:st,IDX:{},OPEN:{},STORE_LIST:Object.keys(st.stores).sort()};
   b.STORE_LIST.forEach(function(s){b.IDX[s]={};var t=0,dv={},ty=[];st.arts[s].forEach(function(a){b.IDX[s][a[0]]=a;t+=a[3];dv[a[1]]=(dv[a[1]]||0)+a[3];if(st.types)ty[a[4]]=(ty[a[4]]||0)+a[3];});b.OPEN[s]={qty:t,div:dv,typ:ty};});return b;}
@@ -653,7 +653,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261205150000';
+var APP_BUILD='20261205153000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -692,7 +692,7 @@ function storeRow(s,d){var o=openOn(s,d),td=soldOf(d,s),r={s:s,name:ST.stores[s]
 function rows(d){var rs=STORE_LIST.map(function(s){return storeRow(s,d);});if(SPLIT()){var t=totals(rs);rs.forEach(function(r){r.tp=t.tp;});}return rs;}  // PW/W: one region target % for colours
 function totals(rs){var t={open:0,today:0,bal:0,tgt:0,val:0};rs.forEach(function(r){t.open+=r.open;t.today+=r.today;t.bal+=r.bal;t.tgt+=r.tgt;t.val+=r.val;if(r.total!=null){t.total=(t.total||0)+r.total;t.outM=(t.outM||0)+r.outM;}if(r.tg){t.tg=t.tg||[{open:0,tgt:0,today:0},{open:0,tgt:0,today:0}];r.tg.forEach(function(x,i){t.tg[i].open+=x.open;t.tg[i].tgt+=x.tgt;t.tg[i].today+=x.today;});}});t.st=t.open?t.today/t.open*100:0;if(t.total!=null)t.outP=t.total?t.outM/t.total*100:0;if(t.tg)t.tg.forEach(function(x){x.st=x.open?x.today/x.open*100:0;});t.tp=t.tg&&t.open?t.tgt/t.open*100:DAILY_TARGET_PCT;return t;}
 // sell-thru colour bands: below 2% red, 2–5% amber, above 5–8% green, above 8% dark green
-function col(p,tp){p=Math.round(p*10)/10;if(Z())return p>=15?['#57CA08','#102a00']:p>=10?['#6AF50B','#102a00']:p>=5?['#FFD966','#3a2a00']:['#F4705E','#3b0a03'];var g=tp||DAILY_TARGET_PCT;return p>g*1.6?['#57CA08','#102a00']:p>g?['#6AF50B','#102a00']:p>=g*0.4?['#FFD966','#3a2a00']:['#F4705E','#3b0a03'];}
+function col(p,tp){p=Math.round(p*10)/10;if(Z())return p>=8?['#57CA08','#102a00']:p>=5?['#6AF50B','#102a00']:p>=2?['#FFD966','#3a2a00']:['#F4705E','#3b0a03'];var g=tp||DAILY_TARGET_PCT;return p>g*1.6?['#57CA08','#102a00']:p>g?['#6AF50B','#102a00']:p>=g*0.4?['#FFD966','#3a2a00']:['#F4705E','#3b0a03'];}
 function chip(p,tp){var c=col(p,tp);return '<span class="chip" style="background:'+c[0]+';color:'+c[1]+'">'+pc(p)+'</span>';}
 function lastUpload(){var u=S.data.uploads;return u.length?u[u.length-1]:null;}
 // labels that differ between the two trackers
@@ -701,7 +701,7 @@ function myStore(){return null;}   // everyone sees the same full view – no st
 var WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 function fDay(d){var p=d.split('-');return +p[2]+' '+MON[+p[1]-1]+' '+p[0]+', '+WD[new Date(+p[0],+p[1]-1,+p[2]).getDay()];}
 function legend(){return '';}
-function legendOld(){if(Z())return '<div class="legend"><span><s style="background:#F4705E"></s>Below 5%</span><span><s style="background:#FFD966"></s>5–10%</span><span><s style="background:#6AF50B"></s>10–15%</span><span><s style="background:#57CA08"></s>15% & above (target)</span></div>';return '<div class="legend"><span><s style="background:#F4705E"></s>Below 2%</span><span><s style="background:#FFD966"></s>2–5%</span><span><s style="background:#6AF50B"></s>Above 5–8%</span><span><s style="background:#57CA08"></s>Above 8%</span></div>';}
+function legendOld(){if(Z())return '<div class="legend"><span><s style="background:#F4705E"></s>Below 2%</span><span><s style="background:#FFD966"></s>2–5%</span><span><s style="background:#6AF50B"></s>5–8%</span><span><s style="background:#57CA08"></s>8% & above</span></div>';return '<div class="legend"><span><s style="background:#F4705E"></s>Below 2%</span><span><s style="background:#FFD966"></s>2–5%</span><span><s style="background:#6AF50B"></s>Above 5–8%</span><span><s style="background:#57CA08"></s>Above 8%</span></div>';}
 
 /* ---------- views ---------- */
 function goHome(){S.view='home';render();window.scrollTo(0,0);}
@@ -1191,7 +1191,7 @@ function vDecSum(D,C,st,dy,own,byDate){
 function decCsv(){var t=$('dpTab'),L=[];if(!t)return;t.querySelectorAll('tr').forEach(function(tr){var m=tr.className.match(/d(\d)/),dep=m?+m[1]:0;L.push([].map.call(tr.children,function(c,j){var s=c.textContent.replace(/[⊞⊟]/g,'').trim();if(j===0&&dep)s=Array(dep+1).join('   ')+s;return '"'+s.replace(/"/g,'""')+'"';}).join(','));});
   try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+L.join('\n')],{type:'text/csv'}));a.download=DECSET[S.view].tab.replace(/[^A-Za-z0-9]+/g,'-')+(DP.day&&!DECSET[S.view].bulk?('0'+DP.day).slice(-2)+'-12-2025':'month')+'.csv';document.body.appendChild(a);a.click();a.remove();}catch(e){toast('Download not available here');}}
 function vHome(){
-  var cards=[['zs','#C2006F','<circle cx="8" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3h3l2.4 11.2a1 1 0 0 0 1 .8h9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="17" cy="5" r="3.2" fill="#C2006F"/><text x="17" y="6.5" font-size="4.4" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle" font-family="Arial">0</text>','Clear the Dec zero-sale FMCG article list, store by store. A sold article drops off the list automatically. Daily target: 15% of articles still at zero.'],
+  var cards=[['zs','#C2006F','<circle cx="8" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3h3l2.4 11.2a1 1 0 0 0 1 .8h9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="17" cy="5" r="3.2" fill="#C2006F"/><text x="17" y="6.5" font-size="4.4" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle" font-family="Arial">0</text>','Clear the Dec zero-sale FMCG article list, store by store. A sold article drops off the list automatically. Daily target: 5% of articles still at zero.'],
                ['eoss','#0068A9','<path d="M12 2v20M4.9 7l14.2 10M4.9 17L19.1 7"/>','Apps EOSS stock sell-thru by qty – Winter (W) and Pre Winter (PW). Daily target: W 5%, PW 3% of opening stock.']];
   var hr=new Date().getHours(),gw=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening',fn=String((S.user&&S.user.name)||'').trim().split(/\s+/)[0]||'',fn2=fn?fn.charAt(0).toUpperCase()+fn.slice(1).toLowerCase():'',lu=lastUpload();
   var sz=summary('zs'),se=summary('eoss'),okz,oke,nz,ne;(function(){var k=MODE;function f(d){var r=rows(d).filter(function(x){return x.open>0;});return [r.filter(function(x){return x.tg?x.today>=x.tgt:Math.round(x.st*10)/10>=DAILY_TARGET_PCT;}).length,r.length];}useMode('zs');var a=f(sz.d);okz=a[0];nz=a[1];useMode('eoss');a=f(se.d);oke=a[0];ne=a[1];useMode(k);})();
@@ -1250,10 +1250,10 @@ function kpis(r){
    '<div class="kpi glass"><span>SELL-THRU</span><b style="color:'+c[0]+'">'+pc(r.st)+'</b><span>PW '+pc(g[0].st)+' · W '+pc(g[1].st)+'</span></div>'+
    '<div class="kpi glass pk"><span>BALANCE STOCK</span><b>'+n0(r.bal)+'</b><span>Opening stock for next day</span></div></div>';}
   var z=Z();
-  if(z&&r.total!=null){var oc=col(r.outP,15);return '<div class="kpis"><div class="kpi glass"><span>ZERO-SALE LIST ('+fD(ST.asOn).toUpperCase()+')</span><b>'+n0(r.total)+'</b><span>Articles at month start</span></div>'+
+  if(z&&r.total!=null){var oc=col(r.outP,5);return '<div class="kpis"><div class="kpi glass"><span>ZERO-SALE LIST ('+fD(ST.asOn).toUpperCase()+')</span><b>'+n0(r.total)+'</b><span>Articles at month start</span></div>'+
    '<div class="kpi glass"><span>OUT FROM ZERO SALE</span><b style="color:'+oc[0]+'">'+n0(r.outM)+'</b><span>'+pc(r.outP)+' of the list cleared (month to date)</span></div>'+
-   '<div class="kpi glass"><span>CLEARED TODAY</span><b>'+n0(r.today)+'</b><span>Target '+n0(r.tgt)+' (15% of '+n0(r.open)+' still zero at start)</span></div>'+
-   '<div class="kpi glass"><span>TODAY SELL-THRU</span><b style="color:'+c[0]+'">'+pc(r.st)+'</b><span>Target 15% a day</span></div>'+
+   '<div class="kpi glass"><span>CLEARED TODAY</span><b>'+n0(r.today)+'</b><span>Target '+n0(r.tgt)+' (5% of '+n0(r.open)+' still zero at start)</span></div>'+
+   '<div class="kpi glass"><span>TODAY SELL-THRU</span><b style="color:'+c[0]+'">'+pc(r.st)+'</b><span>Target 5% a day</span></div>'+
    '<div class="kpi glass pk"><span>STILL ZERO SALE</span><b>'+n0(r.bal)+'</b><span>Sold articles drop off the list automatically</span></div></div>';}
   return '<div class="kpis"><div class="kpi glass"><span>'+(z?'ZERO-SALE ARTICLES':'OPENING STOCK')+'</span><b>'+n0(r.open)+'</b><span>'+(z?'Still unsold at start of day':'Previous day\'s balance')+'</span></div>'+
    '<div class="kpi glass"><span>'+(z?'ARTICLES SOLD TODAY':'TODAY SOLD QTY')+'</span><b>'+n0(r.today)+'</b><span>'+(z?'Article count only':'EOSS articles only')+'</span></div>'+
@@ -1318,8 +1318,8 @@ function vStoresZ(){
   var mix=function(a,b,t){return 'rgb('+[0,1,2].map(function(i){return Math.round(a[i]+(b[i]-a[i])*Math.max(0,Math.min(1,t)));}).join(',')+')';},RD=[248,105,107],YL=[255,235,132],GN=[99,190,123];
   var sc=function(p){return hi<=lo?mix(YL,YL,0):p<=md?mix(RD,YL,md>lo?(p-lo)/(md-lo):1):mix(YL,GN,hi>md?(p-md)/(hi-md):1);};
   var ocell=function(p,tot){return '<td class="stc" style="'+(tot?'':'background:'+sc(p)+';')+'color:#1a1a1a"><b>'+(isFinite(p)?p:0).toFixed(2)+'%</b></td>';};
-  var H='<thead><tr class="g1"><th colspan="2" class="gx"></th><th colspan="4" class="gt">Month to date (list of '+fD(ST.asOn)+')</th><th colspan="4" class="gpw">Today</th></tr><tr class="g2"><th>Site</th><th style="text-align:left">Site Name</th><th>Total Art Count</th><th>Zero Sale Art Count</th>'+sortTh('outM','Out From Zero Sale')+sortTh('outP','Out %')+'<th>Zero at start</th><th>TGT (15%)</th>'+sortTh('today','Cleared')+sortTh('st','Sell-thru')+'</tr></thead>';
-  var row=function(r,tot){return (tot?'<tr class="tot"><td></td><td style="text-align:left">Region total</td>':'<tr class="click" onclick="go(\'store\',\''+r.s+'\')"><td><b>'+r.s+'</b></td><td style="text-align:left">'+esc(r.name)+'</td>')+'<td>'+n0(r.total)+'</td><td><b>'+n0(r.bal)+'</b></td><td><b>'+n0(r.outM)+'</b></td>'+ocell(r.outP,tot)+'<td>'+n0(r.open)+'</td><td>'+n0(r.tgt)+'</td><td><b>'+n0(r.today)+'</b></td>'+cell(r.st,15)+'</tr>';};
+  var H='<thead><tr class="g1"><th colspan="2" class="gx"></th><th colspan="4" class="gt">Month to date (list of '+fD(ST.asOn)+')</th><th colspan="4" class="gpw">Today</th></tr><tr class="g2"><th>Site</th><th style="text-align:left">Site Name</th><th>Total Art Count</th><th>Zero Sale Art Count</th>'+sortTh('outM','Out From Zero Sale')+sortTh('outP','Out %')+'<th>Zero at start</th><th>TGT (5%)</th>'+sortTh('today','Cleared')+sortTh('st','Sell-thru')+'</tr></thead>';
+  var row=function(r,tot){return (tot?'<tr class="tot"><td></td><td style="text-align:left">Region total</td>':'<tr class="click" onclick="go(\'store\',\''+r.s+'\')"><td><b>'+r.s+'</b></td><td style="text-align:left">'+esc(r.name)+'</td>')+'<td>'+n0(r.total)+'</td><td><b>'+n0(r.bal)+'</b></td><td><b>'+n0(r.outM)+'</b></td>'+ocell(r.outP,tot)+'<td>'+n0(r.open)+'</td><td>'+n0(r.tgt)+'</td><td><b>'+n0(r.today)+'</b></td>'+cell(r.st,5)+'</tr>';};
   return dateBar('<button class="btn sm" style="background:#1b7f3b" onclick="dlZsList()">⬇ Zero Sale Art List (Excel)</button> <button class="btn ghost sm" onclick="dlCsv()">Download Excel (CSV)</button> <button class="btn sm" onclick="snapshot(\'snapArea\',\'Store-wise\')">📷 Snapshot</button>')+'<div class="glass pad" id="snapArea"><div class="snaphead"><b>'+TRK[MODE].tag+' · STORE-WISE OUT FROM ZERO SALE</b><span>'+fDay(S.date)+' · '+(function(){var u=lastUpload();return u?'Last update '+fD(u.at.slice(0,10))+', '+fT(u.at):'';})()+'</span></div>'+flt+
    '<div class="tw"><table class="pwt zst">'+H+'<tbody>'+(rs.length?'':'<tr><td colspan="10" class="sub" style="text-align:center;padding:14px">No store in this filter.</td></tr>')+rs.map(function(r){return row(r);}).join('')+row(t,1)+'</tbody></table></div>'+
    '<div class="sub" style="margin-top:6px">Worst to best by Out %. An article is counted once – the first time it sells in that store – and then drops off that store\'s zero-sale list for the rest of the month. Zero Sale Art Count = still unsold at the end of this day. Tap a store for its articles.</div></div>';

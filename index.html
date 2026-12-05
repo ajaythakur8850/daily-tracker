@@ -653,7 +653,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261205123000';
+var APP_BUILD='20261205130000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -940,7 +940,7 @@ function lSsr(sn,mode,mtd){
   var H='<th>'+QH+'</th><th>LY_Q</th><th class="hs">TY_V</th><th class="hs">LY_V</th><th>Diff</th><th>Gr%</th>';
   function C(a){return '<td>'+n0(a.q)+'</td><td>'+n0(a.lq)+'</td><td class="hs">'+n0(a.v)+'</td><td class="hs">'+n0(a.lv)+'</td><td>'+srDf(a.df)+'</td><td>'+srChip(a.v,a.lv)+'</td>';}
   var sname=function(i){return srTitle(o.stores[i][1]);};
-  var types=srGroup(R,function(r){return MC[r.m].t;}),divs=srGroup(R,function(r){return MC[r.m].d;}),stores=srGroup(R,function(r){return r.s;});if(mtd)stores.sort(function(a,b){var ga=a.lv>0?a.v/a.lv-1:1e9,gb=b.lv>0?b.v/b.lv-1:1e9;return ga-gb||a.df-b.df;});
+  var types=srGroup(R,function(r){return MC[r.m].t;}),divs=srGroup(R,function(r){return MC[r.m].d;}),stores=srGroup(R,function(r){return r.s;});stores.sort(function(a,b){var ga=a.lv>0?a.v/a.lv-1:1e9,gb=b.lv>0?b.v/b.lv-1:1e9;return ga-gb||a.df-b.df;});
   S.srOp=S.srOp||{};
   if(S.srInit!==key+mode){S.srInit=key+mode;S.srOp={};if(S.srSF&&!stores.some(function(x){return String(x.k)===S.srSF;}))S.srSF='';}
   S.srKeys={t:types.map(function(x){return 't'+x.k;}),d:divs.map(function(d){return 'd'+d.k;}),s:stores.map(function(x){return 's'+x.k;})};
@@ -960,7 +960,7 @@ function lSsr(sn,mode,mtd){
   return BAR(SB)+'<div id="ssrSnap"><div class="snaponly snaphead" style="margin-bottom:10px"><b>'+(mtd?MD.up+' SSR - MTD · '+fD(o.from).toUpperCase()+' – '+fD(o.through).toUpperCase():MD.up+' SSR · '+fD(sn.date).toUpperCase()+' · '+lTill(sn))+'</b><span>'+(mtd?'Month to date':fDay(sn.date))+' · '+MD.lab+' · LFL stores ('+(o.scoped?'own store':o.stores.length)+')</span></div>'+kp+
    '<div class="srcols"><div>'+(mode!=='a'?'':'<div class="glass pad srcard"><h2>MC <em>TYPE › MC</em><small>sorted by Diff, worst first</small></h2><div class="srctl"><button onclick="srAll(\'t\',1)">Expand all types</button><button onclick="srAll(\'t\',0)">Collapse all</button></div><div class="tw">'+pt+'</div></div>')+
    '<div class="glass pad srcard"><h2>DIVISION <em>› MC</em><small>sorted by Diff, worst first</small></h2><div class="srctl"><button onclick="srAll(\'d\',1)">Expand all divisions</button><button onclick="srAll(\'d\',0)">Collapse all</button></div><div class="tw">'+pd+'</div></div></div>'+
-   '<div class="glass pad srcard"><h2>STORE <em>› '+(mode==='a'?'MC TYPE':'DIVISION')+' › MC</em><small>'+(mtd?'stores sorted by Gr%, worst first':'sorted by Diff, worst first')+'</small></h2><div class="srctl">'+(o.scoped?'':'<button onclick="srAll(\'s\',1)">Expand all stores</button><button onclick="srAll(\'s\',0)">Collapse all</button>')+sopt+'</div><div class="tw">'+ps+'</div></div></div>'+
+   '<div class="glass pad srcard"><h2>STORE <em>› '+(mode==='a'?'MC TYPE':'DIVISION')+' › MC</em><small>stores sorted by Gr%, worst first</small></h2><div class="srctl">'+(o.scoped?'':'<button onclick="srAll(\'s\',1)">Expand all stores</button><button onclick="srAll(\'s\',0)">Collapse all</button>')+sopt+'</div><div class="tw">'+ps+'</div></div></div>'+
    '<div class="sub" style="margin-top:6px">'+MD.lab+' divisions, LFL stores, from the sales portal MC export'+(mode==='a'?'; MC Type from the MC Code vs MC Type list':'')+'. Diff = TY_V − LY_V. '+(mtd?'Month to date, '+fD(o.from)+' – '+fD(o.through)+' (full days only; today\'s live sale is not included). Each morning yesterday\'s final full-day sale is added.':past?'':'Today\'s figures are partial until store close.')+'</div></div>';
 }
 function lDash(sn){

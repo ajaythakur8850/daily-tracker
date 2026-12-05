@@ -259,7 +259,8 @@ body.snapping #ssrSnap{width:1240px;padding:14px;background:#fff}body.snapping #
 var API_URL = 'https://script.google.com/macros/s/AKfycbwSPywNdYSR_1iM2Y0tnzWtnN9qD2upx8nHpg1pif3qvTwBxiY3qkeIF8QOf9zQamGU/exec';               // Google Apps Script URL (empty = sample mode in this browser)
 var DAILY_TARGET_PCT = 5;
 var STOCK_VERSION = '5dec-2';
-var DEC_VERSION = '5dec-1';       // daily sell-thru target = 5% of opening EOSS stock qty
+var DEC_VERSION = '5dec-1';
+var NPS_VERSION = '5dec-1';       // daily sell-thru target = 5% of opening EOSS stock qty
 /* ==================== */
 </script>
 <script></script>
@@ -655,7 +656,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261205180000';
+var APP_BUILD='20261205183000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -1058,6 +1059,72 @@ var DEC={},DECERR={},DECLOAD={},DP={day:'',bday:'',st:'',lv:{},open:{},sub:{}};
 var DEC_WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function decWd(d){return DEC_WD[new Date(2025,11,d).getDay()];}
 function isDec(v){return v in DECSET;}
+// ===== NPS tracker (DEMO: opens only for AM until approved) =====
+var NPSD=null,NPSERR='',NPSLOAD=null,NPSP={d:'',sort:'m'};
+function npsDemoOk(){return String((S.user&&S.user.role)||'').toUpperCase()==='AM';}
+function openNps(){if(!npsDemoOk()){toast('NPS is coming soon.');return;}S.view='nps';render();window.scrollTo(0,0);}
+function loadNps(){
+  if(NPSD||NPSLOAD)return;var key=S.data&&S.data.key;if(!key){NPSERR='NPS data opens only on the live portal after sign-in.';return;}
+  NPSLOAD=fetch('nps.enc?v='+NPS_VERSION,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('file missing');return r.arrayBuffer();}).then(function(buf){var b=new Uint8Array(buf);
+    return crypto.subtle.importKey('raw',b64bytes(key),'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));});})
+   .then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();})
+   .then(function(t){NPSD=JSON.parse(t);NPSD.dates=[];NPSD.rows.forEach(function(r){if(NPSD.dates.indexOf(r[1])<0)NPSD.dates.push(r[1]);});NPSD.dates.sort();})
+   .catch(function(e){NPSERR='Could not open NPS data: '+(e.message||e);}).then(function(){NPSLOAD=null;if(/^nps/.test(S.view))render();});
+}
+function npsOf(a){var t=a[0]+a[1]+a[2];return t?(a[0]-a[2])/t*100:null;}
+function npsAgg(D,f){var o={},T=[0,0,0];D.rows.forEach(function(r){if(!f(r))return;var a=o[r[0]]||(o[r[0]]=[0,0,0]);a[0]+=r[2];a[1]+=r[3];a[2]+=r[4];T[0]+=r[2];T[1]+=r[3];T[2]+=r[4];});return {by:o,T:T};}
+// Excel-style 3-colour scale: lowest red, median yellow, highest green
+function npsScale(vals){var v=vals.filter(function(x){return x!=null;}).sort(function(a,b){return a-b;}),lo=v[0],hi=v[v.length-1],n=v.length,md=n?(n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2):0;
+  var mix=function(a,b,t){t=Math.max(0,Math.min(1,t));return 'rgb('+[0,1,2].map(function(i){return Math.round(a[i]+(b[i]-a[i])*t);}).join(',')+')';},RD=[248,105,107],YL=[255,235,132],GN=[99,190,123];
+  return function(p){if(p==null||!n)return '#f1f3f5';if(hi<=lo)return mix(YL,YL,0);return p<=md?mix(RD,YL,md>lo?(p-lo)/(md-lo):1):mix(YL,GN,hi>md?(p-md)/(hi-md):1);};}
+function npsTxt(p){return p==null?'–':(Math.round(p*10)/10).toFixed(1)+'%';}
+function renderNps(){
+  $('homeBtn').classList.remove('hidden');$('upBtn').classList.add('hidden');$('trkName').textContent='NPS Tracker';$('tabs').classList.remove('hidden');
+  $('tabs').innerHTML=[['nps','Store-wise'],['npsd','Day-wise']].map(function(t){return '<button class="tab'+(S.view===t[0]?' on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';}).join('');
+  if(!npsDemoOk()){$('view').innerHTML='<div class="glass pad">NPS is coming soon.</div>';return;}
+  if(!NPSD){loadNps();if(!NPSD){$('view').innerHTML='<div class="glass pad">'+(NPSERR?esc(NPSERR):'Opening NPS…')+'</div>';return;}}
+  $('view').innerHTML=S.view==='npsd'?vNpsDay(NPSD):vNpsStores(NPSD);
+}
+var NPS_DEMO='<span class="chip" style="background:#fff4e5;color:#8a4b00">DEMO · visible only to you until you approve</span>';
+function npsName(D,i){return srTitle(D.stores[i][1]);}
+function vNpsStores(D){
+  var ds=D.dates,d=NPSP.d&&ds.indexOf(NPSP.d)>=0?NPSP.d:ds[ds.length-1],m0=d.slice(0,8)+'01',srt=NPSP.sort;
+  var M=npsAgg(D,function(r){return r[1]>=m0&&r[1]<=d;}),Y=npsAgg(D,function(r){return r[1]===d;});
+  var idx=D.stores.map(function(s,i){return i;}).filter(function(i){return M.by[i]||Y.by[i];});
+  var mp=function(i){return M.by[i]?npsOf(M.by[i]):null;},yp=function(i){return Y.by[i]?npsOf(Y.by[i]):null;};
+  idx.sort(function(a,b){var x=srt==='y'?yp(a):mp(a),y=srt==='y'?yp(b):mp(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return x-y||(srt==='y'?mp(a)-mp(b):yp(a)-yp(b))||0;});
+  var scM=npsScale(idx.map(mp)),scY=npsScale(idx.map(yp));
+  var nc=function(p,sc,tot){return '<td class="stc" style="'+(tot?'':'background:'+sc(p)+';')+'color:#1a1a1a"><b>'+npsTxt(p)+'</b></td>';};
+  var grp=function(a,p,sc,tot){a=a||[0,0,0];var t=a[0]+a[1]+a[2];return '<td>'+(t?n0(a[0]):'–')+'</td><td>'+(t?n0(a[1]):'–')+'</td><td>'+(t?n0(a[2]):'–')+'</td><td><b>'+(t?n0(t):'–')+'</b></td>'+nc(p,sc,tot);};
+  var lbl=fD(d),mT=npsOf(M.T),yT=npsOf(Y.T),below=idx.filter(function(i){var p=mp(i);return p!=null&&p<mT;}).length;
+  var card=function(l,v,s,c){return '<div class="kpi glass"><span>'+l+'</span><b'+(c?' style="color:'+c+'"':'')+'>'+v+'</b><span>'+s+'</span></div>';};
+  var kp='<div class="kpis">'+card('NPS MTD',npsTxt(mT),fD(m0)+' – '+lbl+' · '+n0(M.T[0]+M.T[1]+M.T[2])+' responses','#0068A9')+card('NPS '+lbl.toUpperCase(),npsTxt(yT),n0(Y.T[0]+Y.T[1]+Y.T[2])+' responses')+card('PROMOTERS MTD',n0(M.T[0]),'Very Likely (9–10)')+card('DETRACTORS MTD',n0(M.T[2]),'Unlikely (1–6)','#d93025')+card('STORES BELOW RGN NPS',below+' of '+idx.length,'MTD below '+npsTxt(mT))+'</div>';
+  var sub='<th>Very Likely (9–10)</th><th>Likely (7–8)</th><th>Unlikely (1–6)</th><th>Responses</th>';
+  var H='<thead><tr class="g1"><th colspan="3" class="gx"></th><th colspan="5" class="gt">Month to date ('+fD(m0)+' – '+lbl+')</th><th colspan="5" class="gpw">'+lbl+' (day)</th></tr><tr class="g2"><th>#</th><th>Site</th><th style="text-align:left">Site Name</th>'+sub+'<th>NPS MTD'+(srt==='m'?' ▲':'')+'</th>'+sub+'<th>NPS Day'+(srt==='y'?' ▲':'')+'</th></tr></thead>';
+  var body=idx.map(function(i,k){return '<tr><td>'+(k+1)+'</td><td><b>'+esc(D.stores[i][0])+'</b></td><td style="text-align:left">'+esc(npsName(D,i))+'</td>'+grp(M.by[i],mp(i),scM)+grp(Y.by[i],yp(i),scY)+'</tr>';}).join('')+
+   '<tr class="tot"><td></td><td></td><td style="text-align:left">Region total</td>'+grp(M.T,mT,null,1)+grp(Y.T,yT,null,1)+'</tr>';
+  var dsel='<select aria-label="Day" onchange="NPSP.d=this.value;render()">'+ds.slice().reverse().map(function(x){return '<option value="'+x+'"'+(x===d?' selected':'')+'>'+fDay(x)+'</option>';}).join('')+'</select>';
+  var ssel='<div class="fltbar nosnap"><span class="sub">Sort worst to best by:</span>'+[['m','NPS MTD'],['y','NPS '+lbl]].map(function(o){return '<button class="chipbtn'+(srt===o[0]?' on':'')+'" onclick="NPSP.sort=\''+o[0]+'\';render()">'+o[1]+'</button>';}).join('')+'</div>';
+  return '<div class="toolbar">'+NPS_DEMO+'<label class="sub">Day '+dsel+'</label><span class="snapbtns" style="margin-left:auto"><button class="btn sm" onclick="snapshot(\'snapArea\',\'NPS-Store-wise-'+d+'\')">📷 Snapshot</button></span></div>'+
+   '<div class="glass pad" id="snapArea"><div class="snaphead"><b>NPS · STORE-WISE · MTD &amp; '+lbl.toUpperCase()+'</b><span>'+fDay(d)+'</span></div>'+kp+ssel+
+   '<div class="tw" style="margin-top:10px"><table class="pwt zst">'+H+'<tbody>'+body+'</tbody></table></div>'+
+   '<div class="sub" style="margin-top:6px">NPS = (Very Likely − Unlikely) ÷ Responses. Stores worst to best by '+(srt==='y'?'the day\'s NPS':'NPS MTD')+'; colour red (lowest) to green (highest) across stores, as in Excel. "–" = no response that day. Source: '+esc(D.src||'NPS report')+'.</div></div>';
+}
+function vNpsDay(D){
+  var ds=D.dates,m0=ds[0].slice(0,8)+'01',M=npsAgg(D,function(r){return r[1]>=m0;}),C={};
+  D.rows.forEach(function(r){C[r[0]+'|'+r[1]]=[r[2],r[3],r[4]];});
+  var idx=D.stores.map(function(s,i){return i;}).filter(function(i){return M.by[i];}).sort(function(a,b){return npsOf(M.by[a])-npsOf(M.by[b]);});
+  var all=[];idx.forEach(function(i){ds.forEach(function(d){var a=C[i+'|'+d];if(a)all.push(npsOf(a));});});var sc=npsScale(all),scM=npsScale(idx.map(function(i){return npsOf(M.by[i]);}));
+  var cell=function(a,s){var p=a?npsOf(a):null,t=a?a[0]+a[1]+a[2]:0;return '<td class="stc" style="background:'+(s?s(p):'#fff')+';color:#1a1a1a" title="'+(t?a[0]+' / '+a[1]+' / '+a[2]+' of '+t:'no response')+'"><b>'+npsTxt(p)+'</b><div class="sub" style="font-size:10.5px;color:#333">'+(t?t+' resp':'')+'</div></td>';};
+  var DT={};D.rows.forEach(function(r){var a=DT[r[1]]||(DT[r[1]]=[0,0,0]);a[0]+=r[2];a[1]+=r[3];a[2]+=r[4];});
+  var H='<thead><tr class="g2"><th>Site</th><th style="text-align:left">Site Name</th>'+ds.map(function(d){return '<th>'+fD(d)+'</th>';}).join('')+'<th>MTD</th></tr></thead>';
+  var body=idx.map(function(i){return '<tr><td><b>'+esc(D.stores[i][0])+'</b></td><td style="text-align:left">'+esc(npsName(D,i))+'</td>'+ds.map(function(d){return cell(C[i+'|'+d],sc);}).join('')+cell(M.by[i],scM)+'</tr>';}).join('')+
+   '<tr class="tot"><td></td><td style="text-align:left">Region</td>'+ds.map(function(d){return cell(DT[d]);}).join('')+cell(M.T)+'</tr>';
+  return '<div class="toolbar">'+NPS_DEMO+'<span class="snapbtns" style="margin-left:auto"><button class="btn sm" onclick="snapshot(\'snapArea\',\'NPS-Day-wise\')">📷 Snapshot</button></span></div>'+
+   '<div class="glass pad" id="snapArea"><div class="snaphead"><b>NPS · DAY-WISE BY STORE · '+fD(ds[0]).toUpperCase()+' – '+fD(ds[ds.length-1]).toUpperCase()+'</b><span>Month to date</span></div>'+
+   '<div class="tw"><table class="pwt zst">'+H+'<tbody>'+body+'</tbody></table></div>'+
+   '<div class="sub" style="margin-top:6px">Each cell = that day\'s NPS and number of responses (tap/hover for Very Likely / Likely / Unlikely). Stores worst to best by NPS MTD; colour red (lowest) to green (highest).</div></div>';
+}
 function decCard(){return '<button class="tile glass" onclick="openDec()"><div class="ic" style="background:#D9730D"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M14 13h3M14 17h3"/></svg></div><h3>Dec\'25 Reports</h3><p>Last year\'s December Apps, GM and FMCG sale, FMCG bulk (retail &amp; SAP) and E-Com sale: division, MC, article and MRP wise.</p></button>';}
 function openDec(v){S.view=v||'dapps';DP.open={};if(DP.day===''){var t=todayStr();DP.day=t.slice(5,7)==='12'?String(+t.slice(8,10)):'1';}render();window.scrollTo(0,0);}
 function decQ(D,x){return (D.qs||1)>1?x.toLocaleString('en-IN',{maximumFractionDigits:3}):n0(x);}
@@ -1247,7 +1314,8 @@ function vHome(){
    soon('Apps Zero Sale Tracker','#7B3FA0',ZIC,'Clear the zero-sale Apps article list, store by store. A sold article drops off the list automatically.')+
    soon('GM Zero Sale Tracker','#2E7D32',ZIC,'Clear the zero-sale GM article list, store by store. A sold article drops off the list automatically.')+
    ecomCard()+
-   soon('NPS','#B8860B','<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z"/>','Customer Net Promoter Score, store by store.')+'</div>';
+   (npsDemoOk()?'<button class="tile glass" onclick="openNps()"><div class="ic" style="background:#B8860B"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z"/></svg></div><h3>NPS Tracker <span class="chip" style="background:#fff4e5;color:#8a4b00;font-size:11px;vertical-align:middle">Demo</span></h3><p>Customer Net Promoter Score store by store – month to date and day, worst to best.</p></button>':
+   soon('NPS','#B8860B','<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z"/>','Customer Net Promoter Score, store by store.'))+'</div>';
 }
 var TITLES={dash:'Region Dashboard',stores:'Store-wise',hourly:'Hourly Tracker',divs:'Division-wise',upload:'Upload Sale Excel',store:'Store Detail'};
 function go(v,arg){S.view=v;if(v==='store')S.store=arg;render();window.scrollTo(0,0);}
@@ -1275,6 +1343,7 @@ function render0(){
   if(/^e(dash|stores|trend)$/.test(S.view)){renderEcom();return;}
   if(/^l(tgt|dash|stores|seg|ssr|msr|gsr|fsr)$/.test(S.view)){renderLive();return;}
   if(isDec(S.view)){renderDec();return;}
+  if(/^nps/.test(S.view)){renderNps();return;}
   var home=S.view==='home',up=S.view==='upload';$('homeBtn').classList.toggle('hidden',home);$('upBtn').classList.toggle('hidden',!home);
   $('trkName').textContent=home?'Jharkhand Store Trackers':up?'Upload Hourly Sale Report':TRK[MODE].name;$('tabs').classList.toggle('hidden',home||up);
   if(home){$('view').innerHTML=vHome();return;}
@@ -1456,7 +1525,7 @@ function snapshot(id,label){
   id=id||'snapArea';label=label||'Store-wise';
   toast('Preparing snapshot…');var cap=snapCaption(),bn=null;
   loadH2C().then(function(){document.body.classList.add('snapping');try{bn=document.createElement('div');bn.className='capbanner';bn.textContent=cap;$(id).insertBefore(bn,$(id).firstChild);}catch(e){}document.body.classList.toggle('snapfull',id==='snapFull');return html2canvas($(id),{backgroundColor:'#ffffff',scale:1.25,windowWidth:Math.max(window.innerWidth,1000),ignoreElements:function(el){return el.classList&&el.classList.contains('nosnap');}});})
-  .then(function(cv){if(bn)bn.remove();document.body.classList.remove('snapping','snapfull');cv.toBlob(function(b){if(SNAP)URL.revokeObjectURL(SNAP.url);SNAP={blob:b,url:URL.createObjectURL(b),cap:cap,name:(isDec(S.view)?'Dec25-'+label:/^l(tgt|dash|stores|seg|ssr|msr|gsr|fsr)$/.test(S.view)?'LiveSale-'+label:/^e(dash|stores|trend)$/.test(S.view)?'ECOM-OMS-'+label+'-'+S.edate:(Z()?'FMCG-ZeroSale-':'EOSS-')+label+'-'+S.date)+'.png'};showSnap();},'image/png');})
+  .then(function(cv){if(bn)bn.remove();document.body.classList.remove('snapping','snapfull');cv.toBlob(function(b){if(SNAP)URL.revokeObjectURL(SNAP.url);SNAP={blob:b,url:URL.createObjectURL(b),cap:cap,name:(isDec(S.view)?'Dec25-'+label:/^nps/.test(S.view)?label:/^l(tgt|dash|stores|seg|ssr|msr|gsr|fsr)$/.test(S.view)?'LiveSale-'+label:/^e(dash|stores|trend)$/.test(S.view)?'ECOM-OMS-'+label+'-'+S.edate:(Z()?'FMCG-ZeroSale-':'EOSS-')+label+'-'+S.date)+'.png'};showSnap();},'image/png');})
   .catch(function(e){if(bn)bn.remove();document.body.classList.remove('snapping','snapfull');toast(e.message);});
 }
 function showSnap(){
@@ -1469,7 +1538,7 @@ function showSnap(){
   document.body.appendChild(m);
 }
 function closeSnap(){var m=$('snapModal');if(m)m.remove();}
-function snapCaption(){var n=new Date(),h=n.getHours(),m=n.getMinutes(),t=((h%12)||12)+':'+(m<10?'0':'')+m+' '+(h<12?'AM':'PM');if(isDec(S.view)){var dt=DECSET[S.view].tab.replace(/-Dec'25/," Dec'25");return /Dec'25/.test(dt)?dt:dt+" Dec'25";}var ld=/^l(tgt|dash|stores|seg|ssr|msr|gsr|fsr)$/.test(S.view)&&lsData();if(ld)return (lFull(ld)?'Live Sale '+fD(ld.date)+' Full Day':'Live Sale Till '+fT('0000-00-00 '+ld.time));return (/^l(tgt|dash|stores|seg|ssr|msr|gsr|fsr)$/.test(S.view)?'Live Sale Till ':/^e(dash|stores|trend)$/.test(S.view)?'ECOM OMS Till ':Z()?'FMCG Zero Sale Till ':'Apps EOSS Sale Till ')+t;}
+function snapCaption(){var n=new Date(),h=n.getHours(),m=n.getMinutes(),t=((h%12)||12)+':'+(m<10?'0':'')+m+' '+(h<12?'AM':'PM');if(/^nps/.test(S.view))return 'NPS Tracker';if(isDec(S.view)){var dt=DECSET[S.view].tab.replace(/-Dec'25/," Dec'25");return /Dec'25/.test(dt)?dt:dt+" Dec'25";}var ld=/^l(tgt|dash|stores|seg|ssr|msr|gsr|fsr)$/.test(S.view)&&lsData();if(ld)return (lFull(ld)?'Live Sale '+fD(ld.date)+' Full Day':'Live Sale Till '+fT('0000-00-00 '+ld.time));return (/^l(tgt|dash|stores|seg|ssr|msr|gsr|fsr)$/.test(S.view)?'Live Sale Till ':/^e(dash|stores|trend)$/.test(S.view)?'ECOM OMS Till ':Z()?'FMCG Zero Sale Till ':'Apps EOSS Sale Till ')+t;}
 function isIOS(){var u=navigator.userAgent||'';return /iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&'ontouchend' in document);}
 function copyCap(){var c=SNAP&&SNAP.cap||snapCaption();try{navigator.clipboard.writeText(c).then(function(){toast('Message copied – paste it in WhatsApp');},function(){toast(c);});}catch(e){toast(c);}}
 function snapShare(){var f=new File([SNAP.blob],SNAP.name,{type:'image/png'}),cap=SNAP.cap||snapCaption();try{navigator.clipboard&&navigator.clipboard.writeText(cap).catch(function(){});}catch(e){}

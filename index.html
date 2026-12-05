@@ -189,7 +189,7 @@ body.snapping table.dpv tfoot td,body.snapping table.dpv th{position:static}
 .srt .ty{color:#6C757D;font-size:11px}
 .srneg{color:#d93025;font-weight:700}.srpos{color:#1b7f3b;font-weight:700}
 .srtg{display:inline-block;width:14px;color:#0068A9}
-body .ecg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}@media(max-width:900px){body .ecg{grid-template-columns:1fr}}.ech{font-weight:800;font-size:12.5px;color:#0068A9;margin:4px 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ech .btn{margin-left:auto}.ecbox{background:#fff;border-radius:10px}body.snapping .ecbox{padding:10px}.ecg .dpw{max-height:none;overflow:auto}.ect{width:100%}.ect td,.ect th{text-align:right;padding-left:8px;padding-right:8px}.ect td:nth-child(2):not(:last-child){white-space:normal}.ect td.l,.ect th.l{text-align:left}.ect tr.ecsel td{background:#fff4d6}body.snapping .ecg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+body .ecg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}@media(max-width:900px){body .ecg{grid-template-columns:1fr}}.ech{font-weight:800;font-size:12.5px;color:#0068A9;margin:4px 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ech .btn{margin-left:auto}.ecbox{background:#fff;border-radius:10px}body.snapping .ecbox{padding:10px}.npstgt{display:inline-block;font-weight:900;font-size:20px;color:#1a1a1a;border:2px solid #1a1a1a;border-radius:8px;padding:4px 18px;background:#fff}.ecg .dpw{max-height:none;overflow:auto}.ect{width:100%}.ect td,.ect th{text-align:right;padding-left:8px;padding-right:8px}.ect td:nth-child(2):not(:last-child){white-space:normal}.ect td.l,.ect th.l{text-align:left}.ect tr.ecsel td{background:#fff4d6}body.snapping .ecg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 body.snapping #ssrSnap{width:1240px;padding:14px;background:#fff}body.snapping #ssrSnap .srcols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 @media(max-width:1100px){.srcols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.srt{font-size:10.5px}.srt th{font-size:10px}.srt th,.srt td{padding:5px 1px}.srt tr.m td{font-size:10px}.srt td:first-child{min-width:4.2em;font-size:10px}.srt tr.t td:first-child{padding-left:6px}.srt tr.m td:first-child{padding-left:10px}.srt .chip{font-size:9.5px;padding:1px 2px}.srt .srtg{width:9px}.srcard{padding-left:10px!important;padding-right:10px!important}}
@@ -656,7 +656,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261205183000';
+var APP_BUILD='20261205190000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -1085,6 +1085,7 @@ function renderNps(){
   if(!NPSD){loadNps();if(!NPSD){$('view').innerHTML='<div class="glass pad">'+(NPSERR?esc(NPSERR):'Opening NPS…')+'</div>';return;}}
   $('view').innerHTML=S.view==='npsd'?vNpsDay(NPSD):vNpsStores(NPSD);
 }
+var NPS_TGT=80,NPS_TB='<span class="npstgt">Target = '+NPS_TGT+'%</span>';
 var NPS_DEMO='<span class="chip" style="background:#fff4e5;color:#8a4b00">DEMO · visible only to you until you approve</span>';
 function npsName(D,i){return srTitle(D.stores[i][1]);}
 function vNpsStores(D){
@@ -1105,8 +1106,8 @@ function vNpsStores(D){
    '<tr class="tot"><td></td><td></td><td style="text-align:left">Region total</td>'+grp(M.T,mT,null,1)+grp(Y.T,yT,null,1)+'</tr>';
   var dsel='<select aria-label="Day" onchange="NPSP.d=this.value;render()">'+ds.slice().reverse().map(function(x){return '<option value="'+x+'"'+(x===d?' selected':'')+'>'+fDay(x)+'</option>';}).join('')+'</select>';
   var ssel='<div class="fltbar nosnap"><span class="sub">Sort worst to best by:</span>'+[['m','NPS MTD'],['y','NPS '+lbl]].map(function(o){return '<button class="chipbtn'+(srt===o[0]?' on':'')+'" onclick="NPSP.sort=\''+o[0]+'\';render()">'+o[1]+'</button>';}).join('')+'</div>';
-  return '<div class="toolbar">'+NPS_DEMO+'<label class="sub">Day '+dsel+'</label><span class="snapbtns" style="margin-left:auto"><button class="btn sm" onclick="snapshot(\'snapArea\',\'NPS-Store-wise-'+d+'\')">📷 Snapshot</button></span></div>'+
-   '<div class="glass pad" id="snapArea"><div class="snaphead"><b>NPS · STORE-WISE · MTD &amp; '+lbl.toUpperCase()+'</b><span>'+fDay(d)+'</span></div>'+kp+ssel+
+  return '<div class="toolbar">'+NPS_DEMO+'<label class="sub">Day '+dsel+'</label><span style="margin-left:auto">'+NPS_TB+'</span><span class="snapbtns"><button class="btn sm" onclick="snapshot(\'snapArea\',\'NPS-Store-wise-'+d+'\')">📷 Snapshot</button></span></div>'+
+   '<div class="glass pad" id="snapArea"><div class="snaphead"><b>NPS · STORE-WISE · MTD &amp; '+lbl.toUpperCase()+'</b><span>'+fDay(d)+' · <b>Target = '+NPS_TGT+'%</b></span></div>'+kp+ssel+
    '<div class="tw" style="margin-top:10px"><table class="pwt zst">'+H+'<tbody>'+body+'</tbody></table></div>'+
    '<div class="sub" style="margin-top:6px">NPS = (Very Likely − Unlikely) ÷ Responses. Stores worst to best by '+(srt==='y'?'the day\'s NPS':'NPS MTD')+'; colour red (lowest) to green (highest) across stores, as in Excel. "–" = no response that day. Source: '+esc(D.src||'NPS report')+'.</div></div>';
 }
@@ -1120,8 +1121,8 @@ function vNpsDay(D){
   var H='<thead><tr class="g2"><th>Site</th><th style="text-align:left">Site Name</th>'+ds.map(function(d){return '<th>'+fD(d)+'</th>';}).join('')+'<th>MTD</th></tr></thead>';
   var body=idx.map(function(i){return '<tr><td><b>'+esc(D.stores[i][0])+'</b></td><td style="text-align:left">'+esc(npsName(D,i))+'</td>'+ds.map(function(d){return cell(C[i+'|'+d],sc);}).join('')+cell(M.by[i],scM)+'</tr>';}).join('')+
    '<tr class="tot"><td></td><td style="text-align:left">Region</td>'+ds.map(function(d){return cell(DT[d]);}).join('')+cell(M.T)+'</tr>';
-  return '<div class="toolbar">'+NPS_DEMO+'<span class="snapbtns" style="margin-left:auto"><button class="btn sm" onclick="snapshot(\'snapArea\',\'NPS-Day-wise\')">📷 Snapshot</button></span></div>'+
-   '<div class="glass pad" id="snapArea"><div class="snaphead"><b>NPS · DAY-WISE BY STORE · '+fD(ds[0]).toUpperCase()+' – '+fD(ds[ds.length-1]).toUpperCase()+'</b><span>Month to date</span></div>'+
+  return '<div class="toolbar">'+NPS_DEMO+'<span style="margin-left:auto">'+NPS_TB+'</span><span class="snapbtns"><button class="btn sm" onclick="snapshot(\'snapArea\',\'NPS-Day-wise\')">📷 Snapshot</button></span></div>'+
+   '<div class="glass pad" id="snapArea"><div class="snaphead"><b>NPS · DAY-WISE BY STORE · '+fD(ds[0]).toUpperCase()+' – '+fD(ds[ds.length-1]).toUpperCase()+'</b><span>Month to date · <b>Target = '+NPS_TGT+'%</b></span></div>'+
    '<div class="tw"><table class="pwt zst">'+H+'<tbody>'+body+'</tbody></table></div>'+
    '<div class="sub" style="margin-top:6px">Each cell = that day\'s NPS and number of responses (tap/hover for Very Likely / Likely / Unlikely). Stores worst to best by NPS MTD; colour red (lowest) to green (highest).</div></div>';
 }

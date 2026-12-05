@@ -496,7 +496,8 @@ function pc(x){return (isFinite(x)?x:0).toFixed(1)+'%';}
 /* ---------- stock index ---------- */
 var TRK={
   eoss:{name:'Apps Winter EOSS Tracker',tag:'APPS WINTER EOSS',pct:5,file:'stock.enc'},
-  zs:{name:'FMCG Zero Sale Tracker',tag:'FMCG ZERO SALE',pct:5,file:'zs.enc',kf:'zs.key'}};   // kf: the list's own key, locked with the portal key
+  zs:{name:'FMCG Zero Sale Tracker',tag:'FMCG ZERO SALE',pct:5,file:'zs.enc',kf:'zs.key'},
+  gz:{name:'GM Zero Sale Tracker',tag:'GM ZERO SALE',pct:5,file:'gz.enc'}};   // kf: the list's own key, locked with the portal key; gz (GM) uses the portal key directly
 var MODE='eoss',BUILT={},ST=null, IDX={}, STORE_LIST=[], OPEN={};
 function buildIdx(st){var b={ST:st,IDX:{},OPEN:{},STORE_LIST:Object.keys(st.stores).sort()};
   b.STORE_LIST.forEach(function(s){b.IDX[s]={};var t=0,dv={},ty=[];st.arts[s].forEach(function(a){b.IDX[s][a[0]]=a;t+=a[3];dv[a[1]]=(dv[a[1]]||0)+a[3];if(st.types)ty[a[4]]=(ty[a[4]]||0)+a[3];});b.OPEN[s]={qty:t,div:dv,typ:ty};});return b;}
@@ -505,10 +506,11 @@ function useMode(m){MODE=m;var b=BUILT[m];DAILY_TARGET_PCT=TRK[m].pct;ZC={};if(!
 var ZC={};
 if(typeof EOSS_STOCK!=='undefined')initStock(EOSS_STOCK,'eoss');
 if(typeof ZS_STOCK!=='undefined')initStock(ZS_STOCK,'zs');
-var Z=function(){return MODE==='zs';};
+var Z=function(){return MODE==='zs'||MODE==='gz';};
+function zPre(){return MODE==='gz'?'GM':'FMCG';}
 // live site: the stock list is stored encrypted (stock.enc); the key is given only to signed-in users
 function b64bytes(b){var s=atob(b),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
-function loadStock(key){return Promise.all(['eoss','zs'].map(function(m){return loadOne(key,m);}));}
+function loadStock(key){return Promise.all(['eoss','zs'].map(function(m){return loadOne(key,m);})).then(function(r){return loadOne(key,'gz').catch(function(){}).then(function(){return r;});});}
 function loadOne(key,m){
   var get=function(f){return fetch(f+'?v='+STOCK_VERSION,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('Stock file missing');return r.arrayBuffer();}).then(function(x){return new Uint8Array(x);});};
   var dec=function(kb,b){return crypto.subtle.importKey('raw',kb,'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));});};
@@ -656,7 +658,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261205201500';
+var APP_BUILD='20261205210000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -1076,7 +1078,7 @@ function npsAgg(D,f){var o={},T=[0,0,0];D.rows.forEach(function(r){if(!f(r))retu
 // Excel-style 3-colour scale: lowest red, median yellow, highest green
 function npsScale(vals){var v=vals.filter(function(x){return x!=null;}).sort(function(a,b){return a-b;}),lo=v[0],hi=v[v.length-1],n=v.length,md=n?(n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2):0;
   var mix=function(a,b,t){t=Math.max(0,Math.min(1,t));return 'rgb('+[0,1,2].map(function(i){return Math.round(a[i]+(b[i]-a[i])*t);}).join(',')+')';},RD=[248,105,107],YL=[255,235,132],GN=[99,190,123];
-  return function(p){if(p==null||!n)return '#f1f3f5';if(hi<=lo)return mix(YL,YL,0);return p<=md?mix(RD,YL,md>lo?(p-lo)/(md-lo):1):mix(YL,GN,hi>md?(p-md)/(hi-md):1);};}
+  return function(p){if(p==null||!n)return '#f1f3f5';if(hi<=lo)return mix(YL,YL,0);return p<=md?mix(RD,YL,md>lo?(p-lo)/(md-lo):0):mix(YL,GN,hi>md?(p-md)/(hi-md):1);};}
 function npsTxt(p){return p==null?'–':(Math.round(p*10)/10).toFixed(1)+'%';}
 function renderNps(){
   $('homeBtn').classList.remove('hidden');$('upBtn').classList.add('hidden');$('trkName').textContent='NPS Tracker';$('tabs').classList.remove('hidden');
@@ -1313,7 +1315,8 @@ function vHome(){
   var ZIC='<circle cx="8" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3h3l2.4 11.2a1 1 0 0 0 1 .8h9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="17" cy="5" r="3.2"/>';
   return greet+'<div class="tiles" style="margin-top:4px">'+liveCard()+decCard()+tc('eoss')+tc('zs')+
    soon('Apps Zero Sale Tracker','#7B3FA0',ZIC,'Clear the zero-sale Apps article list, store by store. A sold article drops off the list automatically.')+
-   soon('GM Zero Sale Tracker','#2E7D32',ZIC,'Clear the zero-sale GM article list, store by store. A sold article drops off the list automatically.')+
+   (BUILT.gz&&String((S.user&&S.user.role)||'').toUpperCase()==='AM'?'<button class="tile glass" onclick="openTracker(\'gz\')"><div class="ic" style="background:#2E7D32"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ZIC+'</svg></div><h3>GM Zero Sale Tracker <span class="chip" style="background:#fff4e5;color:#8a4b00;font-size:11px;vertical-align:middle">Demo</span></h3><p>Clear the Dec zero-sale GM article list, store by store. A sold article drops off the list automatically. Daily target: 5% of articles still at zero.</p></button>':
+   soon('GM Zero Sale Tracker','#2E7D32',ZIC,'Clear the zero-sale GM article list, store by store. A sold article drops off the list automatically.'))+
    ecomCard()+
    (npsDemoOk()?'<button class="tile glass" onclick="openNps()"><div class="ic" style="background:#B8860B"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z"/></svg></div><h3>NPS Tracker</h3><p>Customer Net Promoter Score store by store – month to date and day, worst to best.</p></button>':
    soon('NPS','#B8860B','<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z"/>','Customer Net Promoter Score, store by store.'))+'</div>';
@@ -1346,7 +1349,7 @@ function render0(){
   if(isDec(S.view)){renderDec();return;}
   if(/^nps/.test(S.view)){renderNps();return;}
   var home=S.view==='home',up=S.view==='upload';$('homeBtn').classList.toggle('hidden',home);$('upBtn').classList.toggle('hidden',!home);
-  $('trkName').textContent=home?'Jharkhand Store Trackers':up?'Upload Hourly Sale Report':TRK[MODE].name;$('tabs').classList.toggle('hidden',home||up);
+  $('trkName').textContent=home?'Jharkhand Store Trackers':up?'Upload Hourly Sale Report':TRK[MODE].name+(MODE==='gz'?' · Demo':'');$('tabs').classList.toggle('hidden',home||up);
   if(home){$('view').innerHTML=vHome();return;}
   if(up){$('view').innerHTML=vUpload();return;}
   var tabs=[['dash','Dashboard'],['stores','Store-wise'],['divs','Division-wise']];
@@ -1435,7 +1438,7 @@ function vStoresZ(){
   // Out %: Excel-style 3-colour scale across stores – lowest red, median yellow, highest green
   var ov=all.map(function(r){return r.outP;}).sort(function(a,b){return a-b;}),lo=ov[0]||0,hi=ov[ov.length-1]||0,md=ov.length?(ov.length%2?ov[(ov.length-1)/2]:(ov[ov.length/2-1]+ov[ov.length/2])/2):0;
   var mix=function(a,b,t){return 'rgb('+[0,1,2].map(function(i){return Math.round(a[i]+(b[i]-a[i])*Math.max(0,Math.min(1,t)));}).join(',')+')';},RD=[248,105,107],YL=[255,235,132],GN=[99,190,123];
-  var sc=function(p){return hi<=lo?mix(YL,YL,0):p<=md?mix(RD,YL,md>lo?(p-lo)/(md-lo):1):mix(YL,GN,hi>md?(p-md)/(hi-md):1);};
+  var sc=function(p){return hi<=lo?mix(YL,YL,0):p<=md?mix(RD,YL,md>lo?(p-lo)/(md-lo):0):mix(YL,GN,hi>md?(p-md)/(hi-md):1);};
   var ocell=function(p,tot){return '<td class="stc" style="'+(tot?'':'background:'+sc(p)+';')+'color:#1a1a1a"><b>'+(isFinite(p)?p:0).toFixed(2)+'%</b></td>';};
   var H='<thead><tr class="g1"><th colspan="2" class="gx"></th>'+(sM?'<th colspan="4" class="gt">Month to date (list of '+fD(ST.asOn)+')</th>':'')+(sT?'<th colspan="4" class="gpw">'+(S.date===todayStr()?'Today':fD(S.date))+'</th>':'')+'</tr><tr class="g2"><th>Site</th><th style="text-align:left">Site Name</th>'+(sM?'<th>Total Art Count</th><th>Zero Sale Art Count</th>'+sortTh('outM','Out From Zero Sale')+sortTh('outP','Out %'):'')+(sT?'<th>Zero at start</th><th>TGT (5%)</th>'+sortTh('today','Cleared')+sortTh('st','Sell-thru'):'')+'</tr></thead>';
   var row=function(r,tot){return (tot?'<tr class="tot"><td></td><td style="text-align:left">Region total</td>':'<tr class="click" onclick="go(\'store\',\''+r.s+'\')"><td><b>'+r.s+'</b></td><td style="text-align:left">'+esc(r.name)+'</td>')+(sM?'<td>'+n0(r.total)+'</td><td><b>'+n0(r.bal)+'</b></td><td><b>'+n0(r.outM)+'</b></td>'+ocell(r.outP,tot):'')+(sT?'<td>'+n0(r.open)+'</td><td>'+n0(r.tgt)+'</td><td><b>'+n0(r.today)+'</b></td>'+cell(r.st,5):'')+'</tr>';};
@@ -1501,7 +1504,7 @@ function zsDivTable(DR,sts){
 function toggleDiv(i){S.openDiv=S.openDiv||{};S.openDiv[i]=!S.openDiv[i];render();}
 function dlArtCsv(){var pick=S.divStore||'ALL',R=artRows(pick==='ALL'?STORE_LIST:[pick]),LN=[['Date','RGN','Store','Store Name','Division','MC','Article','Article Name','Stock on hand','Status'].join(',')];
   R.forEach(function(r){var a=r.a;LN.push([S.date,r.rgn,r.s,'"'+ST.stores[r.s]+'"',ST.divs[a[1]],'"'+ST.mcs[a[2]]+'"',a[0],'"'+String(a[4]).replace(/"/g,'""')+'"',a[5],r.st].join(','));});
-  try{var el=document.createElement('a');el.href=URL.createObjectURL(new Blob(['\ufeff'+LN.join('\n')],{type:'text/csv'}));el.download='FMCG-ZeroSale-articles-'+S.date+'.csv';document.body.appendChild(el);el.click();el.remove();}catch(e){toast('Download not available here');}}
+  try{var el=document.createElement('a');el.href=URL.createObjectURL(new Blob(['\ufeff'+LN.join('\n')],{type:'text/csv'}));el.download=zPre()+'-ZeroSale-articles-'+S.date+'.csv';document.body.appendChild(el);el.click();el.remove();}catch(e){toast('Download not available here');}}
 function vStore(){
   var s=S.store,r=storeRow(s,S.date),x=soldOf(S.date,s),names=S.data.names||{};
   var top=Object.keys(x.arts).filter(function(a){return IDX[s][a];}).map(function(a){return [a,x.arts[a]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,15);
@@ -1526,7 +1529,7 @@ function snapshot(id,label){
   id=id||'snapArea';label=label||'Store-wise';
   toast('Preparing snapshot…');var cap=snapCaption(),bn=null;
   loadH2C().then(function(){document.body.classList.add('snapping');try{bn=document.createElement('div');bn.className='capbanner';bn.textContent=cap;$(id).insertBefore(bn,$(id).firstChild);}catch(e){}document.body.classList.toggle('snapfull',id==='snapFull');return html2canvas($(id),{backgroundColor:'#ffffff',scale:1.25,windowWidth:Math.max(window.innerWidth,1000),ignoreElements:function(el){return el.classList&&el.classList.contains('nosnap');}});})
-  .then(function(cv){if(bn)bn.remove();document.body.classList.remove('snapping','snapfull');cv.toBlob(function(b){if(SNAP)URL.revokeObjectURL(SNAP.url);SNAP={blob:b,url:URL.createObjectURL(b),cap:cap,name:(isDec(S.view)?'Dec25-'+label:/^nps/.test(S.view)?label:/^l(tgt|dash|stores|seg|ssr|msr|gsr|fsr)$/.test(S.view)?'LiveSale-'+label:/^e(dash|stores|trend)$/.test(S.view)?'ECOM-OMS-'+label+'-'+S.edate:(Z()?'FMCG-ZeroSale-':'EOSS-')+label+'-'+S.date)+'.png'};showSnap();},'image/png');})
+  .then(function(cv){if(bn)bn.remove();document.body.classList.remove('snapping','snapfull');cv.toBlob(function(b){if(SNAP)URL.revokeObjectURL(SNAP.url);SNAP={blob:b,url:URL.createObjectURL(b),cap:cap,name:(isDec(S.view)?'Dec25-'+label:/^nps/.test(S.view)?label:MODE==='gz'&&!/^l|^e/.test(S.view)?'GM-ZeroSale-'+label+'-'+S.date:/^l(tgt|dash|stores|seg|ssr|msr|gsr|fsr)$/.test(S.view)?'LiveSale-'+label:/^e(dash|stores|trend)$/.test(S.view)?'ECOM-OMS-'+label+'-'+S.edate:(Z()?'FMCG-ZeroSale-':'EOSS-')+label+'-'+S.date)+'.png'};showSnap();},'image/png');})
   .catch(function(e){if(bn)bn.remove();document.body.classList.remove('snapping','snapfull');toast(e.message);});
 }
 function showSnap(){
@@ -1539,7 +1542,7 @@ function showSnap(){
   document.body.appendChild(m);
 }
 function closeSnap(){var m=$('snapModal');if(m)m.remove();}
-function snapCaption(){var n=new Date(),h=n.getHours(),m=n.getMinutes(),t=((h%12)||12)+':'+(m<10?'0':'')+m+' '+(h<12?'AM':'PM');if(/^nps/.test(S.view))return 'NPS Tracker · Target = '+NPS_TGT+'%';if(isDec(S.view)){var dt=DECSET[S.view].tab.replace(/-Dec'25/," Dec'25");return /Dec'25/.test(dt)?dt:dt+" Dec'25";}var ld=/^l(tgt|dash|stores|seg|ssr|msr|gsr|fsr)$/.test(S.view)&&lsData();if(ld)return (lFull(ld)?'Live Sale '+fD(ld.date)+' Full Day':'Live Sale Till '+fT('0000-00-00 '+ld.time));return (/^l(tgt|dash|stores|seg|ssr|msr|gsr|fsr)$/.test(S.view)?'Live Sale Till ':/^e(dash|stores|trend)$/.test(S.view)?'ECOM OMS Till ':Z()?'FMCG Zero Sale Till ':'Apps EOSS Sale Till ')+t;}
+function snapCaption(){var n=new Date(),h=n.getHours(),m=n.getMinutes(),t=((h%12)||12)+':'+(m<10?'0':'')+m+' '+(h<12?'AM':'PM');if(/^nps/.test(S.view))return 'NPS Tracker · Target = '+NPS_TGT+'%';if(isDec(S.view)){var dt=DECSET[S.view].tab.replace(/-Dec'25/," Dec'25");return /Dec'25/.test(dt)?dt:dt+" Dec'25";}var ld=/^l(tgt|dash|stores|seg|ssr|msr|gsr|fsr)$/.test(S.view)&&lsData();if(ld)return (lFull(ld)?'Live Sale '+fD(ld.date)+' Full Day':'Live Sale Till '+fT('0000-00-00 '+ld.time));return (/^l(tgt|dash|stores|seg|ssr|msr|gsr|fsr)$/.test(S.view)?'Live Sale Till ':/^e(dash|stores|trend)$/.test(S.view)?'ECOM OMS Till ':Z()?zPre()+' Zero Sale Till ':'Apps EOSS Sale Till ')+t;}
 function isIOS(){var u=navigator.userAgent||'';return /iPhone|iPad|iPod/i.test(u)||(/Macintosh/.test(u)&&'ontouchend' in document);}
 function copyCap(){var c=SNAP&&SNAP.cap||snapCaption();try{navigator.clipboard.writeText(c).then(function(){toast('Message copied – paste it in WhatsApp');},function(){toast(c);});}catch(e){toast(c);}}
 function snapShare(){var f=new File([SNAP.blob],SNAP.name,{type:'image/png'}),cap=SNAP.cap||snapCaption();try{navigator.clipboard&&navigator.clipboard.writeText(cap).catch(function(){});}catch(e){}
@@ -1572,26 +1575,27 @@ function readFile(f){
 function toISO(s){var m=String(s).match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/);if(m)return m[3]+'-'+pad(+m[2])+'-'+pad(+m[1]);m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:null;}
 function parseGrid(grid,file){
   if(isEcomGrid(grid))return parseEcom(grid,file);
-  var agg={},vals={},names={},lines=0,matched=0,qty=0,stores={},unknown={},EI=BUILT.eoss.IDX,ZI=BUILT.zs.IDX,zAgg={},zVals={},zSet={};
+  var agg={},vals={},names={},lines=0,matched=0,qty=0,stores={},unknown={},EI=BUILT.eoss.IDX,ZI=BUILT.zs.IDX,GI=(BUILT.gz&&BUILT.gz.IDX)||{},zAgg={},zVals={},zSet={},gSet={};
   grid.forEach(function(c){
     var d=toISO(c[0]);if(!d)return;
     var st=String(c[1]||'').toUpperCase(),ai=-1;for(var i=2;i<c.length;i++){if(/^\d{9,18}$/.test(c[i])){ai=i;break;}}
     if(ai<0)return;lines++;
     var art=c[ai],q=parseFloat(String(c[ai+2]||'0').replace(/,/g,''))||0,v=parseFloat(String(c[ai+3]||'0').replace(/,/g,''))||0;
-    if(!EI[st]&&!ZI[st]){unknown[st]=1;return;}
+    if(!EI[st]&&!ZI[st]&&!GI[st]){unknown[st]=1;return;}
     stores[st]=1;
-    if(ZI[st]&&ZI[st][art]){zAgg[d]=zAgg[d]||{};zAgg[d][st]=zAgg[d][st]||{};zAgg[d][st][art]=(zAgg[d][st][art]||0)+q;zVals[d]=zVals[d]||{};zVals[d][st]=zVals[d][st]||{};zVals[d][st][art]=(zVals[d][st][art]||0)+v;if(q>0)zSet[st+'|'+art]=1;}
+    var isG=!!(GI[st]&&GI[st][art]);if(isG&&q>0)gSet[st+'|'+art]=1;
+    if((ZI[st]&&ZI[st][art])||isG){zAgg[d]=zAgg[d]||{};zAgg[d][st]=zAgg[d][st]||{};zAgg[d][st][art]=(zAgg[d][st][art]||0)+q;zVals[d]=zVals[d]||{};zVals[d][st]=zVals[d][st]||{};zVals[d][st][art]=(zVals[d][st][art]||0)+v;if(q>0)zSet[st+'|'+art]=1;}
     if(!EI[st]||!EI[st][art])return;
     matched++;qty+=q;names[art]=c[ai+1]||'';
     agg[d]=agg[d]||{};agg[d][st]=agg[d][st]||{};agg[d][st][art]=(agg[d][st][art]||0)+q;vals[d]=vals[d]||{};vals[d][st]=(vals[d][st]||0)+v;
   });
   // stores present in the file but with no EOSS sale still get a 0 figure for that date
   var ds=Object.keys(agg);if(!ds.length){grid.some(function(c){var d=toISO(c[0]);if(d){ds=[d];return true;}});}
-  ds.forEach(function(d){agg[d]=agg[d]||{};zAgg[d]=zAgg[d]||{};Object.keys(stores).forEach(function(s){if(EI[s])agg[d][s]=agg[d][s]||{};if(ZI[s])zAgg[d][s]=zAgg[d][s]||{};});});
-  var zsArts=Object.keys(zSet).length;
+  ds.forEach(function(d){agg[d]=agg[d]||{};zAgg[d]=zAgg[d]||{};Object.keys(stores).forEach(function(s){if(EI[s])agg[d][s]=agg[d][s]||{};if(ZI[s]||GI[s])zAgg[d][s]=zAgg[d][s]||{};});});
+  var gzArts=Object.keys(gSet).length,zsArts=Object.keys(zSet).length-gzArts;
   if(!lines){$('upPrev').innerHTML='<div class="err">No sale lines found. Is this the 0ANALYSIS sale report?</div>';return;}
   PENDING={agg:agg,zsAgg:zAgg,zsVals:zVals,meta:{vals:vals,file:file,names:names,lines:lines,matched:matched,qty:qty,zsArts:zsArts,stores:Object.keys(stores).length}};
-  $('upPrev').innerHTML='<div class="kpis"><div class="kpi glass"><span>BILL DATE(S)</span><b style="font-size:18px">'+ds.map(fD).join(', ')+'</b></div><div class="kpi glass"><span>STORES IN FILE</span><b>'+Object.keys(stores).length+'</b></div><div class="kpi glass"><span>SALE LINES READ</span><b>'+n0(lines)+'</b></div><div class="kpi glass pk"><span>EOSS LINES / QTY</span><b>'+matched+' / '+n0(qty)+'</b></div><div class="kpi glass pk"><span>FMCG ZERO-SALE ARTICLES SOLD</span><b>'+zsArts+'</b></div></div>'+
+  $('upPrev').innerHTML='<div class="kpis"><div class="kpi glass"><span>BILL DATE(S)</span><b style="font-size:18px">'+ds.map(fD).join(', ')+'</b></div><div class="kpi glass"><span>STORES IN FILE</span><b>'+Object.keys(stores).length+'</b></div><div class="kpi glass"><span>SALE LINES READ</span><b>'+n0(lines)+'</b></div><div class="kpi glass pk"><span>EOSS LINES / QTY</span><b>'+matched+' / '+n0(qty)+'</b></div><div class="kpi glass pk"><span>FMCG ZERO-SALE ARTICLES SOLD</span><b>'+zsArts+'</b></div>'+(BUILT.gz?'<div class="kpi glass pk"><span>GM ZERO-SALE ARTICLES SOLD</span><b>'+gzArts+'</b></div>':'')+'</div>'+
    (Object.keys(unknown).length?'<div class="sub">Ignored stores not in either list: '+Object.keys(unknown).join(', ')+'</div>':'')+
    (ds.some(function(d){return d<BUILT.eoss.ST.asOn;})?'<div class="sub" style="color:#b45309;margin-bottom:8px">Note: bill date is before the EOSS stock date ('+fD(BUILT.eoss.ST.asOn)+').</div>':'')+(ds.some(function(d){return d<BUILT.zs.ST.asOn;})?'<div class="sub" style="color:#b45309;margin-bottom:8px">Note: bill date is before the FMCG zero-sale list date ('+fD(BUILT.zs.ST.asOn)+').</div>':'')+'<button class="btn" onclick="confirmUpload()">Update portal for everyone</button> <button class="btn ghost" onclick="PENDING=null;render()">Cancel</button>';
 }
@@ -1605,25 +1609,25 @@ function dlZsList(){
   STORE_LIST.forEach(function(st){var pr=zsPrior(st,d),td=soldOf(d,st),cl={};(td.list||[]).forEach(function(a){cl[a]=1;});
     ST.arts[st].filter(function(a){return !pr[a[0]]&&!cl[a[0]];}).sort(function(x,y){return x[1]-y[1]||String(x[8]).localeCompare(String(y[8]))||x[0].localeCompare(y[0]);}).forEach(function(a){
       var gd=a[7]?new Date(a[7]+'T00:00:00'):'';
-      L.push([st,(ST.snames&&ST.snames[st])||String(ST.stores[st]).toUpperCase(),'FM',String(ST.divs[a[1]]).toUpperCase(),a[8]||'',(ST.mcnames&&ST.mcnames[a[8]])||String(ST.mcs[a[2]]||'').toUpperCase(),a[0],a[4],1,a[5]||0,0,a[6]||0,gd,0,'Still in Zero ']);n++;});});
+      L.push([st,(ST.snames&&ST.snames[st])||String(ST.stores[st]).toUpperCase(),ST.seg||'FM',String(ST.divs[a[1]]).toUpperCase(),a[8]||'',(ST.mcnames&&ST.mcnames[a[8]])||String(ST.mcs[a[2]]||'').toUpperCase(),a[0],a[4],1,a[5]||0,0,a[6]||0,gd,0,'Still in Zero ']);n++;});});
   var ws=XLSX.utils.aoa_to_sheet(L,{cellDates:true});
   ws['!cols']=[4.3,24.8,3.7,9.1,9,19.7,9.9,42,10.8,8.4,11.7,10.5,11.5,22.7,11.5].map(function(w){return {wch:w+1};});
   for(var i=2;i<=L.length;i++){var c=ws['M'+i];if(c&&c.t==='d')c.z='dd-mm-yyyy';}
   ws['!autofilter']={ref:'A1:O'+L.length};
   var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Sheet1');
-  try{XLSX.writeFile(wb,'FMCG_Zero_Sale_Art_List_'+d.slice(8,10)+'_'+MON[+d.slice(5,7)-1]+'.xlsx');toast(n0(n)+' articles still at zero sale after '+fD(d));}catch(e){toast('Download not available here');}
+  try{XLSX.writeFile(wb,zPre()+'_Zero_Sale_Art_List_'+d.slice(8,10)+'_'+MON[+d.slice(5,7)-1]+'.xlsx');toast(n0(n)+' articles still at zero sale after '+fD(d));}catch(e){toast('Download not available here');}
 }
 function dlCsvZ(){var all=rows(S.date),rs=all.slice().sort(function(a,b){return a.outP-b.outP||a.s.localeCompare(b.s);}),t=totals(all),LN=[['Date','Site','Site Name','Total Art Count','Zero Sale Art Count','Out From Zero Sale','Out %','Zero at start of day','Today target','Cleared today','Today sell-thru %'].join(',')];
   var f=function(s,n,x){return [S.date,s,'"'+n+'"',x.total,x.bal,x.outM,x.outP.toFixed(2),x.open,x.tgt,x.today,x.st.toFixed(2)].join(',');};
   rs.forEach(function(r){LN.push(f(r.s,r.name,r));});LN.push(f('','Region total',t));
-  try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+LN.join('\n')],{type:'text/csv'}));a.download='FMCG-ZeroSale-storewise-'+S.date+'.csv';document.body.appendChild(a);a.click();a.remove();}catch(e){toast('Download not available here');}}
+  try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+LN.join('\n')],{type:'text/csv'}));a.download=zPre()+'-ZeroSale-storewise-'+S.date+'.csv';document.body.appendChild(a);a.click();a.remove();}catch(e){toast('Download not available here');}}
 function dlCsvSplit(){var rs=rows(S.date).sort(function(a,b){return a.st-b.st||a.s.localeCompare(b.s);}),t=totals(rows(S.date)),LN=[['Date','Plant','St Name','PW Stock_Q','PW TGT (3%)','PW Sale-Q','PW Sell Thru %','W Stock_Q','W TGT (5%)','W Sale-Q','W Sell Thru %','Total Stock_Q','TGT (Total)','Total Sale-Q','Total Sell Thru %','Sale value'].join(',')];
   var f=function(d,s,n,x){var g=x.tg;return [d,s,'"'+n+'"',g[0].open,g[0].tgt,g[0].today,g[0].st.toFixed(2),g[1].open,g[1].tgt,g[1].today,g[1].st.toFixed(2),x.open,x.tgt,x.today,x.st.toFixed(2),x.val].join(',');};
   rs.forEach(function(r){LN.push(f(S.date,r.s,r.name,r));});LN.push(f(S.date,'','Region total',t));
   try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+LN.join('\n')],{type:'text/csv'}));a.download='EOSS-PW-W-sellthru-'+S.date+'.csv';document.body.appendChild(a);a.click();a.remove();}catch(e){toast('Download not available here');}}
 function dlCsv(){if(SPLIT())return dlCsvSplit();if(Z())return dlCsvZ();var rs=rows(S.date),LN=[['Date','Store','Name',L('open'),'Target',L('sold'),'Sale value','Sell-thru %',L('bal')].join(',')];
   rs.forEach(function(r){LN.push([S.date,r.s,'"'+r.name+'"',r.open,r.tgt,r.today,r.val,r.st.toFixed(1),r.bal].join(','));});
-  try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+LN.join('\n')],{type:'text/csv'}));a.download=(Z()?'FMCG-ZeroSale-':'EOSS-')+'sellthru-'+S.date+'.csv';document.body.appendChild(a);a.click();a.remove();}catch(e){toast('Download not available here');}}
+  try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+LN.join('\n')],{type:'text/csv'}));a.download=(Z()?zPre()+'-ZeroSale-':'EOSS-')+'sellthru-'+S.date+'.csv';document.body.appendChild(a);a.click();a.remove();}catch(e){toast('Download not available here');}}
 
 /* ---------- start ---------- */
 (function(){

@@ -174,6 +174,73 @@ function ssrLoad_(date) {
   parts.sort(function (a, b) { return a[0] - b[0]; });
   try { return JSON.parse(parts.map(function (p) { return p[1]; }).join('')); } catch (e) { return null; }
 }
+// Apps SSR - MTD (store x MC, month to date, TY vs LY). Base = month-to-date total through `through`;
+// `last` = the most recent full day pulled in the morning (re-pulled each morning run, so it is replaced, not added twice).
+// Only past days (date < today) are folded in – today's real-time sale never goes into MTD.
+function mtdSheet_() {
+  var ss = openSheet_(), sh = ss.getSheetByName('LiveSSR_MTD');
+  if (!sh) { sh = ss.insertSheet('LiveSSR_MTD'); sh.getRange(1, 1, 1, 3).setValues([['kind', 'part', 'data']]).setFontWeight('bold'); }
+  return sh;
+}
+function mtdLoad_() {
+  var vals = mtdSheet_().getDataRange().getValues(), P = {};
+  for (var i = 1; i < vals.length; i++) { var k = String(vals[i][0]); if (!k) continue; (P[k] = P[k] || []).push([+vals[i][1], String(vals[i][2])]); }
+  var o = {};
+  Object.keys(P).forEach(function (k) { P[k].sort(function (a, b) { return a[0] - b[0]; }); try { o[k] = JSON.parse(P[k].map(function (p) { return p[1]; }).join('')); } catch (e) {} });
+  return o;
+}
+function mtdSave_(o) {
+  var rows = [['kind', 'part', 'data']];
+  ['base', 'last'].forEach(function (k) {
+    if (!o[k]) return; var js = JSON.stringify(o[k]);
+    for (var i = 0, n = 0; i < js.length; i += 45000, n++) rows.push([k, String(n), js.slice(i, i + 45000)]);
+  });
+  var sh = mtdSheet_(); sh.clearContents();
+  sh.getRange(1, 1, rows.length, 3).setNumberFormat('@').setValues(rows);
+}
+function mtdNext_(d) { var t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); }
+// add a day's SSR ({stores,mcs,rows}) into a base ({stores:{code:name}, mcs:{code:[div,name,type]}, v:{'store|mc':[q,v,lq,lv]}})
+function mtdAdd_(b, s) {
+  if (!s || !s.rows) return;
+  (s.stores || []).forEach(function (x) { b.stores[x[0]] = x[1]; });
+  (s.mcs || []).forEach(function (m) { var p = b.mcs[m[0]]; b.mcs[m[0]] = [m[1], m[2], p ? p[2] : '']; });
+  s.rows.forEach(function (r) {
+    var st = s.stores[r[0]], mc = s.mcs[r[1]]; if (!st || !mc) return;
+    var k = st[0] + '|' + mc[0], a = b.v[k] || (b.v[k] = [0, 0, 0, 0]);
+    a[0] += +r[2] || 0; a[1] += +r[3] || 0; a[2] += +r[4] || 0; a[3] += +r[5] || 0;
+  });
+}
+function mtdFold_(date, ssr, today) {
+  if (!ssr || !(date < today)) return '';
+  var o = mtdLoad_(), b = o.base;
+  if (!b) return '';
+  if (date.slice(0, 7) > b.month) { b = o.base = { month: date.slice(0, 7), through: date.slice(0, 8) + '00', stores: {}, mcs: {}, v: {} }; o.last = null; }
+  if (date.slice(0, 7) !== b.month) return '';
+  if (o.last && o.last.date === date) { o.last = { date: date, ssr: ssr }; mtdSave_(o); return 'replaced ' + date; }
+  var end = o.last ? o.last.date : b.through;
+  if (date <= end) return '';
+  if (o.last) { mtdAdd_(b, o.last.ssr); b.through = o.last.date; }
+  // a missed morning: fill the gap with that day's latest stored pull, if still kept
+  for (var d = mtdNext_(b.through); d < date; d = mtdNext_(d)) { var g = ssrLoad_(d); if (g) mtdAdd_(b, g); b.through = d; }
+  o.last = { date: date, ssr: ssr };
+  mtdSave_(o);
+  return 'added ' + date;
+}
+function mtdView_() {
+  var o = mtdLoad_(), b = o.base; if (!b) return null;
+  var m = { month: b.month, from: b.month + '-01', through: b.through, src: b.src || '', stores: {}, mcs: {}, v: {} };
+  Object.keys(b.stores).forEach(function (k) { m.stores[k] = b.stores[k]; });
+  Object.keys(b.mcs).forEach(function (k) { m.mcs[k] = b.mcs[k].slice(); });
+  Object.keys(b.v).forEach(function (k) { m.v[k] = b.v[k].slice(); });
+  if (o.last) { mtdAdd_(m, o.last.ssr); m.through = o.last.date; }
+  var sl = Object.keys(m.stores).sort(), ml = Object.keys(m.mcs).sort(), si = {}, mi = {};
+  sl.forEach(function (k, i) { si[k] = i; }); ml.forEach(function (k, i) { mi[k] = i; });
+  var rows = [];
+  Object.keys(m.v).forEach(function (k) { var p = k.split('|'), a = m.v[k]; if (!(p[0] in si) || !(p[1] in mi)) return; rows.push([si[p[0]], mi[p[1]], a[0], Math.round(a[1]), a[2], Math.round(a[3])]); });
+  return { mtd: true, month: m.month, from: m.from, through: m.through, src: m.src,
+    stores: sl.map(function (k) { return [k, m.stores[k]]; }),
+    mcs: ml.map(function (k) { return [k, m.mcs[k][0], m.mcs[k][1], m.mcs[k][2]]; }), rows: rows };
+}
 // Team PINs (AM only): list the team and reset a person's PIN back to 1234.
 // After a reset the person must set a new PIN at the next sign-in, and their old sign-ins stop working.
 function teamPin_(db, core, req) {
@@ -226,9 +293,26 @@ var handle_ = function (req) {
     var ls = req.snap || {};
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(ls.date)) || !/^\d{2}:\d{2}$/.test(String(ls.time)) || !ls.st) throw new Error('Live sale data incomplete');
     var ssrRows = 0;
-    if (ls.ssr) { ssrSave_(ls.date, ls.ssr); ssrRows = (ls.ssr.rows || []).length; delete ls.ssr; }
+    var mtd = '';
+    if (ls.ssr) {
+      ssrSave_(ls.date, ls.ssr); ssrRows = (ls.ssr.rows || []).length;
+      try { mtd = mtdFold_(ls.date, ls.ssr, env.today()); } catch (e) { mtd = 'err ' + e.message; }
+      delete ls.ssr;
+    }
     liveSave_(db, ls, env.now());
-    return { ok: true, stores: Object.keys(ls.st).length, ssrRows: ssrRows };
+    return { ok: true, stores: Object.keys(ls.st).length, ssrRows: ssrRows, mtd: mtd };
+  }
+  if (req.action === 'liveSsrMtd') {
+    core.handle({ action: 'me', token: req.token });
+    return mtdView_();
+  }
+  if (req.action === 'ssrMtdBase') {
+    var mk = PropertiesService.getScriptProperties().getProperty('LIVE_KEY');
+    if (!mk || String(req.key || '') !== mk) throw new Error('MTD base upload not allowed');
+    var mb = req.base || {};
+    if (!/^\d{4}-\d{2}$/.test(String(mb.month)) || !/^\d{4}-\d{2}-\d{2}$/.test(String(mb.through)) || !mb.v) throw new Error('MTD base incomplete');
+    mtdSave_({ base: mb, last: null });
+    return { ok: true, through: mb.through, rows: Object.keys(mb.v).length };
   }
   if (req.action === 'liveSsr') {
     var su = core.handle({ action: 'me', token: req.token }).user;

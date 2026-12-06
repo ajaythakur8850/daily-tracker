@@ -224,7 +224,7 @@ body.snapping #ssrSnap{width:1240px;padding:14px;background:#fff}body.snapping #
 <!-- APP -->
 <div id="appView" class="wrap hidden">
   <div class="top glass">
-    <div class="navcol"><button class="btn ghost sm hidden" id="homeBtn" onclick="goHome()">⌂ Home</button></div><div class="tl"><div class="t"><span id="trkName">Jharkhand Store Trackers</span> <span class="sub" style="font-weight:500">· Jharkhand</span></div>
+    <div class="navcol"><button class="btn ghost sm hidden" id="homeBtn" onclick="goHome()">⌂ Home</button></div><div class="tl"><div class="t"><span id="trkName">Jharkhand Store Trackers</span></div>
     <div class="who"><b id="whoName"></b><span id="whoRole" hidden></span></div></div>
     <div class="acts"><div class="arow">
       <button class="btn ghost sm" onclick="openPin()">Change PIN</button>
@@ -660,7 +660,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261206100000';
+var APP_BUILD='20261206110000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -669,7 +669,7 @@ function showApp(){$('loginView').classList.add('hidden');$('appView').classList
 function refresh(){
   return api('eossLoad').then(function(d){return (BUILT.eoss&&BUILT.zs?Promise.resolve():loadStock(d.key)).then(function(){return d;});}).then(function(d){
     S.data=d;S.user=d.user;
-    $('whoName').textContent=d.user.name+' · '+d.user.emp;
+    $('whoName').textContent=fDay(todayStr());
     $('whoRole').textContent=d.user.role==='AM'?'AM · all stores':(d.user.role+' · '+d.user.store);
     $('teamBtn').classList.toggle('hidden',d.user.role!=='AM');
     useMode(MODE);ZC={};var ds=dates();if(!S.date||ds.indexOf(S.date)<0)S.date=ds[ds.length-1]||ST.asOn;
@@ -1321,6 +1321,7 @@ function vDecSum(D,C,st,dy,own,byDate){
 }
 function decCsv(){var t=$('dpTab'),L=[];if(!t)return;t.querySelectorAll('tr').forEach(function(tr){var m=tr.className.match(/d(\d)/),dep=m?+m[1]:0;L.push([].map.call(tr.children,function(c,j){var s=c.textContent.replace(/[⊞⊟]/g,'').trim();if(j===0&&dep)s=Array(dep+1).join('   ')+s;return '"'+s.replace(/"/g,'""')+'"';}).join(','));});
   try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+L.join('\n')],{type:'text/csv'}));a.download=DECSET[S.view].tab.replace(/[^A-Za-z0-9]+/g,'-')+(DP.day&&!DECSET[S.view].bulk?('0'+DP.day).slice(-2)+'-12-2025':'month')+'.csv';document.body.appendChild(a);a.click();a.remove();}catch(e){toast('Download not available here');}}
+function greetTxt(){var hr=new Date().getHours(),fn=String((S.user&&S.user.name)||'').trim().split(/\s+/)[0]||'';fn=fn?fn.charAt(0).toUpperCase()+fn.slice(1).toLowerCase():'';return (hr<12?'Good morning':hr<17?'Good afternoon':'Good evening')+(fn?', '+fn:'');}
 function vHome(){
   var cards=[['zs','#C2006F','<circle cx="8" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3h3l2.4 11.2a1 1 0 0 0 1 .8h9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="17" cy="5" r="3.2" fill="#C2006F"/><text x="17" y="6.5" font-size="4.4" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle" font-family="Arial">0</text>','Clear the Dec zero-sale FMCG article list, store by store. A sold article drops off the list automatically. Daily target: 5% of articles still at zero.'],
                ['eoss','#0068A9','<path d="M12 2v20M4.9 7l14.2 10M4.9 17L19.1 7"/>','Apps EOSS stock sell-thru by qty – Winter (W) and Pre Winter (PW). Daily target: W 5%, PW 3% of opening stock.']];
@@ -1333,7 +1334,8 @@ function vHome(){
   // trackers still being set up: tile shows "Coming soon" until their data is added
   var soon=function(name,bg,ic,txt){return '<button class="tile glass" onclick="toast(\''+name+' is coming soon.\')"><div class="ic" style="background:'+bg+'"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ic+'</svg></div><h3>'+name+' <span class="chip" style="background:#eef0f3;color:#555;font-size:11px;vertical-align:middle">Coming soon</span></h3><p>'+txt+'</p></button>';};
   var ZIC='<circle cx="8" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3h3l2.4 11.2a1 1 0 0 0 1 .8h9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="17" cy="5" r="3.2"/>';
-  return greet+'<div class="tiles" style="margin-top:4px">'+liveCard()+decCard()+tc('eoss')+tc('zs')+
+  $('whoName').textContent=fDay(todayStr());
+  return '<div class="tiles" style="margin-top:4px">'+liveCard()+decCard()+tc('eoss')+tc('zs')+
    (BUILT.az?'<button class="tile glass" onclick="openTracker(\'az\')"><div class="ic" style="background:#7B3FA0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ZIC+'</svg></div><h3>Apps Zero Sale Tracker</h3><p>Clear the Dec zero-sale Apps article list, store by store. A sold article drops off the list automatically. Daily target: 5% of articles still at zero.</p></button>':
    soon('Apps Zero Sale Tracker','#7B3FA0',ZIC,'Clear the zero-sale Apps article list, store by store. A sold article drops off the list automatically.'))+
    (BUILT.gz?'<button class="tile glass" onclick="openTracker(\'gz\')"><div class="ic" style="background:#2E7D32"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ZIC+'</svg></div><h3>GM Zero Sale Tracker</h3><p>Clear the Dec zero-sale GM article list, store by store. A sold article drops off the list automatically. Daily target: 5% of articles still at zero.</p></button>':
@@ -1370,7 +1372,7 @@ function render0(){
   if(isDec(S.view)){renderDec();return;}
   if(/^nps/.test(S.view)){renderNps();return;}
   var home=S.view==='home',up=S.view==='upload';$('homeBtn').classList.toggle('hidden',home);$('upBtn').classList.toggle('hidden',!home);
-  $('trkName').textContent=home?'Jharkhand Store Trackers':up?'Upload Hourly Sale Report':TRK[MODE].name;$('tabs').classList.toggle('hidden',home||up);
+  $('trkName').textContent=home?greetTxt():up?'Upload Hourly Sale Report':TRK[MODE].name;$('tabs').classList.toggle('hidden',home||up);
   if(home){$('view').innerHTML=vHome();return;}
   if(up){$('view').innerHTML=vUpload();return;}
   var tabs=[['dash','Dashboard'],['stores','Store-wise'],['divs','Division-wise']];

@@ -241,6 +241,30 @@ function mtdView_() {
     stores: sl.map(function (k) { return [k, m.stores[k]]; }),
     mcs: ml.map(function (k) { return [k, m.mcs[k][0], m.mcs[k][1], m.mcs[k][2]]; }), rows: rows };
 }
+// NPS (daily store-wise survey counts) uploaded from the NPS query-results Excel – one row per date|store, re-upload replaces it
+function npsSheet_() {
+  var ss = openSheet_(), sh = ss.getSheetByName('NPS_Data');
+  if (!sh) { sh = ss.insertSheet('NPS_Data'); sh.getRange(1, 1, 1, 9).setValues([['key', 'date', 'store', 'name', 'vl', 'l', 'u', 'at', 'by']]).setFontWeight('bold'); }
+  return sh;
+}
+function npsRows_() {
+  var v = npsSheet_().getDataRange().getValues(), o = [];
+  for (var i = 1; i < v.length; i++) { if (!v[i][0]) continue; o.push([String(v[i][2]), ssrDate_(v[i][1]), +v[i][4] || 0, +v[i][5] || 0, +v[i][6] || 0, String(v[i][3]), String(v[i][7]), String(v[i][8])]); }
+  return o;
+}
+function npsSave_(rows, at, by) {
+  var sh = npsSheet_(), v = sh.getDataRange().getValues(), idx = {}, n = 0;
+  for (var i = 1; i < v.length; i++) idx[String(v[i][0])] = i + 1;
+  rows.forEach(function (r) {
+    var st = String(r.store || '').toUpperCase().slice(0, 8), d = String(r.date || '');
+    if (!/^HJ\d+$/.test(st) || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+    var rec = [d + '|' + st, d, st, String(r.name || '').slice(0, 60), +r.vl || 0, +r.l || 0, +r.u || 0, at, by], row = idx[rec[0]];
+    if (!row) { row = sh.getLastRow() + 1; idx[rec[0]] = row; }
+    sh.getRange(row, 1, 1, 9).setNumberFormat('@').setValues([rec.map(String)]);
+    n++;
+  });
+  return n;
+}
 // Team PINs (AM only): list the team and reset a person's PIN back to 1234.
 // After a reset the person must set a new PIN at the next sign-in, and their old sign-ins stop working.
 function teamPin_(db, core, req) {
@@ -319,6 +343,16 @@ var handle_ = function (req) {
     var so = ssrLoad_(String(req.date || ''));
     // Apps SSR is open to every role (AM, SM, ASM, DM) for all LFL stores.
     return so;
+  }
+  if (req.action === 'npsLoad') {
+    core.handle({ action: 'me', token: req.token });
+    return { rows: npsRows_() };
+  }
+  if (req.action === 'npsUpload') {
+    var nv;
+    try { nv = core.handle({ action: 'login', emp: req.emp, pin: req.pin }).user; }
+    catch (e) { throw new Error('Upload not allowed: ' + e.message); }
+    return { ok: true, rows: npsSave_(req.rows || [], env.now(), nv.name) };
   }
   if (req.action === 'ecomUpload') {
     var ev;

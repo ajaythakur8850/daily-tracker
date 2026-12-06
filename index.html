@@ -260,7 +260,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbwSPywNdYSR_1iM2Y0tnzWtnN
 var DAILY_TARGET_PCT = 5;
 var STOCK_VERSION = '5dec-3';
 var DEC_VERSION = '5dec-1';
-var NPS_VERSION = '5dec-1';       // daily sell-thru target = 5% of opening EOSS stock qty
+var NPS_VERSION = '6dec-1';       // daily sell-thru target = 5% of opening EOSS stock qty
 /* ==================== */
 </script>
 <script></script>
@@ -660,7 +660,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261205220000';
+var APP_BUILD='20261206100000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -809,6 +809,20 @@ function eTrend(sn,ds){
    mtx('PACKING &gt; 30 MIN',1,2,['#FFD966','#3a2a00'])+mtx('DELAYED',10,11,['#F4705E','#3b0a03']);
 }
 /* ---- reading the ECOM Store_wise file ---- */
+function isNpsGrid(g){return g.slice(0,5).some(function(r){var j=r.join('|').toLowerCase().replace(/[\s_()-]+/g,'');return j.indexOf('verylikely')>=0&&j.indexOf('unlikely')>=0;});}
+function npsISO(v){var d=toISO(v);if(d)return d;var m=String(v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(m){var y=+m[3];if(y<100)y+=2000;return y+'-'+pad(+m[1])+'-'+pad(+m[2]);}if(/^\d{5}$/.test(String(v))){var t=new Date(Date.UTC(1899,11,30)+(+v)*864e5);return t.toISOString().slice(0,10);}return null;}
+function parseNps(grid,file){
+  var hi=-1,H;grid.some(function(r,i){var j=r.join('|').toLowerCase().replace(/[\s_()-]+/g,'');if(j.indexOf('verylikely')>=0){hi=i;H=r.map(function(c){return String(c).toLowerCase().replace(/[\s_()-]+/g,'');});return true;}});
+  var col=function(f){for(var i=0;i<H.length;i++)if(f(H[i]))return i;return -1;};
+  var cS=col(function(h){return /^(site|store|storecode|sitecode|st)$/.test(h);}),cN=col(function(h){return /name/.test(h);}),cD=col(function(h){return /date|day/.test(h);}),cV=col(function(h){return /verylikely/.test(h);}),cL=col(function(h){return /^likely/.test(h);}),cU=col(function(h){return /unlikely/.test(h);});
+  if(cS<0)cS=0;if([cD,cV,cL,cU].some(function(x){return x<0;})){$('upPrev').innerHTML='<div class="err">This NPS file is missing a Date / Very Likely / Likely / Unlikely column.</div>';return;}
+  var rows=[],ds={},st={},T=[0,0,0],skip=0;
+  grid.slice(hi+1).forEach(function(r){var s=String(r[cS]||'').trim().toUpperCase().replace(/^(HJ\d+).*/,'$1'),d=npsISO(r[cD]);if(!/^HJ\d+$/.test(s)||!d){if(String(r[cS]||'').trim())skip++;return;}
+    var n=function(i){return Math.max(0,Math.round(parseFloat(String(r[i]||'0').replace(/,/g,''))||0));},x={store:s,name:cN>=0?String(r[cN]||''):'',date:d,vl:n(cV),l:n(cL),u:n(cU)};rows.push(x);ds[d]=1;st[s]=1;T[0]+=x.vl;T[1]+=x.l;T[2]+=x.u;});
+  if(!rows.length){$('upPrev').innerHTML='<div class="err">No store rows found in this NPS file.</div>';return;}
+  PENDING={nps:rows,file:file};var t=T[0]+T[1]+T[2];
+  $('upPrev').innerHTML='<div class="kpis"><div class="kpi glass"><span>NPS FILE · DATE(S)</span><b style="font-size:18px">'+Object.keys(ds).sort().map(fD).join(', ')+'</b></div><div class="kpi glass"><span>STORES</span><b>'+Object.keys(st).length+'</b></div><div class="kpi glass"><span>RESPONSES</span><b>'+n0(t)+'</b></div><div class="kpi glass pk"><span>REGION NPS</span><b>'+(t?((T[0]-T[2])/t*100).toFixed(1)+'%':'–')+'</b></div></div>'+(skip?'<div class="sub">Skipped '+skip+' total / non-store row(s).</div>':'')+'<button class="btn" onclick="confirmUpload()">Update NPS Tracker for everyone</button> <button class="btn ghost" onclick="PENDING=null;render()">Cancel</button>';
+}
 function isEcomGrid(g){return g.some(function(r){var j=r.join('|').toLowerCase();return j.indexOf('site code')>=0&&j.indexOf('orders received')>=0;});}
 function eNum(x,pct){var s=String(x==null?'':x).replace(/,/g,'').trim();if(s==='')return 0;var n=parseFloat(s);if(isNaN(n))return 0;if(/%$/.test(s))return n/100;if(pct&&n>1)return n/100;return n;}
 function parseEcom(grid,file){
@@ -1072,9 +1086,13 @@ function loadNps(){
   NPSLOAD=fetch('nps.enc?v='+NPS_VERSION,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('file missing');return r.arrayBuffer();}).then(function(buf){var b=new Uint8Array(buf);
     return crypto.subtle.importKey('raw',b64bytes(key),'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));});})
    .then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();})
-   .then(function(t){NPSD=JSON.parse(t);NPSD.dates=[];NPSD.rows.forEach(function(r){if(NPSD.dates.indexOf(r[1])<0)NPSD.dates.push(r[1]);});NPSD.dates.sort();})
+   .then(function(t){var D=JSON.parse(t);return (API_URL?api('npsLoad',{}).catch(function(){return null;}):Promise.resolve(null)).then(function(u){npsMerge(D,u&&u.rows);NPSD=D;});})
    .catch(function(e){NPSERR='Could not open NPS data: '+(e.message||e);}).then(function(){NPSLOAD=null;if(/^nps/.test(S.view))render();});
 }
+// uploaded rows (store,date,vl,l,u,name,at,by) replace the same store+date from the base file
+function npsMerge(D,up){var code={},M={};D.stores.forEach(function(s,i){code[s[0]]=i;});D.rows.forEach(function(r){M[r[0]+'|'+r[1]]=r;});
+  (up||[]).forEach(function(u){var st=String(u[0]).toUpperCase();if(!(st in code)){code[st]=D.stores.length;D.stores.push([st,String(u[5]||st).replace(/^HJ\d+\s*-\s*/i,'')]);}var i=code[st];M[i+'|'+u[1]]=[i,u[1],+u[2]||0,+u[3]||0,+u[4]||0];if(u[6]&&(!D.upAt||u[6]>D.upAt)){D.upAt=u[6];D.upBy=u[7];}});
+  D.rows=Object.keys(M).map(function(k){return M[k];});D.dates=[];D.rows.forEach(function(r){if(D.dates.indexOf(r[1])<0)D.dates.push(r[1]);});D.dates.sort();}
 function npsOf(a){var t=a[0]+a[1]+a[2];return t?(a[0]-a[2])/t*100:null;}
 function npsAgg(D,f){var o={},T=[0,0,0];D.rows.forEach(function(r){if(!f(r))return;var a=o[r[0]]||(o[r[0]]=[0,0,0]);a[0]+=r[2];a[1]+=r[3];a[2]+=r[4];T[0]+=r[2];T[1]+=r[3];T[2]+=r[4];});return {by:o,T:T};}
 // Excel-style 3-colour scale: lowest red, median yellow, highest green
@@ -1110,7 +1128,7 @@ function vNpsStores(D){
    '<tr class="tot"><td></td><td></td><td style="text-align:left">Region total</td>'+grp(M.T,mT,null,1)+grp(Y.T,yT,null,1)+'</tr>';
   var dsel='<select aria-label="Day" onchange="NPSP.d=this.value;render()">'+ds.slice().reverse().map(function(x){return '<option value="'+x+'"'+(x===d?' selected':'')+'>'+fDay(x)+'</option>';}).join('')+'</select>';
   var ssel='<div class="fltbar nosnap"><span class="sub">Sort worst to best by:</span>'+[['m','NPS MTD'],['y','NPS '+lbl]].map(function(o){return '<button class="chipbtn'+(srt===o[0]?' on':'')+'" onclick="NPSP.sort=\''+o[0]+'\';render()">'+o[1]+'</button>';}).join('')+'</div>';
-  return '<div class="toolbar">'+NPS_DEMO+'<label class="sub">Day '+dsel+'</label><span class="snapbtns" style="margin-left:auto"><button class="btn sm" onclick="snapshot(\'snapArea\',\'NPS-Store-wise-'+d+'\')">📷 Snapshot</button></span></div>'+
+  return '<div class="toolbar">'+NPS_DEMO+'<label class="sub">Day '+dsel+'</label><span class="snapbtns" style="margin-left:auto">'+(D.upAt?'<span class="sub">Last upload '+esc(fD(D.upAt.slice(0,10))+', '+fT(D.upAt))+(D.upBy?' by '+esc(D.upBy):'')+'</span> ':'')+'<button class="btn ghost sm" onclick="S.view=\'upload\';S.upFrom=\'nps\';render()">⬆ Upload NPS Excel</button><button class="btn sm" onclick="snapshot(\'snapArea\',\'NPS-Store-wise-'+d+'\')">📷 Snapshot</button></span></div>'+
    '<div class="glass pad" id="snapArea"><div class="snaphead"><b>NPS · STORE-WISE · MTD &amp; '+lbl.toUpperCase()+'</b><span>'+fDay(d)+'</span>'+NPS_TB+'</div>'+kp+ssel+
    '<div class="tw" style="margin-top:10px"><table class="pwt zst">'+H+'<tbody>'+body+'</tbody></table></div>'+
    '<div class="sub" style="margin-top:6px">NPS = (Very Likely − Unlikely) ÷ Responses. Stores worst to best by '+(srt==='y'?'the day\'s NPS':'NPS MTD')+'; colour red (lowest) to green (highest) across stores, as in Excel. "–" = no response that day. Source: '+esc(D.src||'NPS report')+'.</div></div>';
@@ -1125,7 +1143,7 @@ function vNpsDay(D){
   var H='<thead><tr class="g2"><th>Site</th><th style="text-align:left">Site Name</th>'+ds.map(function(d){return '<th>'+fD(d)+'</th>';}).join('')+'<th>MTD</th></tr></thead>';
   var body=idx.map(function(i){return '<tr><td><b>'+esc(D.stores[i][0])+'</b></td><td style="text-align:left">'+esc(npsName(D,i))+'</td>'+ds.map(function(d){return cell(C[i+'|'+d],sc);}).join('')+cell(M.by[i],scM)+'</tr>';}).join('')+
    '<tr class="tot"><td></td><td style="text-align:left">Region</td>'+ds.map(function(d){return cell(DT[d]);}).join('')+cell(M.T)+'</tr>';
-  return '<div class="toolbar">'+NPS_DEMO+'<span class="snapbtns" style="margin-left:auto"><button class="btn sm" onclick="snapshot(\'snapArea\',\'NPS-Day-wise\')">📷 Snapshot</button></span></div>'+
+  return '<div class="toolbar">'+NPS_DEMO+'<span class="snapbtns" style="margin-left:auto">'+(D.upAt?'<span class="sub">Last upload '+esc(fD(D.upAt.slice(0,10))+', '+fT(D.upAt))+(D.upBy?' by '+esc(D.upBy):'')+'</span> ':'')+'<button class="btn ghost sm" onclick="S.view=\'upload\';S.upFrom=\'nps\';render()">⬆ Upload NPS Excel</button><button class="btn sm" onclick="snapshot(\'snapArea\',\'NPS-Day-wise\')">📷 Snapshot</button></span></div>'+
    '<div class="glass pad" id="snapArea"><div class="snaphead"><b>NPS · DAY-WISE BY STORE · '+fD(ds[0]).toUpperCase()+' – '+fD(ds[ds.length-1]).toUpperCase()+'</b><span>Month to date</span>'+NPS_TB+'</div>'+
    '<div class="tw"><table class="pwt zst">'+H+'<tbody>'+body+'</tbody></table></div>'+
    '<div class="sub" style="margin-top:6px">Each cell = that day\'s NPS and number of responses (tap/hover for Very Likely / Likely / Unlikely). Stores worst to best by NPS MTD; colour red (lowest) to green (highest).</div></div>';
@@ -1557,7 +1575,7 @@ function snapDownload(){var a=document.createElement('a');a.href=SNAP.url;a.down
 var PENDING=null;
 function vUpload(){
   var U=S.data.uploads.slice().reverse();
-  return '<div class="glass pad"><h2>UPLOAD <em>SALE REPORT</em></h2><div class="glass pad" style="margin-bottom:12px;background:#f7faff"><div style="font-weight:700">Verify yourself before uploading</div><div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:1 1 160px"><label for="uEmp">E-Code</label><input id="uEmp" inputmode="numeric" value="'+esc(S.user.emp)+'"></div><div style="flex:1 1 160px"><label for="uPin">PIN</label><input id="uPin" type="password" inputmode="numeric"></div></div></div><div class="drop"><div class="sub" style="margin-bottom:8px">The <b>0ANALYSIS</b> sale file updates Apps Winter EOSS and FMCG Zero Sale. The <b>Store_wise ECOM</b> file updates ECOM OMS. The portal recognises which file you chose.</div><div style="font-weight:700;margin-bottom:8px">Choose the 0ANALYSIS sale file or the Store_wise ECOM file (.xls / .xlsx / .csv)</div><input type="file" id="upFile" accept=".xls,.xlsx,.csv,.htm,.html" onchange="readFile(this.files[0])" style="max-width:360px;margin:0 auto"><div class="sub" style="margin-top:8px">Only Apps EOSS articles from the stock list are counted (Qty only). Uploading the same day again replaces that day\'s figure for those stores and adds a new hourly point.</div></div><div id="upPrev" style="margin-top:12px"></div></div>'+
+  return '<div class="glass pad"><h2>UPLOAD <em>SALE REPORT</em></h2><div class="glass pad" style="margin-bottom:12px;background:#f7faff"><div style="font-weight:700">Verify yourself before uploading</div><div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:1 1 160px"><label for="uEmp">E-Code</label><input id="uEmp" inputmode="numeric" value="'+esc(S.user.emp)+'"></div><div style="flex:1 1 160px"><label for="uPin">PIN</label><input id="uPin" type="password" inputmode="numeric"></div></div></div><div class="drop"><div class="sub" style="margin-bottom:8px">The <b>0ANALYSIS</b> sale file updates Apps Winter EOSS and FMCG Zero Sale. The <b>Store_wise ECOM</b> file updates ECOM OMS. The <b>NPS query-results</b> file updates the NPS Tracker. The portal recognises which file you chose.</div><div style="font-weight:700;margin-bottom:8px">Choose the 0ANALYSIS sale file or the Store_wise ECOM file (.xls / .xlsx / .csv)</div><input type="file" id="upFile" accept=".xls,.xlsx,.csv,.htm,.html" onchange="readFile(this.files[0])" style="max-width:360px;margin:0 auto"><div class="sub" style="margin-top:8px">Only Apps EOSS articles from the stock list are counted (Qty only). Uploading the same day again replaces that day\'s figure for those stores and adds a new hourly point.</div></div><div id="upPrev" style="margin-top:12px"></div></div>'+
    '<div class="glass pad" style="margin-top:14px"><h2>UPLOAD <em>HISTORY</em></h2><div class="tw"><table><thead><tr><th>Time</th><th>By</th><th>File</th><th>Bill date(s)</th><th>Stores</th><th>Lines read</th><th>EOSS lines</th><th>EOSS qty</th><th>Zero-sale articles sold</th></tr></thead><tbody>'+
    (U.length?U.map(function(u){return '<tr><td>'+fD(u.at.slice(0,10))+' '+fT(u.at)+'</td><td>'+esc(u.by)+'</td><td>'+esc(u.file)+'</td><td>'+u.dates.map(fD).join(', ')+'</td><td>'+u.stores+'</td><td>'+u.lines+'</td><td>'+u.matched+'</td><td>'+u.qty+'</td><td>'+(u.zsArts||0)+'</td></tr>';}).join(''):'<tr><td colspan="9">No uploads yet</td></tr>')+'</tbody></table></div></div>';
 }
@@ -1578,6 +1596,7 @@ function readFile(f){
 function toISO(s){var m=String(s).match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/);if(m)return m[3]+'-'+pad(+m[2])+'-'+pad(+m[1]);m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:null;}
 function parseGrid(grid,file){
   if(isEcomGrid(grid))return parseEcom(grid,file);
+  if(isNpsGrid(grid))return parseNps(grid,file);
   var agg={},vals={},names={},lines=0,matched=0,qty=0,stores={},unknown={},EI=BUILT.eoss.IDX,ZI=BUILT.zs.IDX,XI=ZX.filter(function(m){return BUILT[m];}).map(function(m){return BUILT[m].IDX;}),inX=function(st,art){return XI.some(function(I){return I[st]&&(art==null||I[st][art]);});},zAgg={},zVals={},zSet={},gSet={},aSet={};
   grid.forEach(function(c){
     var d=toISO(c[0]);if(!d)return;
@@ -1603,6 +1622,7 @@ function parseGrid(grid,file){
    (ds.some(function(d){return d<BUILT.eoss.ST.asOn;})?'<div class="sub" style="color:#b45309;margin-bottom:8px">Note: bill date is before the EOSS stock date ('+fD(BUILT.eoss.ST.asOn)+').</div>':'')+(ds.some(function(d){return d<BUILT.zs.ST.asOn;})?'<div class="sub" style="color:#b45309;margin-bottom:8px">Note: bill date is before the FMCG zero-sale list date ('+fD(BUILT.zs.ST.asOn)+').</div>':'')+'<button class="btn" onclick="confirmUpload()">Update portal for everyone</button> <button class="btn ghost" onclick="PENDING=null;render()">Cancel</button>';
 }
 function confirmUpload(){if(!PENDING)return;var e=$('uEmp').value.trim(),p=$('uPin').value.trim();if(!e||!p){toast('Enter your E-Code and PIN to upload');$('uPin').focus();return;}
+  if(PENDING.nps){api('npsUpload',{emp:e,pin:p,rows:PENDING.nps}).then(function(r){PENDING=null;NPSD=null;toast('NPS Tracker updated ('+((r&&r.rows)||0)+' store rows)');S.view='nps';render();window.scrollTo(0,0);}).catch(handleErr);return;}
   if(PENDING.ecom){api('ecomUpload',{emp:e,pin:p,snap:PENDING.ecom,at:nowStr()}).then(function(){PENDING=null;toast('ECOM OMS updated');return refresh();}).then(function(){openEcom();}).catch(handleErr);return;}
   api('eossUpload',{emp:e,pin:p,agg:PENDING.agg,meta:PENDING.meta,zsAgg:PENDING.zsAgg,zsVals:PENDING.zsVals,at:nowStr()}).then(function(){PENDING=null;toast('Both trackers updated');return refresh();}).then(function(){goHome();}).catch(handleErr);}
 // Store-wise list of articles still at zero sale after the chosen day (articles cleared up to and including that day are left out)

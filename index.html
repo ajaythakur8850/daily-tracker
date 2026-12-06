@@ -143,6 +143,8 @@ button,input,select,textarea{font-family:inherit}
 .top .tl{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto}
 .top .tl .who{margin:0;text-align:left;font-size:13px;color:var(--mut)}
 .top .acts{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.upslot{border:1px solid #dfe5ee;border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fff}.upslot.ok{border-color:#57CA08;background:#f6fff0}.upslot.bad{border-color:#F4705E}.upslot .uph{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}.upslot .uph b{font-size:16px;color:var(--blue)}.upslot .upr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.upslot .upr input{max-width:300px}.upok{font-weight:800;color:#1b7f3b;margin:8px 0 4px}.upslot .kpis{margin-top:6px}
+.top .arow2{display:flex;gap:10px;align-items:center;justify-content:flex-end}.top .upmini{font-size:12px!important;padding:4px 12px!important;min-height:0!important;font-weight:800}
 .top .arow{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.top .arow .btn{font-size:13px;padding:7px 14px;min-height:36px}
 .instlink{background:none;border:0;color:#0068A9;font-size:11px;font-weight:600;cursor:pointer;padding:2px 2px;text-decoration:underline;font-family:inherit}
 @media(max-width:600px){.top .acts{margin-left:0;align-items:flex-start;width:100%}.top .arow{justify-content:flex-start}.top .arow .btn{padding:6px 10px;font-size:12.5px}}
@@ -230,8 +232,8 @@ body.snapping #ssrSnap{width:1240px;padding:14px;background:#fff}body.snapping #
       <button class="btn ghost sm" onclick="openPin()">Change PIN</button>
       <button class="btn ghost sm hidden" id="teamBtn" onclick="openTeam()">Team PINs</button>
       <button class="btn ghost sm" onclick="logout()">Sign out</button>
-      <button class="btn sm" id="upBtn" onclick="go('upload')">⬆ Upload Excel</button></div>
-      <button class="instlink instBtn" onclick="installApp()">📲 Install app</button></div>
+      </div>
+      <div class="arow2"><button class="btn sm upmini" id="upBtn" onclick="go('upload')">⬆ Upload</button><button class="instlink instBtn" onclick="installApp()">📲 Install app</button></div></div>
   </div>
   <nav class="tabs" id="tabs" aria-label="Sections"></nav>
   <div id="view"></div>
@@ -660,7 +662,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261206113000';
+var APP_BUILD='20261206120000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -755,7 +757,7 @@ function renderEcom(){
   $('tabs').innerHTML=[['edash','Dashboard'],['estores','Store-wise'],['etrend','Hourly trend']].map(function(t){return '<button class="tab'+(S.view===t[0]?' on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';}).join('');
   var ds=eDates();if(!S.edate||ds.indexOf(S.edate)<0)S.edate=ds[ds.length-1];
   var sn=S.edate?eLatest(S.edate):null;
-  if(!sn){$('view').innerHTML='<div class="glass pad">No ECOM OMS file uploaded yet. Use <b>⬆ Upload Excel</b> on Home and choose the Store_wise ECOM file.</div>';return;}
+  if(!sn){$('view').innerHTML='<div class="glass pad">No ECOM OMS file uploaded yet. Use <b>⬆ Upload</b> on Home and choose the OMS file.</div>';return;}
   $('view').innerHTML=({edash:eDash,estores:eStores,etrend:eTrend})[S.view](sn,ds);
 }
 function eBar(sn,ds,extra){
@@ -1128,7 +1130,7 @@ function vNpsStores(D){
    '<tr class="tot"><td></td><td></td><td style="text-align:left">Region total</td>'+grp(M.T,mT,null,1)+grp(Y.T,yT,null,1)+'</tr>';
   var dsel='<select aria-label="Day" onchange="NPSP.d=this.value;render()">'+ds.slice().reverse().map(function(x){return '<option value="'+x+'"'+(x===d?' selected':'')+'>'+fDay(x)+'</option>';}).join('')+'</select>';
   var ssel='<div class="fltbar nosnap"><span class="sub">Sort worst to best by:</span>'+[['m','NPS MTD'],['y','NPS '+lbl]].map(function(o){return '<button class="chipbtn'+(srt===o[0]?' on':'')+'" onclick="NPSP.sort=\''+o[0]+'\';render()">'+o[1]+'</button>';}).join('')+'</div>';
-  return '<div class="toolbar">'+NPS_DEMO+'<label class="sub">Day '+dsel+'</label><span class="snapbtns" style="margin-left:auto">'+(D.upAt?'<span class="sub">Last upload '+esc(fD(D.upAt.slice(0,10))+', '+fT(D.upAt))+(D.upBy?' by '+esc(D.upBy):'')+'</span> ':'')+'<button class="btn ghost sm" onclick="S.view=\'upload\';S.upFrom=\'nps\';render()">⬆ Upload NPS Excel</button><button class="btn sm" onclick="snapshot(\'snapArea\',\'NPS-Store-wise-'+d+'\')">📷 Snapshot</button></span></div>'+
+  return '<div class="toolbar">'+NPS_DEMO+'<label class="sub">Day '+dsel+'</label><span class="snapbtns" style="margin-left:auto">'+(D.upAt?'<span class="sub">Last upload '+esc(fD(D.upAt.slice(0,10))+', '+fT(D.upAt))+(D.upBy?' by '+esc(D.upBy):'')+'</span> ':'')+'<button class="btn sm" onclick="snapshot(\'snapArea\',\'NPS-Store-wise-'+d+'\')">📷 Snapshot</button></span></div>'+
    '<div class="glass pad" id="snapArea"><div class="snaphead"><b>NPS · STORE-WISE · MTD &amp; '+lbl.toUpperCase()+'</b><span>'+fDay(d)+'</span>'+NPS_TB+'</div>'+kp+ssel+
    '<div class="tw" style="margin-top:10px"><table class="pwt zst">'+H+'<tbody>'+body+'</tbody></table></div>'+
    '<div class="sub" style="margin-top:6px">NPS = (Very Likely − Unlikely) ÷ Responses. Stores worst to best by '+(srt==='y'?'the day\'s NPS':'NPS MTD')+'; colour red (lowest) to green (highest) across stores, as in Excel. "–" = no response that day. Source: '+esc(D.src||'NPS report')+'.</div></div>';
@@ -1143,7 +1145,7 @@ function vNpsDay(D){
   var H='<thead><tr class="g2"><th>Site</th><th style="text-align:left">Site Name</th>'+ds.map(function(d){return '<th>'+fD(d)+'</th>';}).join('')+'<th>MTD</th></tr></thead>';
   var body=idx.map(function(i){return '<tr><td><b>'+esc(D.stores[i][0])+'</b></td><td style="text-align:left">'+esc(npsName(D,i))+'</td>'+ds.map(function(d){return cell(C[i+'|'+d],sc);}).join('')+cell(M.by[i],scM)+'</tr>';}).join('')+
    '<tr class="tot"><td></td><td style="text-align:left">Region</td>'+ds.map(function(d){return cell(DT[d]);}).join('')+cell(M.T)+'</tr>';
-  return '<div class="toolbar">'+NPS_DEMO+'<span class="snapbtns" style="margin-left:auto">'+(D.upAt?'<span class="sub">Last upload '+esc(fD(D.upAt.slice(0,10))+', '+fT(D.upAt))+(D.upBy?' by '+esc(D.upBy):'')+'</span> ':'')+'<button class="btn ghost sm" onclick="S.view=\'upload\';S.upFrom=\'nps\';render()">⬆ Upload NPS Excel</button><button class="btn sm" onclick="snapshot(\'snapArea\',\'NPS-Day-wise\')">📷 Snapshot</button></span></div>'+
+  return '<div class="toolbar">'+NPS_DEMO+'<span class="snapbtns" style="margin-left:auto">'+(D.upAt?'<span class="sub">Last upload '+esc(fD(D.upAt.slice(0,10))+', '+fT(D.upAt))+(D.upBy?' by '+esc(D.upBy):'')+'</span> ':'')+'<button class="btn sm" onclick="snapshot(\'snapArea\',\'NPS-Day-wise\')">📷 Snapshot</button></span></div>'+
    '<div class="glass pad" id="snapArea"><div class="snaphead"><b>NPS · DAY-WISE BY STORE · '+fD(ds[0]).toUpperCase()+' – '+fD(ds[ds.length-1]).toUpperCase()+'</b><span>Month to date</span>'+NPS_TB+'</div>'+
    '<div class="tw"><table class="pwt zst">'+H+'<tbody>'+body+'</tbody></table></div>'+
    '<div class="sub" style="margin-top:6px">Each cell = that day\'s NPS and number of responses (tap/hover for Very Likely / Likely / Unlikely). Stores worst to best by NPS MTD; colour red (lowest) to green (highest).</div></div>';
@@ -1372,7 +1374,7 @@ function render0(){
   if(isDec(S.view)){renderDec();return;}
   if(/^nps/.test(S.view)){renderNps();return;}
   var home=S.view==='home',up=S.view==='upload';$('homeBtn').classList.toggle('hidden',home);$('upBtn').classList.toggle('hidden',!home);
-  $('trkName').textContent=home?greetTxt():up?'Upload Hourly Sale Report':TRK[MODE].name;$('tabs').classList.toggle('hidden',home||up);
+  $('trkName').textContent=home?greetTxt():up?'Upload Files':TRK[MODE].name;$('tabs').classList.toggle('hidden',home||up);
   if(home){$('view').innerHTML=vHome();return;}
   if(up){$('view').innerHTML=vUpload();return;}
   var tabs=[['dash','Dashboard'],['stores','Store-wise'],['divs','Division-wise']];
@@ -1575,10 +1577,37 @@ function snapDownload(){var a=document.createElement('a');a.href=SNAP.url;a.down
 
 /* ---------- upload (AM / upload team) ---------- */
 var PENDING=null;
+var UPK=[['sale','Sale file','Zero Sale – Apps, GM and FMCG (and Apps Winter EOSS)','0ANALYSIS sale report (.xls)'],['oms','OMS file','ECOM OMS Tracker','Store_wise ECOM file'],['nps','NPS file','NPS Tracker','NPS query-results Excel']],UPD={};
+function upKind(P){return P.nps?'nps':P.ecom?'oms':'sale';}
+function upPick(k,f){if(!f)return;UPD[k]={busy:1,file:f.name};upRender();
+  // the existing readers write their preview into #upPrev and set PENDING; point them at this slot's box
+  var box=$('upPrev_'+k);box.id='upPrev';PENDING=null;readFile(f);
+  var wait=function(n){if(PENDING||n>80||/err/.test(box.innerHTML)){box.id='upPrev_'+k;
+      if(PENDING&&upKind(PENDING)!==k){UPD[k]={err:'This is not the '+UPK.filter(function(x){return x[0]===k;})[0][1]+'. It looks like the '+UPK.filter(function(x){return x[0]===upKind(PENDING);})[0][1]+' – choose it in that box instead.',file:f.name};}
+      else if(PENDING){UPD[k]={p:PENDING,file:f.name,prev:box.innerHTML.replace(/<button[^>]*>[\s\S]*?<\/button>/g,'')};}
+      else UPD[k]={err:(box.textContent||'Could not read this file.').trim(),file:f.name};
+      PENDING=null;upRender();return;}setTimeout(function(){wait(n+1);},150);};wait(0);}
+function upClear(k){delete UPD[k];upRender();}
+function upRender(){var el=$('upSlots');if(el)el.innerHTML=upSlots();}
+function upSlots(){return UPK.map(function(c){var u=UPD[c[0]]||{};
+    return '<div class="upslot'+(u.p?' ok':u.err?' bad':'')+'"><div class="uph"><b>'+c[1]+'</b><span class="sub">'+c[2]+'</span></div>'+
+     '<div class="upr"><input type="file" accept=".xls,.xlsx,.csv,.htm,.html" onchange="upPick(\''+c[0]+'\',this.files[0])"><span class="sub">'+c[3]+'</span>'+(u.file?'<button class="btn ghost sm" onclick="upClear(\''+c[0]+'\')">✕ Remove</button>':'')+'</div>'+
+     (u.busy?'<div class="sub">Reading '+esc(u.file)+'…</div>':u.err?'<div class="err">'+esc(u.err)+'</div>':u.p?'<div class="upok">✓ '+esc(u.file)+' ready</div>'+u.prev:'')+
+     '<div id="upPrev_'+c[0]+'" style="display:none"></div></div>';}).join('')+
+   (function(){var n=UPK.filter(function(c){return UPD[c[0]]&&UPD[c[0]].p;}).length;return '<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" '+(n?'':'disabled ')+'onclick="upSend()">⬆ Upload '+(n===3?'all 3 files':n===1?'1 file':n?n+' files':'')+' for everyone</button><span class="sub">'+(n?'Only the files you chose are updated.':'Choose one, two or all three files.')+'</span></div>';})();}
+function upSend(){var e=$('uEmp').value.trim(),p=$('uPin').value.trim();if(!e||!p){toast('Enter your E-Code and PIN to upload');$('uPin').focus();return;}
+  var jobs=[],done=[];
+  if(UPD.sale&&UPD.sale.p){var P=UPD.sale.p;jobs.push(function(){return api('eossUpload',{emp:e,pin:p,agg:P.agg,meta:P.meta,zsAgg:P.zsAgg,zsVals:P.zsVals,at:nowStr()}).then(function(){done.push('Zero Sale & EOSS');delete UPD.sale;});});}
+  if(UPD.oms&&UPD.oms.p){var O=UPD.oms.p;jobs.push(function(){return api('ecomUpload',{emp:e,pin:p,snap:O.ecom,at:nowStr()}).then(function(){done.push('ECOM OMS');delete UPD.oms;});});}
+  if(UPD.nps&&UPD.nps.p){var N=UPD.nps.p;jobs.push(function(){return api('npsUpload',{emp:e,pin:p,rows:N.nps}).then(function(){done.push('NPS');NPSD=null;delete UPD.nps;});});}
+  if(!jobs.length)return;toast('Uploading…');
+  jobs.reduce(function(a,f){return a.then(f);},Promise.resolve()).then(function(){toast('Updated: '+done.join(', '));return refresh();}).then(function(){goHome();})
+   .catch(function(err){upRender();handleErr(err);if(done.length)toast('Updated: '+done.join(', ')+' – the rest failed: '+(err.message||err));});}
 function vUpload(){
   var U=S.data.uploads.slice().reverse();
-  return '<div class="glass pad"><h2>UPLOAD <em>SALE REPORT</em></h2><div class="glass pad" style="margin-bottom:12px;background:#f7faff"><div style="font-weight:700">Verify yourself before uploading</div><div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:1 1 160px"><label for="uEmp">E-Code</label><input id="uEmp" inputmode="numeric" value="'+esc(S.user.emp)+'"></div><div style="flex:1 1 160px"><label for="uPin">PIN</label><input id="uPin" type="password" inputmode="numeric"></div></div></div><div class="drop"><div class="sub" style="margin-bottom:8px">The <b>0ANALYSIS</b> sale file updates Apps Winter EOSS and FMCG Zero Sale. The <b>Store_wise ECOM</b> file updates ECOM OMS. The <b>NPS query-results</b> file updates the NPS Tracker. The portal recognises which file you chose.</div><div style="font-weight:700;margin-bottom:8px">Choose the 0ANALYSIS sale file or the Store_wise ECOM file (.xls / .xlsx / .csv)</div><input type="file" id="upFile" accept=".xls,.xlsx,.csv,.htm,.html" onchange="readFile(this.files[0])" style="max-width:360px;margin:0 auto"><div class="sub" style="margin-top:8px">Only Apps EOSS articles from the stock list are counted (Qty only). Uploading the same day again replaces that day\'s figure for those stores and adds a new hourly point.</div></div><div id="upPrev" style="margin-top:12px"></div></div>'+
-   '<div class="glass pad" style="margin-top:14px"><h2>UPLOAD <em>HISTORY</em></h2><div class="tw"><table><thead><tr><th>Time</th><th>By</th><th>File</th><th>Bill date(s)</th><th>Stores</th><th>Lines read</th><th>EOSS lines</th><th>EOSS qty</th><th>Zero-sale articles sold</th></tr></thead><tbody>'+
+  return '<div class="glass pad"><h2>UPLOAD <em>FILES</em></h2><div class="glass pad" style="margin-bottom:12px;background:#f7faff"><div style="font-weight:700">Verify yourself before uploading</div><div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:1 1 160px"><label for="uEmp">E-Code</label><input id="uEmp" inputmode="numeric" value="'+esc(S.user.emp)+'"></div><div style="flex:1 1 160px"><label for="uPin">PIN</label><input id="uPin" type="password" inputmode="numeric"></div></div></div>'+
+   '<div id="upSlots">'+upSlots()+'</div></div>'+
+   '<div class="glass pad" style="margin-top:14px"><h2>SALE FILE <em>UPLOAD HISTORY</em></h2><div class="tw"><table><thead><tr><th>Time</th><th>By</th><th>File</th><th>Bill date(s)</th><th>Stores</th><th>Lines read</th><th>EOSS lines</th><th>EOSS qty</th><th>Zero-sale articles sold</th></tr></thead><tbody>'+
    (U.length?U.map(function(u){return '<tr><td>'+fD(u.at.slice(0,10))+' '+fT(u.at)+'</td><td>'+esc(u.by)+'</td><td>'+esc(u.file)+'</td><td>'+u.dates.map(fD).join(', ')+'</td><td>'+u.stores+'</td><td>'+u.lines+'</td><td>'+u.matched+'</td><td>'+u.qty+'</td><td>'+(u.zsArts||0)+'</td></tr>';}).join(''):'<tr><td colspan="9">No uploads yet</td></tr>')+'</tbody></table></div></div>';
 }
 function qpDecode(txt){var b=txt.replace(/=\r?\n/g,''),bytes=[];for(var i=0;i<b.length;i++){if(b[i]==='='&&/^[0-9A-Fa-f]{2}$/.test(b.substr(i+1,2))){bytes.push(parseInt(b.substr(i+1,2),16));i+=2;}else bytes.push(b.charCodeAt(i)&255);}return new TextDecoder('utf-8').decode(new Uint8Array(bytes));}

@@ -664,7 +664,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261206140000';
+var APP_BUILD='20261206143000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -769,7 +769,6 @@ function renderEcom(){
 }
 function eBar(sn,ds,extra){
   ds=ds.slice(-7);var sel='<select aria-label="Date" onchange="S.edate=this.value;render()">'+ds.map(function(d){return '<option value="'+d+'"'+(d===S.edate?' selected':'')+'>'+fDay(d)+'</option>';}).join('')+'</select>';
-  var ub='<button class="btn ghost sm" onclick="go(\'upload\')">⬆ Upload ECOM file</button>';extra=ub+(extra||'');
   return '<div class="toolbar">'+sel+'<span class="sub" style="margin-left:auto">Report for '+fD(sn.date)+' · file '+(sn.fileDate?fD(sn.fileDate)+', ':'')+fT('0000-00-00 '+sn.time)+' · uploaded '+fD(sn.at.slice(0,10))+', '+fT(sn.at)+' by '+esc(sn.by)+'</span>'+(extra?'<span class="snapbtns">'+extra+'</span>':'')+'</div>';
 }
 function eCmp(v,b){if(b==null||v==null)return '';var better=v<=b;return '<span style="color:'+(better?'#1b7f3b':'#d93025')+';font-weight:700">'+(better?'▼ better':'▲ worse')+'</span>';}

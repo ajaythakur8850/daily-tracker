@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jharkhand Store Trackers – FMCG Zero Sale & Apps Winter EOSS</title>
+<title>Daily Tracker</title>
 <link rel="manifest" href="manifest.json?v=2"><link rel="icon" href="icon-192.png?v=2"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Daily Tracker">
 <meta property="og:title" content="Daily Tracker – Jharkhand"><meta property="og:description" content="FMCG Zero Sale and Apps Winter EOSS – store-wise daily tracking">
@@ -145,6 +145,7 @@ button,input,select,textarea{font-family:inherit}
 .top .acts{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
 .upslot{border:1px solid #dfe5ee;border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fff}.upslot.ok{border-color:#57CA08;background:#f6fff0}.upslot.bad{border-color:#F4705E}.upslot .uph{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}.upslot .uph b{font-size:16px;color:var(--blue)}.upslot .upr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.upslot .upr input{max-width:300px}.upok{font-weight:800;color:#1b7f3b;margin:8px 0 4px}.upslot .kpis{margin-top:6px}
 .upgo{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}.btn.upgreen,.top .btn.upgreen{background:#1b7f3b!important;border-color:#1b7f3b!important;color:#fff!important}.btn.upgreen[disabled]{opacity:1!important;cursor:default}
+#view.booting{pointer-events:none;opacity:.85}
 .top .arow2{display:flex;gap:10px;align-items:center;justify-content:flex-end}.top .upmini{font-size:12px!important;padding:4px 12px!important;min-height:0!important;font-weight:800}
 .top .arow{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.top .arow .btn{font-size:13px;padding:7px 14px;min-height:36px}
 .instlink{background:none;border:0;color:#0068A9;font-size:11px;font-weight:600;cursor:pointer;padding:2px 2px;text-decoration:underline;font-family:inherit}
@@ -207,7 +208,7 @@ body.snapping #ssrSnap{width:1240px;padding:14px;background:#fff}body.snapping #
 <div id="loginView" class="lg">
   <header class="lg-h">
     <span class="lg-logo">VMM</span>
-    <h1>STORE <span>TRACKERS</span></h1>
+    <h1>DAILY <span>TRACKER</span></h1>
     <p>R5-C · JHARKHAND</p>
   </header>
   <div class="lg-card">
@@ -227,7 +228,7 @@ body.snapping #ssrSnap{width:1240px;padding:14px;background:#fff}body.snapping #
 <!-- APP -->
 <div id="appView" class="wrap hidden">
   <div class="top glass">
-    <div class="navcol"><button class="btn ghost sm hidden" id="homeBtn" onclick="goHome()">⌂ Home</button></div><div class="tl"><div class="t"><span id="trkName">Jharkhand Store Trackers</span></div>
+    <div class="navcol"><button class="btn ghost sm hidden" id="homeBtn" onclick="goHome()">⌂ Home</button></div><div class="tl"><div class="t"><span id="trkName"></span></div>
     <div class="who"><b id="whoName"></b><span id="whoRole" hidden></span></div></div>
     <div class="acts"><div class="arow">
       <button class="btn ghost sm" onclick="openPin()">Change PIN</button>
@@ -604,10 +605,10 @@ function doLogin(){
   var e=$('lEmp').value.trim(),p=$('lPin').value.trim();$('lErr').textContent='';
   if(!e||!p){$('lErr').textContent='Enter E-Code and PIN.';return;}
   $('lBtn').disabled=true;
-  api('login',{emp:e,pin:p}).then(function(r){S.view='home';S.divStore=null;S.date=null;S.token=r.token;S.user=r.user;ls('eoss_tok2',r.token);$('lPin').value='';showApp();if(r.mustChange)openPin(true);})
+  api('login',{emp:e,pin:p}).then(function(r){S.view='home';S.divStore=null;S.date=null;S.token=r.token;S.user=r.user;ls('eoss_tok2',r.token);ls('dt_usr',JSON.stringify({name:r.user.name,role:r.user.role}));$('lPin').value='';showApp();if(r.mustChange)openPin(true);})
   .catch(function(er){$('lErr').textContent=er.message;}).then(function(){$('lBtn').disabled=false;});
 }
-function logout(){closeTeam();$('teamBtn').classList.add('hidden');navReset();S.view='home';S.lview=null;S.lvsel='';S.ldst='';S.token=null;S.data=null;ls('eoss_tok2',null);$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');}
+function logout(){ls('dt_usr',null);ls('dt_home',null);closeTeam();$('teamBtn').classList.add('hidden');navReset();S.view='home';S.lview=null;S.lvsel='';S.ldst='';S.token=null;S.data=null;ls('eoss_tok2',null);$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');}
 function openPin(force){$('pinModal').classList.remove('hidden');$('pErr').textContent='';['pOld','pNew','pNew2'].forEach(function(i){$(i).value='';});$('pinNote').textContent=force?'First sign-in: please set your own PIN (not 1234).':'';$('pCancel').classList.toggle('hidden',!!force);}
 function closePin(){$('pinModal').classList.add('hidden');}
 function savePin(){if($('pNew').value!==$('pNew2').value){$('pErr').textContent='New PINs do not match.';return;}
@@ -663,21 +664,26 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261206123000';
+var APP_BUILD='20261206140000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
 setTimeout(checkUpdate,4000);setInterval(checkUpdate,5*60*1000);document.addEventListener('visibilitychange',function(){if(!document.hidden)checkUpdate();});
-function showApp(){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');refresh();}
+function showApp(){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');
+  // instant first paint on refresh: greeting + date, and the home tiles from the last visit (tappable once data arrives)
+  try{if(!S.user){var cu=JSON.parse(ls('dt_usr')||'null');if(cu)S.user=cu;}}catch(e){}
+  $('trkName').textContent=greetTxt();$('whoName').textContent=fDay(todayStr());
+  if(!S.data&&S.view==='home'){var h=ls('dt_home');$('view').innerHTML=h||'<div class="glass pad sub">Loading…</div>';$('view').classList.add('booting');}
+  refresh();}
 function refresh(){
   return api('eossLoad').then(function(d){return (BUILT.eoss&&BUILT.zs?Promise.resolve():loadStock(d.key)).then(function(){return d;});}).then(function(d){
-    S.data=d;S.user=d.user;
+    S.data=d;S.user=d.user;ls('dt_usr',JSON.stringify({name:d.user.name,role:d.user.role}));
     $('whoName').textContent=fDay(todayStr());
     $('whoRole').textContent=d.user.role==='AM'?'AM · all stores':(d.user.role+' · '+d.user.store);
     $('teamBtn').classList.toggle('hidden',d.user.role!=='AM');
     useMode(MODE);ZC={};var ds=dates();if(!S.date||ds.indexOf(S.date)<0)S.date=ds[ds.length-1]||ST.asOn;
-    render();
-  }).catch(handleErr);
+    render();try{if(S.view==='home'){ls('dt_home',$('view').innerHTML);}}catch(e){}$('view').classList.remove('booting');
+  }).catch(function(e){$('view').classList.remove('booting');handleErr(e);});
 }
 
 /* ---------- calculations ---------- */

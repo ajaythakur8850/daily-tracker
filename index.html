@@ -664,7 +664,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261206143000';
+var APP_BUILD='20261207130000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -946,6 +946,7 @@ var SRDIV=["MENS UPPER","MENS LOWER","MENS ETHNIC","LADIES WESTERN","LADIES ETHN
 var SRMODE={a:{lab:'Apps',up:'APPS',lo:0,hi:9,from:'30 Nov 2026'},g:{lab:'GM',up:'GM',lo:10,hi:17,from:'30 Nov 2026'},f:{lab:'FMCG',up:'FMCG',lo:18,hi:20,from:'30 Nov 2026'}};
 var SSRC={};
 function srAgg(l){var a={q:0,v:0,lq:0,lv:0};l.forEach(function(r){a.q+=r.q;a.v+=r.v;a.lq+=r.lq;a.lv+=r.lv;});a.df=a.v-a.lv;return a;}
+function srGr(a,b){var ga=a.lv>0?a.v/a.lv-1:1e9,gb=b.lv>0?b.v/b.lv-1:1e9;return ga-gb||a.df-b.df;}
 function srGroup(l,key){var g={},o=[];l.forEach(function(r){var k=key(r);if(!g[k]){g[k]=[];o.push(k);}g[k].push(r);});return o.map(function(k){var a=srAgg(g[k]);a.k=k;a.list=g[k];return a;}).sort(function(a,b){return a.df-b.df;});}
 function srChip(t,l){if(!l&&!t)return '<span class="sub">–</span>';if(l<=0)return '<span class="chip" style="background:#57CA08;color:#102a00">New</span>';var p=Math.round((t/l-1)*1000)/10,b=LBAND[p>=10?0:p>0?1:p===0?2:p>-10?3:4];return '<span class="chip" style="background:'+b[0]+';color:'+b[1]+'">'+(p>0?'+':'')+p.toFixed(1)+'%</span>';}
 function srDf(x){return '<span class="'+(x<0?'srneg':x>0?'srpos':'')+'">'+n0(x)+'</span>';}
@@ -971,7 +972,7 @@ function lSsr(sn,mode,mtd){
   var H='<th>'+QH+'</th><th>LY_Q</th><th class="hs">TY_V</th><th class="hs">LY_V</th><th>Diff</th><th>Gr%</th>';
   function C(a){return '<td>'+n0(a.q)+'</td><td>'+n0(a.lq)+'</td><td class="hs">'+n0(a.v)+'</td><td class="hs">'+n0(a.lv)+'</td><td>'+srDf(a.df)+'</td><td>'+srChip(a.v,a.lv)+'</td>';}
   var sname=function(i){return srTitle(o.stores[i][1]);};
-  var types=srGroup(R,function(r){return MC[r.m].t;}),divs=srGroup(R,function(r){return MC[r.m].d;}),stores=srGroup(R,function(r){return r.s;});stores.sort(function(a,b){var ga=a.lv>0?a.v/a.lv-1:1e9,gb=b.lv>0?b.v/b.lv-1:1e9;return ga-gb||a.df-b.df;});
+  var types=srGroup(R,function(r){return MC[r.m].t;}),divs=srGroup(R,function(r){return MC[r.m].d;}),stores=srGroup(R,function(r){return r.s;});stores.sort(srGr);
   S.srOp=S.srOp||{};
   if(S.srInit!==key+mode){S.srInit=key+mode;S.srOp={};if(S.srSF&&!stores.some(function(x){return String(x.k)===S.srSF;}))S.srSF='';}
   S.srKeys={t:types.map(function(x){return 't'+x.k;}),d:divs.map(function(d){return 'd'+d.k;}),s:stores.map(function(x){return 's'+x.k;})};
@@ -980,7 +981,7 @@ function lSsr(sn,mode,mtd){
   var kc=function(x){return x<0?'#d93025':'#1b7f3b';};
   var kp='<div class="kpis lkpis ltk">'+card((mtd?'MTD ':'')+'TY '+MD.up+' SALE',srL(T.v))+card((mtd?'MTD ':'')+'LY '+MD.up+' SALE',srL(T.lv))+card('DIFF',(T.df>0?'+':'')+srL(T.df),kc(T.df))+card('GROWTH %',(g>0?'+':'')+(g*100).toFixed(1)+'%',kc(g))+'</div>';
   var pt='<table class="srt"><thead><tr><th>MC Type</th>'+H+'</tr></thead><tbody>'+types.map(function(x){var k='t'+x.k,op=S.srOp[k];var h='<tr class="s" onclick="srTog(\''+k+'\')"><td><span class="srtg">'+(op?'▾':'▸')+'</span>'+esc(x.k)+'</td>'+C(x)+'</tr>';
-    if(op)h+=srGroup(x.list,function(r){return r.m;}).map(function(m){return '<tr class="m"><td>'+esc(MC[m.k].n)+' <span class="ty">'+esc(SRDIV[MC[m.k].d]||'')+'</span></td>'+C(m)+'</tr>';}).join('');return h;}).join('')+'<tr class="gt"><td>Grand Total</td>'+C(T)+'</tr></tbody></table>';
+    if(op)h+=srGroup(x.list,function(r){return r.s;}).sort(srGr).map(function(m){return '<tr class="m"><td>'+esc(sname(m.k))+' <span class="ty">'+esc(o.stores[m.k][0])+'</span></td>'+C(m)+'</tr>';}).join('');return h;}).join('')+'<tr class="gt"><td>Grand Total</td>'+C(T)+'</tr></tbody></table>';
   var pd='<table class="srt"><thead><tr><th>Row Labels</th>'+H+'</tr></thead><tbody>'+divs.map(function(d){var k='d'+d.k,op=S.srOp[k];var h='<tr class="s" onclick="srTog(\''+k+'\')"><td><span class="srtg">'+(op?'▾':'▸')+'</span>'+SRDIV[d.k]+'</td>'+C(d)+'</tr>';
     if(op)h+=srGroup(d.list,function(r){return r.m;}).map(function(m){return '<tr class="m"><td>'+esc(MC[m.k].n)+(mode==='a'?' <span class="ty">'+esc(MC[m.k].t)+'</span>':'')+'</td>'+C(m)+'</tr>';}).join('');return h;}).join('')+'<tr class="gt"><td>Grand Total</td>'+C(T)+'</tr></tbody></table>';
   var SF=o.scoped?'':(S.srSF||''),shown=SF===''?stores:stores.filter(function(x){return String(x.k)===SF;});
@@ -989,7 +990,7 @@ function lSsr(sn,mode,mtd){
       if(top)h+=srGroup(t.list,function(r){return r.m;}).map(function(m){return '<tr class="m"><td>'+esc(MC[m.k].n)+'</td>'+C(m)+'</tr>';}).join('');});return h;}).join('')+'<tr class="gt"><td>'+(SF===''?'Grand Total':'Store Total')+'</td>'+C(SF===''?T:shown[0])+'</tr></tbody></table>';
   var sopt=o.scoped?'':'<select aria-label="Store" onchange="S.srSF=this.value;render()"><option value="">All stores</option>'+stores.slice().sort(function(a,b){return o.stores[a.k][0].localeCompare(o.stores[b.k][0]);}).map(function(x){return '<option value="'+x.k+'"'+(String(x.k)===SF?' selected':'')+'>'+esc(o.stores[x.k][0]+' '+sname(x.k))+'</option>';}).join('')+'</select>';
   return BAR(SB)+'<div id="ssrSnap"><div class="snaponly snaphead" style="margin-bottom:10px"><b>'+(mtd?MD.up+' SSR - MTD · '+fD(o.from).toUpperCase()+' – '+fD(o.through).toUpperCase():MD.up+' SSR · '+fD(sn.date).toUpperCase()+' · '+lTill(sn))+'</b><span>'+(mtd?'Month to date':fDay(sn.date))+' · '+MD.lab+' · LFL stores ('+(o.scoped?'own store':o.stores.length)+')</span></div>'+kp+
-   '<div class="srcols"><div>'+(mode!=='a'?'':'<div class="glass pad srcard"><h2>MC <em>TYPE › MC</em><small>sorted by Diff, worst first</small></h2><div class="srctl"><button onclick="srAll(\'t\',1)">Expand all types</button><button onclick="srAll(\'t\',0)">Collapse all</button></div><div class="tw">'+pt+'</div></div>')+
+   '<div class="srcols"><div>'+(mode!=='a'?'':'<div class="glass pad srcard"><h2>MC <em>TYPE › STORE</em><small>types by Diff, stores by Gr%, worst first</small></h2><div class="srctl"><button onclick="srAll(\'t\',1)">Expand all types</button><button onclick="srAll(\'t\',0)">Collapse all</button></div><div class="tw">'+pt+'</div></div>')+
    '<div class="glass pad srcard"><h2>DIVISION <em>› MC</em><small>sorted by Diff, worst first</small></h2><div class="srctl"><button onclick="srAll(\'d\',1)">Expand all divisions</button><button onclick="srAll(\'d\',0)">Collapse all</button></div><div class="tw">'+pd+'</div></div></div>'+
    '<div class="glass pad srcard"><h2>STORE <em>› '+(mode==='a'?'MC TYPE':'DIVISION')+' › MC</em><small>stores sorted by Gr%, worst first</small></h2><div class="srctl">'+(o.scoped?'':'<button onclick="srAll(\'s\',1)">Expand all stores</button><button onclick="srAll(\'s\',0)">Collapse all</button>')+sopt+'</div><div class="tw">'+ps+'</div></div></div>'+
    '<div class="sub" style="margin-top:6px">'+MD.lab+' divisions, LFL stores, from the sales portal MC export'+(mode==='a'?'; MC Type from the MC Code vs MC Type list':'')+'. Diff = TY_V − LY_V. '+(mtd?'Month to date, '+fD(o.from)+' – '+fD(o.through)+' (full days only; today\'s live sale is not included). Each morning yesterday\'s final full-day sale is added.':past?'':'Today\'s figures are partial until store close.')+'</div></div>';

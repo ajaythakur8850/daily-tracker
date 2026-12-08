@@ -123,6 +123,7 @@ html.standalone .instBtn{display:none!important}
 #instModal{z-index:70}#instModal ol{margin:8px 0 0;padding-left:20px;line-height:1.7;font-size:14px}
 .navcol{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin-right:8px}.navbtns{display:flex;gap:4px}.navbtns .navb{flex:1}.navb{min-width:36px;height:28px;padding:0 8px!important;font-size:22px!important;line-height:1;font-weight:700}.navb:disabled{opacity:.35;cursor:default}
 .sortth{cursor:pointer;user-select:none;white-space:nowrap}.sortth .ar{font-size:10px;color:#8aa0b6;margin-left:3px}.sortth.on{color:#0068A9}.sortth.on .ar{color:#C2006F}.sortth:hover{background:#e2eef8}
+.ctut th,.ctut td{text-align:center;white-space:nowrap}.ctut td.ctuo{background:#e3f4e8;color:#1e6b34}.ctut td.ctub{background:#f8c9c4;color:#a1170f;font-weight:800}.ctut .ctun{background:#f6f7f9;color:#b0b6bf}.ctuchip{display:inline-block;padding:2px 8px;border-radius:6px;font-weight:800}.ctuleg{font-size:12px}.pwt.ctut td,.pwt.ctut th{border-right:0}
 .fltbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.chipbtn{border:1px solid #cfd8e3;background:#fff;border-radius:16px;padding:5px 11px;font-size:12px;font-weight:600;color:#36506b;cursor:pointer;min-height:30px}.chipbtn.on{background:#0068A9;border-color:#0068A9;color:#fff}
 body.snapping .sortth .ar{display:none}
 .capbanner{background:#0068A9;color:#fff;font-weight:900;font-size:20px;letter-spacing:.02em;padding:10px 14px;border-radius:8px;margin-bottom:10px;text-align:left}
@@ -264,7 +265,8 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbwSPywNdYSR_1iM2Y0tnzWtnN
 var DAILY_TARGET_PCT = 5;
 var STOCK_VERSION = '8dec';
 var DEC_VERSION = '5dec-1';
-var NPS_VERSION = '6dec-1';       // daily sell-thru target = 5% of opening EOSS stock qty
+var NPS_VERSION = '6dec-1';
+var CTU_VERSION = '8dec-1';       // daily sell-thru target = 5% of opening EOSS stock qty
 /* ==================== */
 </script>
 <script></script>
@@ -664,7 +666,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261208123000';
+var APP_BUILD='20261208170000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -1157,6 +1159,62 @@ function vNpsDay(D){
    '<div class="tw"><table class="pwt zst">'+H+'<tbody>'+body+'</tbody></table></div>'+
    '<div class="sub" style="margin-top:6px">Each cell = that day\'s NPS and number of responses (tap/hover for Very Likely / Likely / Unlikely). Stores worst to best by NPS MTD; colour red (lowest) to green (highest).</div></div>';
 }
+// ===== CTU (Cash Till Utilization) tracker – DEMO: opens only for AM until approved =====
+var CTUD=null,CTUERR='',CTULOAD=null,CTUP={d:''},CTU_TGT=99.5;
+function ctuDemoOk(){return !!(S.user&&S.user.role==='AM');}
+var CTU_DEMO='<span class="chip" style="background:#fff4d6;color:#8a5a00">DEMO – visible to AM only</span>';
+function openCtu(){if(!ctuDemoOk()){toast('CTU is coming soon.');return;}S.view='ctu';render();window.scrollTo(0,0);}
+function loadCtu(){
+  if(CTUD||CTULOAD)return;var key=S.data&&S.data.key;if(!key){CTUERR='CTU data opens only on the live portal after sign-in.';return;}
+  CTULOAD=fetch('ctu.enc?v='+CTU_VERSION,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('file missing');return r.arrayBuffer();}).then(function(buf){var b=new Uint8Array(buf);
+    return crypto.subtle.importKey('raw',b64bytes(key),'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));});})
+   .then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();})
+   .then(function(t){CTUD=JSON.parse(t);})
+   .catch(function(e){CTUERR='Could not open CTU data: '+(e.message||e);}).then(function(){CTULOAD=null;if(/^ctu/.test(S.view))render();});
+}
+// one store-day: hours scored, hours short (tills open < tills needed), adherence %
+function ctuRow(st){var sc=0,sh=0;st[2].forEach(function(c){if(!c)return;sc++;if(c[0]<c[1])sh++;});return {code:st[0],name:st[1],cells:st[2],sc:sc,sh:sh,adh:sc?(sc-sh)/sc*100:(st[3]==null?null:+st[3])};}
+function ctuCol(p){return p==null?['#f1f3f5','#888']:p>=CTU_TGT?['#c9ecd3','#145c2a']:p>=98?['#ffe9a8','#7a5300']:['#f8c9c4','#a1170f'];}
+function ctuChip(p){var c=ctuCol(p);return '<span class="ctuchip" style="background:'+c[0]+';color:'+c[1]+'">'+(p==null?'–':p.toFixed(1)+'%')+'</span>';}
+function ctuSort(a,b){var x=a.adh==null?999:a.adh,y=b.adh==null?999:b.adh;return x-y||b.sh-a.sh||a.code.localeCompare(b.code);}
+function renderCtu(){
+  $('homeBtn').classList.remove('hidden');$('upBtn').classList.add('hidden');$('trkName').textContent='CTU Tracker';$('tabs').classList.remove('hidden');
+  $('tabs').innerHTML=[['ctu','Day view'],['ctuw','Last 7 days']].map(function(t){return '<button class="tab'+(S.view===t[0]?' on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';}).join('');
+  if(!ctuDemoOk()){$('view').innerHTML='<div class="glass pad">CTU is coming soon.</div>';return;}
+  if(!CTUD){loadCtu();if(!CTUD){$('view').innerHTML='<div class="glass pad">'+(CTUERR?esc(CTUERR):'Opening CTU…')+'</div>';return;}}
+  if(!CTUD.days||!CTUD.days.length){$('view').innerHTML='<div class="glass pad">No CTU data yet.</div>';return;}
+  $('view').innerHTML=S.view==='ctuw'?vCtuWeek(CTUD):vCtuDay(CTUD);
+}
+var CTU_LEG='<span class="sub ctuleg">Cell = tills open / tills needed · <b style="color:#a1170f">red</b> = fewer open than needed · Adh % = hours with enough tills ÷ hours scored · <span style="color:#a1170f">red</span> &lt;98% · <span style="color:#7a5300">amber</span> 98–99.5% · <span style="color:#145c2a">green</span> ≥99.5% (target)</span>';
+function vCtuDay(D){
+  var ds=D.days.map(function(x){return x.date;}),d=CTUP.d&&ds.indexOf(CTUP.d)>=0?CTUP.d:ds[ds.length-1],day=D.days[ds.indexOf(d)],H=D.hours;
+  var R=day.stores.map(ctuRow).sort(ctuSort),nh=0;R.forEach(function(r){r.cells.forEach(function(c,i){if(c&&i+1>nh)nh=i+1;});});
+  var tsc=0,tsh=0,ok=0;R.forEach(function(r){tsc+=r.sc;tsh+=r.sh;if(r.adh!=null&&r.adh>=CTU_TGT)ok++;});var ra=tsc?(tsc-tsh)/tsc*100:null;
+  var card=function(l,v,s,c){return '<div class="kpi glass"><span>'+l+'</span><b'+(c?' style="color:'+c+'"':'')+'>'+v+'</b><span>'+s+'</span></div>';};
+  var kp='<div class="kpis">'+card('REGION ADH %',ra==null?'–':ra.toFixed(1)+'%','Target '+CTU_TGT+'%',ctuCol(ra)[1])+card('STORES AT TARGET',ok+' of '+R.length,'Adh ≥ '+CTU_TGT+'%')+card('SHORT HOURS',n0(tsh),'Store-hours with fewer tills open than needed',tsh?'#d93025':'#1b7f3b')+card('HOURS SCORED',nh?H[0]+' – '+H[nh-1]:'–',n0(tsc)+' store-hours')+'</div>';
+  var th='<thead><tr class="g2"><th>Site</th><th style="text-align:left">Store</th>'+H.map(function(h,i){return '<th class="'+(i<nh?'':'ctun')+'">'+h+'</th>';}).join('')+'<th>Adh %</th><th>Short hrs</th></tr></thead>';
+  var body=R.map(function(r){return '<tr><td><b>'+esc(r.code)+'</b></td><td style="text-align:left">'+esc(r.name)+'</td>'+r.cells.map(function(c){return c?'<td class="'+(c[0]<c[1]?'ctub':'ctuo')+'">'+c[0]+'/'+c[1]+'</td>':'<td class="ctun"></td>';}).join('')+'<td>'+ctuChip(r.adh)+'</td><td>'+(r.sh?'<b style="color:#d93025">'+r.sh+'</b>':'0')+'</td></tr>';}).join('')+
+   '<tr class="tot"><td></td><td style="text-align:left">Region</td>'+H.map(function(h,i){var a=0,b=0,s=0,n=0;R.forEach(function(r){var c=r.cells[i];if(c){a+=c[0];b+=c[1];n++;if(c[0]<c[1])s++;}});return n?'<td title="'+s+' store(s) short">'+a+'/'+b+'</td>':'<td class="ctun"></td>';}).join('')+'<td>'+ctuChip(ra)+'</td><td>'+tsh+'</td></tr>';
+  var dsel='<select aria-label="Day" onchange="CTUP.d=this.value;render()">'+ds.slice().reverse().map(function(x){return '<option value="'+x+'"'+(x===d?' selected':'')+'>'+fDay(x)+'</option>';}).join('')+'</select>';
+  return '<div class="toolbar">'+CTU_DEMO+'<label class="sub">Day '+dsel+'</label><span class="snapbtns" style="margin-left:auto"><button class="btn sm" onclick="snapshot(\'snapArea\',\'CTU-'+d+'\')">📷 Snapshot</button></span></div>'+
+   '<div class="glass pad" id="snapArea"><div class="snaphead"><b>CTU · STORE × HOUR · '+fD(d).toUpperCase()+(nh?' · TILL '+H[nh-1].toUpperCase():'')+'</b><span>'+fDay(d)+'</span><span class="npstgt">🎯 Target = '+CTU_TGT+'%</span></div>'+kp+
+   '<div class="tw" style="margin-top:6px"><table class="pwt ctut">'+th+'<tbody>'+body+'</tbody></table></div>'+
+   '<div style="margin-top:6px">'+CTU_LEG+'</div><div class="sub" style="margin-top:4px">Stores worst to best by Adh %. Source: '+esc(day.src||'CTU snapshot')+'.</div></div>';
+}
+function vCtuWeek(D){
+  var days=D.days,ds=days.map(function(x){return x.date;}),S2={},T={};
+  days.forEach(function(dy){dy.stores.forEach(function(st){var r=ctuRow(st),o=S2[r.code]||(S2[r.code]={code:r.code,name:r.name,by:{},sc:0,sh:0});o.by[dy.date]=r;o.sc+=r.sc;o.sh+=r.sh;var t=T[dy.date]||(T[dy.date]={sc:0,sh:0});t.sc+=r.sc;t.sh+=r.sh;});});
+  var R=Object.keys(S2).map(function(k){var o=S2[k];o.adh=o.sc?(o.sc-o.sh)/o.sc*100:null;return o;}).sort(ctuSort);
+  var all={sc:0,sh:0};ds.forEach(function(d){all.sc+=T[d].sc;all.sh+=T[d].sh;});var ra=all.sc?(all.sc-all.sh)/all.sc*100:null;
+  var cell=function(r){if(!r)return '<td class="ctun">–</td>';var c=ctuCol(r.adh);return '<td style="background:'+c[0]+';color:'+c[1]+'"><b>'+(r.adh==null?'–':r.adh.toFixed(1)+'%')+'</b>'+(r.sh?'<div style="font-size:10.5px">'+r.sh+' short hr'+(r.sh>1?'s':'')+'</div>':'')+'</td>';};
+  var th='<thead><tr class="g2"><th>Site</th><th style="text-align:left">Store</th>'+ds.map(function(d){return '<th>'+fD(d)+'<div class="sub" style="font-weight:500">'+(fDay(d).split(', ')[1]||'').slice(0,3)+'</div></th>';}).join('')+'<th>'+ds.length+'-day Adh %</th><th>Short hrs</th><th>Days below target</th></tr></thead>';
+  var body=R.map(function(o){var bl=ds.filter(function(d){return o.by[d]&&o.by[d].adh!=null&&o.by[d].adh<CTU_TGT;}).length;return '<tr><td><b>'+esc(o.code)+'</b></td><td style="text-align:left">'+esc(o.name)+'</td>'+ds.map(function(d){return cell(o.by[d]);}).join('')+'<td>'+ctuChip(o.adh)+'</td><td>'+(o.sh?'<b style="color:#d93025">'+o.sh+'</b>':'0')+'</td><td>'+(bl?'<b style="color:#d93025">'+bl+'</b>':'0')+'</td></tr>';}).join('')+
+   '<tr class="tot"><td></td><td style="text-align:left">Region</td>'+ds.map(function(d){var t=T[d];return cell({adh:t.sc?(t.sc-t.sh)/t.sc*100:null,sh:t.sh});}).join('')+'<td>'+ctuChip(ra)+'</td><td>'+all.sh+'</td><td></td></tr>';
+  return '<div class="toolbar">'+CTU_DEMO+'<span class="sub">Last '+ds.length+' day'+(ds.length>1?'s':'')+' on record (up to 7 kept)</span><span class="snapbtns" style="margin-left:auto"><button class="btn sm" onclick="snapshot(\'snapArea\',\'CTU-Last-7-days\')">📷 Snapshot</button></span></div>'+
+   '<div class="glass pad" id="snapArea"><div class="snaphead"><b>CTU · STORE-WISE · LAST '+ds.length+' DAY'+(ds.length>1?'S':'')+' · '+fD(ds[0]).toUpperCase()+(ds.length>1?' – '+fD(ds[ds.length-1]).toUpperCase():'')+'</b><span>Adh % by day</span><span class="npstgt">🎯 Target = '+CTU_TGT+'%</span></div>'+
+   '<div class="tw"><table class="pwt ctut">'+th+'<tbody>'+body+'</tbody></table></div>'+
+   '<div class="sub" style="margin-top:6px">Each cell = that day\'s Adh % (hours scored up to the snapshot time) and short hours. Adh % = hours with enough tills ÷ hours scored · red &lt;98% · amber 98–99.5% · green ≥99.5% (target). Stores worst to best by '+ds.length+'-day Adh %.</div></div>';
+}
 function decCard(){return '<button class="tile glass" onclick="openDec()"><div class="ic" style="background:#D9730D"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M14 13h3M14 17h3"/></svg></div><h3>Dec\'25 Reports</h3><p>Last year\'s December Apps, GM and FMCG sale, FMCG bulk (retail &amp; SAP) and E-Com sale: division, MC, article and MRP wise.</p></button>';}
 function openDec(v){S.view=v||'dapps';DP.open={};if(DP.day===''){var t=todayStr();DP.day=t.slice(5,7)==='12'?String(+t.slice(8,10)):'1';}render();window.scrollTo(0,0);}
 function decQ(D,x){return (D.qs||1)>1?x.toLocaleString('en-IN',{maximumFractionDigits:3}):n0(x);}
@@ -1349,6 +1407,7 @@ function vHome(){
    soon('Apps Zero Sale Tracker','#7B3FA0',ZIC,'Clear the zero-sale Apps article list, store by store. A sold article drops off the list automatically.'))+
    (BUILT.gz?'<button class="tile glass" onclick="openTracker(\'gz\')"><div class="ic" style="background:#2E7D32"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ZIC+'</svg></div><h3>GM Zero Sale Tracker</h3><p>Clear the Dec zero-sale GM article list, store by store. A sold article drops off the list automatically. Daily target: 5% of articles still at zero.</p></button>':
    soon('GM Zero Sale Tracker','#2E7D32',ZIC,'Clear the zero-sale GM article list, store by store. A sold article drops off the list automatically.'))+
+   (ctuDemoOk()?'<button class="tile glass" onclick="openCtu()"><div class="ic" style="background:#0F766E"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V5h10v6M9 8h6M7 15h2M11 15h2M15 15h2M7 18h10"/></svg></div><h3>CTU <span class="chip" style="background:#fff4d6;color:#8a5a00;font-size:11px;vertical-align:middle">Demo</span></h3><p>Cash Till Utilization – tills open vs needed, store by store and hour by hour, with the last 7 days on record.</p></button>':'')+
    ecomCard()+
    (npsDemoOk()?'<button class="tile glass" onclick="openNps()"><div class="ic" style="background:#B8860B"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z"/></svg></div><h3>NPS Tracker</h3><p>Customer Net Promoter Score store by store – month to date and day, worst to best.</p></button>':
    soon('NPS','#B8860B','<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z"/>','Customer Net Promoter Score, store by store.'))+'</div>';
@@ -1380,6 +1439,7 @@ function render0(){
   if(/^l(tgt|dash|stores|seg|ssr|msr|gsr|fsr)$/.test(S.view)){renderLive();return;}
   if(isDec(S.view)){renderDec();return;}
   if(/^nps/.test(S.view)){renderNps();return;}
+  if(/^ctu/.test(S.view)){renderCtu();return;}
   var home=S.view==='home',up=S.view==='upload';$('homeBtn').classList.toggle('hidden',home);$('upBtn').classList.toggle('hidden',!home);
   $('trkName').textContent=home?greetTxt():up?'Upload Files':TRK[MODE].name;$('tabs').classList.toggle('hidden',home||up);
   if(home){$('view').innerHTML=vHome();return;}

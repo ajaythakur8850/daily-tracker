@@ -124,6 +124,7 @@ html.standalone .instBtn{display:none!important}
 .navcol{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin-right:8px}.navbtns{display:flex;gap:4px}.navbtns .navb{flex:1}.navb{min-width:36px;height:28px;padding:0 8px!important;font-size:22px!important;line-height:1;font-weight:700}.navb:disabled{opacity:.35;cursor:default}
 .sortth{cursor:pointer;user-select:none;white-space:nowrap}.sortth .ar{font-size:10px;color:#8aa0b6;margin-left:3px}.sortth.on{color:#0068A9}.sortth.on .ar{color:#C2006F}.sortth:hover{background:#e2eef8}
 .ctut th,.ctut td{text-align:center;white-space:nowrap}.ctut td.ctuo{background:#e3f4e8;color:#1e6b34}.ctut td.ctub{background:#f8c9c4;color:#a1170f;font-weight:800}.ctut .ctun{background:#f6f7f9;color:#b0b6bf}.ctuchip{display:inline-block;padding:2px 8px;border-radius:6px;font-weight:800}.ctuleg{font-size:12px}.pwt.ctut td,.pwt.ctut th{border-right:0}
+.ctupt th,.ctupt td{text-align:center;white-space:nowrap;padding:3px 4px}.ctuin{width:52px;padding:4px;text-align:center;border:1px solid #cfd8e3;border-radius:5px;font-size:13px}.ctuin.chk{background:#fff1b8;border-color:#e0a800}
 .fltbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.chipbtn{border:1px solid #cfd8e3;background:#fff;border-radius:16px;padding:5px 11px;font-size:12px;font-weight:600;color:#36506b;cursor:pointer;min-height:30px}.chipbtn.on{background:#0068A9;border-color:#0068A9;color:#fff}
 body.snapping .sortth .ar{display:none}
 .capbanner{background:#0068A9;color:#fff;font-weight:900;font-size:20px;letter-spacing:.02em;padding:10px 14px;border-radius:8px;margin-bottom:10px;text-align:left}
@@ -666,7 +667,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261208183000';
+var APP_BUILD='20261208190000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -1169,9 +1170,11 @@ function loadCtu(){
   CTULOAD=fetch('ctu.enc?v='+CTU_VERSION,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('file missing');return r.arrayBuffer();}).then(function(buf){var b=new Uint8Array(buf);
     return crypto.subtle.importKey('raw',b64bytes(key),'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));});})
    .then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();})
-   .then(function(t){CTUD=JSON.parse(t);})
+   .then(function(t){var D=JSON.parse(t);return (API_URL?api('ctuLoad',{}).catch(function(){return null;}):Promise.resolve(null)).then(function(u){ctuMerge(D,u&&u.days);CTUD=D;});})
    .catch(function(e){CTUERR='Could not open CTU data: '+(e.message||e);}).then(function(){CTULOAD=null;if(/^ctu/.test(S.view))render();});
 }
+// uploaded days (from the Upload page) replace the same date in the base file; only the latest 7 days are shown
+function ctuMerge(D,up){var M={};(D.days||[]).forEach(function(d){M[d.date]=d;});(up||[]).forEach(function(d){if(d&&d.date&&d.stores){M[d.date]=d;if(d.at&&(!D.upAt||d.at>D.upAt)){D.upAt=d.at;D.upBy=d.by;}}});D.days=Object.keys(M).sort().slice(-7).map(function(k){return M[k];});}
 // one store-day: hours scored, hours short (tills open < tills needed), adherence %
 function ctuRow(st){var sc=0,sh=0;st[2].forEach(function(c){if(!c)return;sc++;if(c[0]<c[1])sh++;});return {code:st[0],name:st[1],cells:st[2],sc:sc,sh:sh,adh:sc?(sc-sh)/sc*100:(st[3]==null?null:+st[3])};}
 function ctuCol(p){return p==null?['#f1f3f5','#888']:p>=CTU_TGT?['#c9ecd3','#145c2a']:p>=98?['#ffe9a8','#7a5300']:['#f8c9c4','#a1170f'];}
@@ -1644,17 +1647,18 @@ function snapDownload(){var a=document.createElement('a');a.href=SNAP.url;a.down
 
 /* ---------- upload (AM / upload team) ---------- */
 var PENDING=null;
-var UPK=[['sale','Sale file','Zero Sale – Apps, GM and FMCG (and Apps Winter EOSS)','0ANALYSIS sale report (.xls)'],['oms','OMS file','ECOM OMS Tracker','Store_wise ECOM file'],['nps','NPS file','NPS Tracker','NPS query-results Excel']],UPD={};
+var UPK=[['sale','Sale file','Zero Sale – Apps, GM and FMCG (and Apps Winter EOSS)','0ANALYSIS sale report (.xls)'],['oms','OMS file','ECOM OMS Tracker','Store_wise ECOM file'],['nps','NPS file','NPS Tracker','NPS query-results Excel'],['ctu','CTU snapshot','CTU Tracker','CTU screenshot (.jpg / .png)']],UPD={};
 var UPLAST={};
 function upMins(at){var m=String(at||'').match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);if(!m)return 1e9;return (Date.now()-(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])-19800000))/60000;}
 function upLastAt(k){var a=UPLAST[k]||'';if(k==='sale'){var u=(S.data&&S.data.uploads)||[];if(u.length&&u[u.length-1].at>a)a=u[u.length-1].at;}
   if(k==='oms'){((S.data&&S.data.ecom)||[]).forEach(function(x){if(x.at>a)a=x.at;});}
-  if(k==='nps'&&NPSD&&NPSD.upAt&&NPSD.upAt>a)a=NPSD.upAt;return a;}
+  if(k==='nps'&&NPSD&&NPSD.upAt&&NPSD.upAt>a)a=NPSD.upAt;if(k==='ctu'&&CTUD&&CTUD.upAt&&CTUD.upAt>a)a=CTUD.upAt;return a;}
 function upGreen(k){var a=upLastAt(k),m=upMins(a);return m>=0&&m<30?a:'';}
 function upHeadBtn(){var b=$('upBtn');if(!b)return;var g=UPK.some(function(c){return upGreen(c[0]);});b.classList.toggle('upgreen',g);b.title=g?'A file was uploaded in the last 30 minutes':'';}
 setInterval(function(){upHeadBtn();if(S.view==='upload'&&$('upSlots'))upRender();},60000);
 function upKind(P){return P.nps?'nps':P.ecom?'oms':'sale';}
 function upPick(k,f){if(!f)return;UPD[k]={busy:1,file:f.name};upRender();
+  if(k==='ctu'){ctuRead(f);return;}
   // the existing readers write their preview into #upPrev and set PENDING; point them at this slot's box
   var box=$('upPrev_'+k);box.id='upPrev';PENDING=null;readFile(f);
   var wait=function(n){if(PENDING||n>80||/err/.test(box.innerHTML)){box.id='upPrev_'+k;
@@ -1662,22 +1666,77 @@ function upPick(k,f){if(!f)return;UPD[k]={busy:1,file:f.name};upRender();
       else if(PENDING){UPD[k]={p:PENDING,file:f.name,prev:box.innerHTML.replace(/<button[^>]*>[\s\S]*?<\/button>/g,'')};}
       else UPD[k]={err:(box.textContent||'Could not read this file.').trim(),file:f.name};
       PENDING=null;upRender();return;}setTimeout(function(){wait(n+1);},150);};wait(0);}
+// CTU snapshot (image): read it in the browser with OCR (tesseract.js), then show an editable grid to check before upload
+var CTU_ST=[['HJ04','Ranchi-2-Harmu Rd'],['HJ05','Ramgarh'],['HJ09','Jamshedpur'],['HJ10','Dhanbad-3 Ozone Plaza'],['HJ11','Deoghar-Jharkhand'],['HJ13','Ranchi-3- Bariatu Colony'],['HJ16','Ghatsila'],['HJ17','Dhanbad-5'],['HJ18','Giridih'],['HJ19','Daltongunj'],['HJ20','Jugsalai'],['HJ21','Jamshedpur Jawaharnagar'],['HJ22','Ranchi-5 Main Road'],['HJ23','Hazaribagh Nura'],['HJ25','Dumka'],['HJ26','Dhanbad Kolakushma'],['HJ27','Phusro'],['HJ28','Chas Bokaro'],['HJ29','Adityapur'],['HJ30','Ranchi Shelter Mall']];
+var CTU_HRS=['11 AM','12 Noon','1 PM','2 PM','3 PM','4 PM','5 PM','6 PM','7 PM','8 PM','9 PM','10 PM','11 PM'];
+function ctuLib(){if(window.Tesseract)return Promise.resolve(window.Tesseract);return new Promise(function(ok,no){var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';sc.onload=function(){ok(window.Tesseract);};sc.onerror=function(){no(new Error('Could not load the picture reader. Check the internet and try again.'));};document.head.appendChild(sc);});}
+function ctuPrep(f,thr){return new Promise(function(ok,no){var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var k=Math.max(1,Math.min(3,4800/im.width)),c=document.createElement('canvas'),src=im,w=im.width,h=im.height;
+    // enlarge in steps of 2x (smoother strokes than one big jump), then black-and-white so coloured cells read cleanly
+    while(w*1.01<im.width*k){var nw=Math.min(Math.round(im.width*k),w*2),nh=Math.round(nw*im.height/im.width),t=document.createElement('canvas');t.width=nw;t.height=nh;var tx=t.getContext('2d');tx.imageSmoothingEnabled=true;tx.imageSmoothingQuality='high';tx.drawImage(src,0,0,nw,nh);src=t;w=nw;h=nh;}
+    c.width=w;c.height=h;var x=c.getContext('2d');x.drawImage(src,0,0);
+    var d=x.getImageData(0,0,c.width,c.height),a=d.data;for(var i=0;i<a.length;i+=4){var g=0.299*a[i]+0.587*a[i+1]+0.114*a[i+2],v=g>(thr||200)?255:0;a[i]=a[i+1]=a[i+2]=v;}x.putImageData(d,0,0);ok({canvas:c,url:u});};im.onerror=function(){no(new Error('This file is not a picture.'));};im.src=u;});}
+function ctuKey(t){return String(t).toUpperCase().replace(/[^A-Z]/g,'');}
+// one OCR line -> store + cells; misread slashes ("7/2" read as "772", "4;2") are repaired and anything unsure is flagged
+function ctuTok(t){var x=String(t).replace(/[;:|lIi!\\,.]/g,'/').replace(/[oOQD]/g,'0').replace(/[^0-9\/]/g,'');if(!x)return null;var mm=x.match(/^(\d{1,2})\/(\d{1,2})$/);
+  if(mm)return {c:[+mm[1],+mm[2]],f:(+mm[1]>25||+mm[2]>25)?1:0};
+  if(/^\d{3}$/.test(x)&&x[1]==='7')return {c:[+x[0],+x[2]],f:1};
+  if(/^\d{4}$/.test(x)&&(x[1]==='7'||x[2]==='7')){var j=x[2]==='7'&&+x.slice(0,2)<=30?2:1;return {c:[+x.slice(0,j),+x.slice(j+1)],f:1};}
+  return {c:null,f:1};}
+// one OCR line (with word positions) -> store, picture Adh %, and cell tokens with their x position
+function ctuLine(L){var up=String(L.text).toUpperCase(),best=null,bs=0,t=ctuKey(up);CTU_ST.forEach(function(s){var k=ctuKey(s[1]);var sc=t.indexOf(k)>=0?k.length:(k.length>=6&&t.indexOf(k.slice(0,6))>=0?5:0);if(!sc){var w=s[1].toUpperCase().split(/[\s-]+/).filter(function(x){return x.length>2;});sc=w.filter(function(x){return t.indexOf(ctuKey(x))>=0;}).length*3;}if(sc>bs){bs=sc;best=s;}});
+  if(!best||bs<4)return null;var m=up.match(/(\d{2,3}(?:[.,]\d)?)\s*%/),adh=m?parseFloat(m[1].replace(',','.')):null;
+  var W=(L.words||[]).filter(function(w){return String(w.text).trim();}),pi=W.length,li=-1;W.forEach(function(w,i){if(pi===W.length&&/%/.test(w.text))pi=i;});W=W.slice(0,pi);W.forEach(function(w,i){if(/[A-Za-z]{2,}/.test(w.text))li=i;});
+  var toks=W.slice(li+1).map(function(w){var r=ctuTok(w.text);if(!r)return null;r.x=(w.bbox.x0+w.bbox.x1)/2;return r;}).filter(Boolean);
+  return {code:best[0],toks:toks,adh:adh};}
+// line up each row's cells under the hour columns (taken from the rows that have the most cells), so a missed cell never shifts the rest
+function ctuGrid(lines){var got={};lines.forEach(function(L){var r=ctuLine(L);if(r&&(!got[r.code]||r.toks.length>got[r.code].toks.length))got[r.code]=r;});
+  var codes=Object.keys(got);if(codes.length<3)return null;var nh=0;codes.forEach(function(c){nh=Math.max(nh,got[c].toks.length);});nh=Math.min(13,nh);
+  var full=codes.filter(function(c){return got[c].toks.length===nh;}),X=[];for(var h=0;h<nh;h++){var a=full.map(function(c){return got[c].toks[h].x;}).sort(function(p,q){return p-q;});X.push(a[Math.floor(a.length/2)]);}
+  var out={nh:nh,rows:{}};codes.forEach(function(c){var cells=[],fl=[];for(var h=0;h<nh;h++){cells.push(null);fl.push(1);}
+    got[c].toks.forEach(function(t){var b=0,bd=1e9;X.forEach(function(x,h){var d=Math.abs(x-t.x);if(d<bd){bd=d;b=h;}});if(!cells[b]&&t.c){cells[b]=t.c;fl[b]=t.f;}});out.rows[c]={cells:cells,fl:fl,adh:got[c].adh};});
+  return out;}
+function ctuOcr(T,f,thr){return ctuPrep(f,thr).then(function(r){return T.createWorker('eng').then(function(w){return w.setParameters({tessedit_pageseg_mode:'4'}).then(function(){return w.recognize(r.canvas);}).then(function(o){w.terminate();return {url:r.url,g:ctuGrid(o.data.lines||[])};});});});}
+function ctuRead(f){var set=function(m){UPD.ctu={busy:1,file:f.name,msg:m};upRender();};set('loading the picture reader…');
+  var url,A,B,T0;ctuLib().then(function(T){T0=T;set('reading the numbers, pass 1 of 2 (about 20–40 seconds)…');return ctuOcr(T,f,200);})
+   .then(function(r){url=r.url;A=r.g;if(!A)throw new Error('Could not find the CTU store table in this picture. Use the "Live today" screenshot of Cash Till Utilization.');set('checking the numbers, pass 2 of 2…');return ctuOcr(T0,f,180).catch(function(){return {g:null};});})
+   .then(function(r){B=r.g;var nh=A.nh;
+      // two readings of the picture: where they disagree (or either is unsure) the box is marked yellow to check
+      var st=CTU_ST.map(function(s){var a=A.rows[s[0]],b=B&&B.nh===nh?B.rows[s[0]]:null,cells=[],fl=[];
+        for(var h=0;h<nh;h++){var ca=a&&a.cells[h],cb=b&&b.cells[h],v=ca||cb||null;if(ca&&cb&&(ca[0]!==cb[0]||ca[1]!==cb[1])){var x1=function(p,q){return String(p)==='1'+q;};if(x1(ca[1],cb[1])||x1(ca[0],cb[0]))v=cb;}var f2=!v||(a?a.fl[h]:1)||!ca||(B&&B.nh===nh&&(!cb||!ca||cb[0]!==ca[0]||cb[1]!==ca[1]))?1:0;cells.push(v);fl.push(f2);}
+        return {code:s[0],name:s[1],cells:cells,fl:fl,miss:!a&&!b,ocrAdh:a&&a.adh!=null?a.adh:(b?b.adh:null)};});
+      UPD.ctu={p:{ctu:{date:todayStr(),nh:nh,rows:st}},file:f.name,img:url};ctuSync();upRender();})
+   .catch(function(e){UPD.ctu={err:(e&&e.message)||String(e),file:f.name};upRender();});}
+function ctuSync(){var P=UPD.ctu&&UPD.ctu.p;if(!P)return;var C=P.ctu;C.thru=CTU_HRS[C.nh-1];C.src='CTU snapshot '+fD(C.date)+', 11 AM – '+C.thru+' (uploaded)';C.stores=C.rows.map(function(r){var c=r.cells.slice(0,C.nh);while(c.length<13)c.push(null);return [r.code,r.name,c,r.ocrAdh];});}
+function ctuCell(i,h,v){var r=UPD.ctu.p.ctu.rows[i],m=String(v).trim().match(/^(\d{1,2})\s*\/\s*(\d{1,2})$/);if(m){r.cells[h]=[+m[1],+m[2]];r.fl[h]=0;}else if(!String(v).trim()){r.cells[h]=null;}else{toast('Type it as open/needed, e.g. 4/2');}ctuSync();upRender();}
+function ctuSetN(n){var C=UPD.ctu.p.ctu;n=Math.max(1,Math.min(13,+n||1));C.rows.forEach(function(r){while(r.cells.length<n){r.cells.push(null);r.fl.push(1);}});C.nh=n;ctuSync();upRender();}
+function ctuSetD(d){if(/^\d{4}-\d{2}-\d{2}$/.test(d)){UPD.ctu.p.ctu.date=d;ctuSync();upRender();}}
+function ctuCheck(C){var miss=0;C.rows.forEach(function(r){for(var h=0;h<C.nh;h++)if(!r.cells[h])miss++;});return miss?miss+' CTU cell'+(miss>1?'s are':' is')+' empty – fill them (open/needed) before uploading.':'';}
+function ctuPrev(){var u=UPD.ctu,C=u.p.ctu,n=0;C.rows.forEach(function(r){for(var h=0;h<C.nh;h++)if(r.fl[h])n++;});
+  var th='<tr><th>Site</th><th style="text-align:left">Store</th>'+CTU_HRS.slice(0,C.nh).map(function(h){return '<th>'+h+'</th>';}).join('')+'<th>Adh %</th><th>Picture Adh %</th></tr>';
+  var body=C.rows.map(function(r,i){var sc=0,sh=0;for(var h=0;h<C.nh;h++){var c=r.cells[h];if(c){sc++;if(c[0]<c[1])sh++;}}var a=sc?(sc-sh)/sc*100:null,diff=a!=null&&r.ocrAdh!=null&&Math.abs(a-r.ocrAdh)>0.05;
+    return '<tr'+(r.miss?' style="background:#fff4d6"':'')+'><td><b>'+r.code+'</b></td><td style="text-align:left">'+esc(r.name)+(r.miss?' <span class="sub" style="color:#b45309">not found – type in</span>':'')+'</td>'+
+     r.cells.slice(0,C.nh).map(function(c,h){return '<td><input class="ctuin'+(r.fl[h]?' chk':'')+'" value="'+(c?c[0]+'/'+c[1]:'')+'" onchange="ctuCell('+i+','+h+',this.value)" aria-label="'+r.code+' '+CTU_HRS[h]+'"></td>';}).join('')+
+     '<td>'+(a==null?'–':'<b'+(diff?' style="color:#d93025"':'')+'>'+a.toFixed(1)+'%</b>')+'</td><td>'+(r.ocrAdh==null?'–':r.ocrAdh.toFixed(1)+'%')+'</td></tr>';}).join('');
+  return '<div class="ctuprev"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0"><label class="sub">Date <input type="date" value="'+C.date+'" onchange="ctuSetD(this.value)" style="width:auto"></label><label class="sub">Hours in picture: 11 AM to <select onchange="ctuSetN(this.value)" style="width:auto">'+CTU_HRS.map(function(h,i){return '<option value="'+(i+1)+'"'+(i+1===C.nh?' selected':'')+'>'+h+'</option>';}).join('')+'</select></label></div>'+
+   '<div class="sub" style="margin-bottom:6px">'+(n?'<b style="color:#b45309">Check the '+n+' yellow box'+(n>1?'es':'')+'</b> against the picture and correct if needed. ':'All numbers read clearly. ')+'Each box = tills open / tills needed. A red Adh % means it does not match the picture – check that row.</div>'+
+   '<div class="tw"><table class="ctupt">'+th+body+'</table></div>'+(u.img?'<details style="margin-top:8px"><summary class="sub">Show the picture</summary><img src="'+u.img+'" alt="CTU snapshot" style="max-width:100%;margin-top:6px;border:1px solid #dde3ea;border-radius:6px"></details>':'')+'</div>';}
 function upPlus(at,mins){var m=at.match(/(\d{2}):(\d{2})$/),t=+m[1]*60+(+m[2])+mins;return at.slice(0,11)+pad(Math.floor(t/60)%24)+':'+pad(t%60);}
 function upClear(k){delete UPD[k];upRender();}
 function upRender(){var el=$('upSlots');if(el)el.innerHTML=upSlots();}
 function upSlots(){return UPK.map(function(c){var u=UPD[c[0]]||{};
     return '<div class="upslot'+(u.p?' ok':u.err?' bad':'')+'"><div class="uph"><b>'+c[1]+'</b><span class="sub">'+c[2]+'</span></div>'+
-     '<div class="upr"><input type="file" accept=".xls,.xlsx,.csv,.htm,.html" onchange="upPick(\''+c[0]+'\',this.files[0])"><span class="sub">'+c[3]+'</span>'+(u.file?'<button class="btn ghost sm" onclick="upClear(\''+c[0]+'\')">✕ Remove</button>':'')+'</div>'+
+     '<div class="upr"><input type="file" accept="'+(c[0]==='ctu'?'image/*,.jpg,.jpeg,.png':'.xls,.xlsx,.csv,.htm,.html')+'" onchange="upPick(\''+c[0]+'\',this.files[0])"><span class="sub">'+c[3]+'</span>'+(u.file?'<button class="btn ghost sm" onclick="upClear(\''+c[0]+'\')">✕ Remove</button>':'')+'</div>'+
      (function(){var g=upGreen(c[0]),last=upLastAt(c[0]);return '<div class="upgo"><button class="btn sm'+(g?' upgreen':'')+'" '+(u.p?'':'disabled ')+'onclick="upSend([\''+c[0]+'\'])">'+(g?'✓ ':'⬆ ')+'Upload '+c[1]+'</button><span class="sub">'+(g?'<b style="color:#1b7f3b">Uploaded at '+fT(g)+'</b> · stays green till '+fT(upPlus(g,30)):last?'Last upload '+fD(last.slice(0,10))+', '+fT(last):'Not uploaded yet')+'</span></div>';})()+
-     (u.busy?'<div class="sub">Reading '+esc(u.file)+'…</div>':u.err?'<div class="err">'+esc(u.err)+'</div>':u.p?'<div class="upok">✓ '+esc(u.file)+' ready</div>'+u.prev:'')+
+     (u.busy?'<div class="sub">Reading '+esc(u.file)+'…'+(u.msg?' '+esc(u.msg):'')+'</div>':u.err?'<div class="err">'+esc(u.err)+'</div>':u.p?'<div class="upok">✓ '+esc(u.file)+' ready</div>'+(c[0]==='ctu'?ctuPrev():u.prev):'')+
      '<div id="upPrev_'+c[0]+'" style="display:none"></div></div>';}).join('')+
-   (function(){var n=UPK.filter(function(c){return UPD[c[0]]&&UPD[c[0]].p;}).length;return '<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" '+(n>1?'':'disabled ')+'onclick="upSend()">⬆ Upload all chosen files'+(n>1?' ('+n+')':'')+'</button><span class="sub">'+(n?'Use each file\'s own Upload button, or upload all chosen files together.':'Choose one, two or all three files.')+'</span></div>';})();}
+   (function(){var n=UPK.filter(function(c){return UPD[c[0]]&&UPD[c[0]].p;}).length;return '<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" '+(n>1?'':'disabled ')+'onclick="upSend()">⬆ Upload all chosen files'+(n>1?' ('+n+')':'')+'</button><span class="sub">'+(n?'Use each file\'s own Upload button, or upload all chosen files together.':'Choose one or more files.')+'</span></div>';})();}
 function upSend(only){var e=$('uEmp').value.trim(),p=$('uPin').value.trim();if(!e||!p){toast('Enter your E-Code and PIN to upload');$('uPin').focus();return;}
   var jobs=[],done=[];
   var want=function(k){return UPD[k]&&UPD[k].p&&(!only||only.indexOf(k)>=0);};
   if(want('sale')){var P=UPD.sale.p;jobs.push(function(){return api('eossUpload',{emp:e,pin:p,agg:P.agg,meta:P.meta,zsAgg:P.zsAgg,zsVals:P.zsVals,at:nowStr()}).then(function(){done.push('Zero Sale & EOSS');UPLAST.sale=nowStr();delete UPD.sale;});});}
   if(want('oms')){var O=UPD.oms.p;jobs.push(function(){return api('ecomUpload',{emp:e,pin:p,snap:O.ecom,at:nowStr()}).then(function(){done.push('ECOM OMS');UPLAST.oms=nowStr();delete UPD.oms;});});}
   if(want('nps')){var N=UPD.nps.p;jobs.push(function(){return api('npsUpload',{emp:e,pin:p,rows:N.nps}).then(function(){done.push('NPS');UPLAST.nps=nowStr();NPSD=null;delete UPD.nps;});});}
+  if(want('ctu')){var C=UPD.ctu.p;var bad=ctuCheck(C.ctu);if(bad){toast(bad);return;}jobs.push(function(){return api('ctuUpload',{emp:e,pin:p,day:C.ctu}).then(function(){done.push('CTU');UPLAST.ctu=nowStr();CTUD=null;delete UPD.ctu;});});}
   if(!jobs.length)return;toast('Uploading…');
   jobs.reduce(function(a,f){return a.then(f);},Promise.resolve()).then(function(){toast('Updated: '+done.join(', '));return refresh();}).then(function(){S.view='upload';render();})
    .catch(function(err){upRender();handleErr(err);if(done.length)toast('Updated: '+done.join(', ')+' – the rest failed: '+(err.message||err));});}

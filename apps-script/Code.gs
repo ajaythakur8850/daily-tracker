@@ -241,6 +241,36 @@ function mtdView_() {
     stores: sl.map(function (k) { return [k, m.stores[k]]; }),
     mcs: ml.map(function (k) { return [k, m.mcs[k][0], m.mcs[k][1], m.mcs[k][2]]; }), rows: rows };
 }
+// CTU (Cash Till Utilization) – one row per date with that day's store × hour grid (JSON); only the latest 7 dates are kept
+function ctuSheet_() {
+  var ss = openSheet_(), sh = ss.getSheetByName('CTU_Data');
+  if (!sh) { sh = ss.insertSheet('CTU_Data'); sh.getRange(1, 1, 1, 4).setValues([['date', 'json', 'at', 'by']]).setFontWeight('bold'); }
+  return sh;
+}
+function ctuDays_() {
+  var v = ctuSheet_().getDataRange().getValues(), o = [];
+  for (var i = 1; i < v.length; i++) { if (!v[i][0]) continue; try { var d = JSON.parse(String(v[i][1])); d.date = ssrDate_(v[i][0]); d.at = String(v[i][2]); d.by = String(v[i][3]); o.push(d); } catch (e) {} }
+  return o;
+}
+function ctuSave_(day, at, by) {
+  var d = String(day.date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('CTU date missing');
+  var st = (day.stores || []).filter(function (r) { return r && /^HJ\d+$/.test(String(r[0])); }).slice(0, 60).map(function (r) {
+    return [String(r[0]), String(r[1] || '').slice(0, 60), (r[2] || []).slice(0, 13).map(function (c) { return c && c.length === 2 ? [Math.max(0, +c[0] || 0), Math.max(0, +c[1] || 0)] : null; }), r[3] == null ? null : +r[3]];
+  });
+  if (!st.length) throw new Error('No CTU store rows');
+  var rec = JSON.stringify({ thru: String(day.thru || '').slice(0, 12), src: String(day.src || '').slice(0, 120), stores: st });
+  var sh = ctuSheet_(), v = sh.getDataRange().getValues(), row = 0;
+  for (var i = 1; i < v.length; i++) if (ssrDate_(v[i][0]) === d) row = i + 1;
+  if (!row) row = sh.getLastRow() + 1;
+  sh.getRange(row, 1, 1, 4).setNumberFormat('@').setValues([[d, rec, at, by]]);
+  // keep the latest 7 dates
+  v = sh.getDataRange().getValues();
+  var ds = []; for (var j = 1; j < v.length; j++) if (v[j][0]) ds.push([ssrDate_(v[j][0]), j + 1]);
+  ds.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+  ds.slice(0, Math.max(0, ds.length - 7)).map(function (x) { return x[1]; }).sort(function (a, b) { return b - a; }).forEach(function (r) { sh.deleteRow(r); });
+  return { date: d, stores: st.length };
+}
 // NPS (daily store-wise survey counts) uploaded from the NPS query-results Excel – one row per date|store, re-upload replaces it
 function npsSheet_() {
   var ss = openSheet_(), sh = ss.getSheetByName('NPS_Data');
@@ -343,6 +373,16 @@ var handle_ = function (req) {
     var so = ssrLoad_(String(req.date || ''));
     // Apps SSR is open to every role (AM, SM, ASM, DM) for all LFL stores.
     return so;
+  }
+  if (req.action === 'ctuLoad') {
+    core.handle({ action: 'me', token: req.token });
+    return { days: ctuDays_() };
+  }
+  if (req.action === 'ctuUpload') {
+    var cv;
+    try { cv = core.handle({ action: 'login', emp: req.emp, pin: req.pin }).user; }
+    catch (e) { throw new Error('Upload not allowed: ' + e.message); }
+    return { ok: true, saved: ctuSave_(req.day || {}, env.now(), cv.name) };
   }
   if (req.action === 'npsLoad') {
     core.handle({ action: 'me', token: req.token });

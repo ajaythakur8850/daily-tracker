@@ -125,6 +125,7 @@ html.standalone .instBtn{display:none!important}
 .sortth{cursor:pointer;user-select:none;white-space:nowrap}.sortth .ar{font-size:10px;color:#8aa0b6;margin-left:3px}.sortth.on{color:#0068A9}.sortth.on .ar{color:#C2006F}.sortth:hover{background:#e2eef8}
 .ctut th,.ctut td{text-align:center;white-space:nowrap}.ctut td.ctuo{background:#e3f4e8;color:#1e6b34}.ctut td.ctub{background:#f8c9c4;color:#a1170f;font-weight:800}.ctut .ctun{background:#f6f7f9;color:#b0b6bf}.ctuchip{display:inline-block;padding:2px 8px;border-radius:6px;font-weight:800}.ctuleg{font-size:12px}.pwt.ctut td,.pwt.ctut th{border-right:0}
 .ctupt th,.ctupt td{text-align:center;white-space:nowrap;padding:3px 4px}.ctuin{width:52px;padding:4px;text-align:center;border:1px solid #cfd8e3;border-radius:5px;font-size:13px}.ctuin.chk{background:#fff1b8;border-color:#e0a800}
+.ctcall{display:inline-block;padding:4px 10px;border-radius:16px;background:#e3f4e8;color:#145c2a;font-weight:800;text-decoration:none;white-space:nowrap}.ctcall:active{background:#c9ecd3}.top .arow2.ctrow{justify-content:center;gap:16px}
 .fltbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.chipbtn{border:1px solid #cfd8e3;background:#fff;border-radius:16px;padding:5px 11px;font-size:12px;font-weight:600;color:#36506b;cursor:pointer;min-height:30px}.chipbtn.on{background:#0068A9;border-color:#0068A9;color:#fff}
 body.snapping .sortth .ar{display:none}
 .capbanner{background:#0068A9;color:#fff;font-weight:900;font-size:20px;letter-spacing:.02em;padding:10px 14px;border-radius:8px;margin-bottom:10px;text-align:left}
@@ -237,7 +238,7 @@ body.snapping #ssrSnap{width:1240px;padding:14px;background:#fff}body.snapping #
       <button class="btn ghost sm hidden" id="teamBtn" onclick="openTeam()">Team PINs</button>
       <button class="btn ghost sm" onclick="logout()">Sign out</button>
       </div>
-      <div class="arow2"><button class="btn sm upmini" id="upBtn" onclick="go('upload')">⬆ Upload</button><button class="instlink instBtn" onclick="installApp()">📲 Install app</button></div></div>
+      <div class="arow2"><button class="btn sm upmini" id="upBtn" onclick="go('upload')">⬆ Upload</button><button class="instlink instBtn" onclick="installApp()">📲 Install app</button><button class="instlink hidden" id="ctBtn" onclick="openContacts()">📇 MGT Contacts</button></div></div>
   </div>
   <nav class="tabs" id="tabs" aria-label="Sections"></nav>
   <div id="view"></div>
@@ -268,7 +269,8 @@ var STOCK_VERSION = '8dec';
 var DEC_VERSION = '5dec-1';
 var NPS_VERSION = '6dec-1';
 var CTU_VERSION = '10dec-2';
-var TPA_VERSION = '10dec-1';       // daily sell-thru target = 5% of opening EOSS stock qty
+var TPA_VERSION = '10dec-1';
+var CT_VERSION = '10dec-1';       // daily sell-thru target = 5% of opening EOSS stock qty
 /* ==================== */
 </script>
 <script></script>
@@ -668,7 +670,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261210183000';
+var APP_BUILD='20261210193000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -681,7 +683,7 @@ function showApp(){$('loginView').classList.add('hidden');$('appView').classList
   refresh();}
 function refresh(){
   return api('eossLoad').then(function(d){return (BUILT.eoss&&BUILT.zs?Promise.resolve():loadStock(d.key)).then(function(){return d;});}).then(function(d){
-    ctuSplit(d);S.data=d;S.user=d.user;ls('dt_usr',JSON.stringify({name:d.user.name,role:d.user.role}));
+    ctuSplit(d);S.data=d;S.user=d.user;try{ctHeader();if(location.hash==='#contacts'&&ctOk()&&S.view!=='contacts'){S.view='contacts';}}catch(e){}ls('dt_usr',JSON.stringify({name:d.user.name,role:d.user.role}));
     $('whoName').textContent=fDay(todayStr());
     $('whoRole').textContent=d.user.role==='AM'?'AM · all stores':(d.user.role+' · '+d.user.store);
     $('teamBtn').classList.toggle('hidden',d.user.role!=='AM');
@@ -1326,6 +1328,40 @@ function vTpaWeek(D){var ds=D.days.map(function(x){return x.date;}),codes={};D.d
    '<div class="glass pad" id="snapArea"><div class="snaphead"><b>3PA · STORE-WISE · LAST '+ds.length+' DAY'+(ds.length>1?'S':'')+' · '+fD(ds[0]).toUpperCase()+(ds.length>1?' – '+fD(ds[ds.length-1]).toUpperCase():'')+'</b><span>Availability % by day</span><span class="npstgt">🎯 Every post filled (100%)</span></div>'+tpaSortBar()+
    '<div class="tw"><table class="pwt ctut">'+th+'<tbody>'+body+'</tbody></table></div>'+
    '<div class="sub" style="margin-top:6px">Each cell = that day\'s availability % (all categories) and the gap. Sorted as chosen above. The latest upload of a day replaces that day.</div></div>';}
+// ===== MGT Contacts – DEMO: AM only until approved. Opens in a new tab (#contacts); tap a number to dial. =====
+var CTD=null,CTERR='',CTLOAD=null,CTP={r:'',s:'',q:''};
+function ctOk(){return !!(S.user&&S.user.role==='AM');}
+// demo header: Upload sits with Change PIN; Install app and MGT Contacts share the row below
+function ctHeader(){var ok=ctOk(),b=$('ctBtn'),u=$('upBtn'),row=document.querySelector('.top .arow'),row2=document.querySelector('.top .arow2');if(!b||!u||!row||!row2)return;
+  b.classList.toggle('hidden',!ok);if(ok&&u.parentNode!==row){row.insertBefore(u,row.firstChild);row2.classList.add('ctrow');}}
+function openContacts(){var w=null;try{w=window.open(location.pathname+'#contacts','_blank');}catch(e){}if(!w){S.view='contacts';render();window.scrollTo(0,0);}}
+function loadContacts(){if(CTD||CTLOAD)return;var key=S.data&&S.data.key;if(!key){CTERR='Contacts open only on the live portal after sign-in.';return;}
+  CTLOAD=fetch('contacts.enc?v='+CT_VERSION,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('file missing');return r.arrayBuffer();}).then(function(buf){var b=new Uint8Array(buf);
+      return crypto.subtle.importKey('raw',b64bytes(key),'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));});})
+   .then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}).then(function(t){CTD=JSON.parse(t);})
+   .catch(function(e){CTERR='Could not open contacts: '+(e.message||e);}).then(function(){CTLOAD=null;if(S.view==='contacts')render();});}
+function ctDesig(p){return p[2]==='DM'?(p[4]?'DM '+p[4]:'DM'):p[2];}
+var CT_ORDER=['AM','SM','ASM','DM Apps','DM FMCG','DM Non Apps','DM'];
+function ctTel(ph){var d=String(ph||'').replace(/\D/g,'');if(d.length>10)d=d.slice(-10);return d.length===10?d:'';}
+function renderContacts(){
+  $('homeBtn').classList.remove('hidden');$('upBtn').classList.add('hidden');$('trkName').textContent='MGT Contacts';$('tabs').classList.add('hidden');
+  if(!ctOk()){$('view').innerHTML='<div class="glass pad">Contacts are coming soon.</div>';return;}
+  if(!CTD){loadContacts();if(!CTD){$('view').innerHTML='<div class="glass pad">'+(CTERR?esc(CTERR):'Opening contacts…')+'</div>';return;}}
+  var SN={};CTU_ST.forEach(function(x){SN[x[0]]=x[1];});
+  var P=CTD.people.map(function(p){return {emp:p[0],name:p[1],des:ctDesig(p),store:p[3],ph:ctTel(p[5])};});
+  var des=CT_ORDER.filter(function(d){return P.some(function(p){return p.des===d;});}),sts=Object.keys(SN).filter(function(k){return P.some(function(p){return p.store===k;});});
+  var L=P.filter(function(p){return (!CTP.r||p.des===CTP.r)&&(!CTP.s||p.store===CTP.s)&&(!CTP.q||(p.name+' '+p.emp+' '+p.store+' '+(SN[p.store]||'')).toLowerCase().indexOf(CTP.q.toLowerCase())>=0);})
+    .sort(function(a,b){return (a.store||'').localeCompare(b.store||'')||CT_ORDER.indexOf(a.des)-CT_ORDER.indexOf(b.des)||a.name.localeCompare(b.name);});
+  var chips='<div class="fltbar"><span class="sub">Designation:</span>'+[['','All ('+P.length+')']].concat(des.map(function(d){return [d,d+' ('+P.filter(function(p){return p.des===d;}).length+')'];})).map(function(o){return '<button class="chipbtn'+(CTP.r===o[0]?' on':'')+'" onclick="CTP.r=\''+o[0]+'\';render()">'+esc(o[1])+'</button>';}).join('')+'</div>';
+  var ssel='<select aria-label="Store" onchange="CTP.s=this.value;render()" style="width:auto"><option value="">All stores</option>'+sts.map(function(k){return '<option value="'+k+'"'+(CTP.s===k?' selected':'')+'>'+k+' '+esc(SN[k])+'</option>';}).join('')+'</select>';
+  var srch='<input type="search" placeholder="Search name, E-Code or store" value="'+esc(CTP.q)+'" oninput="CTP.q=this.value;clearTimeout(window.__ctq);window.__ctq=setTimeout(function(){render();var i=document.querySelector(\'#ctSearch\');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)" id="ctSearch" style="width:auto;min-width:220px">';
+  var noph=P.filter(function(p){return !p.ph;}).length;
+  var body=L.map(function(p){return '<tr><td><b>'+esc(p.store||'Region')+'</b></td><td style="text-align:left">'+esc(p.store?(SN[p.store]||''):'All stores')+'</td><td style="text-align:left"><b>'+esc(p.name)+'</b></td><td><span class="ctuchip" style="background:#e8f0fb;color:#0b4f8a">'+esc(p.des)+'</span></td><td>'+esc(p.emp)+'</td><td>'+(p.ph?'<a class="ctcall" href="tel:+91'+p.ph+'">📞 '+p.ph.slice(0,5)+' '+p.ph.slice(5)+'</a>':'<span class="sub">number not added</span>')+'</td></tr>';}).join('');
+  return $('view').innerHTML='<div class="toolbar"><span class="chip" style="background:#fff4d6;color:#8a5a00">DEMO – visible to AM only</span><span class="sub">'+L.length+' of '+P.length+' people</span></div>'+
+   (noph?'<div class="glass pad" style="margin-bottom:10px;background:#fff8e6;border:1px solid #f0d58a"><b>'+noph+' of '+P.length+' phone numbers not added yet.</b> Names, designations and stores come from the portal users list; phone numbers will appear (tap to call) once the contact list with mobile numbers is added.</div>':'')+
+   '<div class="glass pad"><div class="snaphead"><b>MGT CONTACTS · R5-C JHARKHAND</b><span>Tap a number to call</span></div>'+chips+
+   '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><label class="sub">Store '+ssel+'</label>'+srch+(CTP.r||CTP.s||CTP.q?'<button class="btn ghost sm" onclick="CTP={r:\'\',s:\'\',q:\'\'};render()">✕ Clear</button>':'')+'</div>'+
+   '<div class="tw"><table class="pwt ctut"><thead><tr class="g2"><th>Site</th><th style="text-align:left">Store</th><th style="text-align:left">Name</th><th>Designation</th><th>E-Code</th><th>Phone</th></tr></thead><tbody>'+(body||'<tr><td colspan="6" class="sub" style="text-align:center;padding:14px">No one matches this filter.</td></tr>')+'</tbody></table></div></div>';}
 function decCard(){return '<button class="tile glass" onclick="openDec()"><div class="ic" style="background:#D9730D"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M14 13h3M14 17h3"/></svg></div><h3>Dec\'25 Reports</h3><p>Last year\'s December Apps, GM and FMCG sale, FMCG bulk (retail &amp; SAP) and E-Com sale: division, MC, article and MRP wise.</p></button>';}
 function openDec(v){S.view=v||'dapps';DP.open={};if(DP.day===''){var t=todayStr();DP.day=t.slice(5,7)==='12'?String(+t.slice(8,10)):'1';}render();window.scrollTo(0,0);}
 function decQ(D,x){return (D.qs||1)>1?x.toLocaleString('en-IN',{maximumFractionDigits:3}):n0(x);}
@@ -1553,6 +1589,7 @@ function render0(){
   if(/^nps/.test(S.view)){renderNps();return;}
   if(/^ctu/.test(S.view)){renderCtu();return;}
   if(/^tpa/.test(S.view)){renderTpa();return;}
+  if(S.view==='contacts'){renderContacts();return;}
   var home=S.view==='home',up=S.view==='upload';$('homeBtn').classList.toggle('hidden',home);$('upBtn').classList.toggle('hidden',!home);
   $('trkName').textContent=home?greetTxt():up?'Upload Files':TRK[MODE].name;$('tabs').classList.toggle('hidden',home||up);
   if(home){$('view').innerHTML=vHome();return;}

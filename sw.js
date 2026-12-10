@@ -1,7 +1,7 @@
 // Daily Tracker service worker: makes the portal installable and opens fast.
 // Pages are fetched fresh when online (so updates show at once); the saved copy is used only offline.
 // Requests to the Google backend are never cached.
-const CACHE = 'daily-tracker-v80';
+const CACHE = 'daily-tracker-v81';
 const DATA = 'daily-tracker-data';   // kept across app updates; one copy per file
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });

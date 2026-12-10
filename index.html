@@ -149,6 +149,7 @@ button,input,select,textarea{font-family:inherit}
 .top .acts{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
 .upslot{border:1px solid #dfe5ee;border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fff;min-width:0}.upgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:start}@media(max-width:760px){.upgrid{grid-template-columns:1fr}}.upgrid .upr{flex-wrap:wrap}.upgrid .upr input[type=file]{max-width:100%}.upslot.ok{border-color:#57CA08;background:#f6fff0}.upslot.bad{border-color:#F4705E}.upslot .uph{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}.upslot .uph b{font-size:16px;color:var(--blue)}.upslot .upr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.upslot .upr input{max-width:300px}.upok{font-weight:800;color:#1b7f3b;margin:8px 0 4px}.upslot .kpis{margin-top:6px}
 .upgo{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}.btn.upgreen,.top .btn.upgreen{background:#1b7f3b!important;border-color:#1b7f3b!important;color:#fff!important}.btn.upgreen[disabled]{opacity:1!important;cursor:default}
+body.noup #upBtn,body.hc #ctBtn{display:none!important}
 #staleBar{margin:0 0 10px;padding:7px 12px;border-radius:10px;background:#fff4d6;color:#8a5a00;font-size:13px;font-weight:600}
 #view.booting{pointer-events:none;opacity:.85}
 .top .arow2{display:flex;gap:10px;align-items:center;justify-content:flex-end}.top .upmini{font-size:12px!important;padding:4px 12px!important;min-height:0!important;font-weight:800}
@@ -272,7 +273,7 @@ var DEC_VERSION = '5dec-1';
 var NPS_VERSION = '6dec-1';
 var CTU_VERSION = '10dec-2';
 var TPA_VERSION = '10dec-1';
-var CT_VERSION = '10dec-3';       // daily sell-thru target = 5% of opening EOSS stock qty
+var CT_VERSION = '10dec-4';       // daily sell-thru target = 5% of opening EOSS stock qty
 /* ==================== */
 </script>
 <script></script>
@@ -672,7 +673,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261210233000';
+var APP_BUILD='20261211003000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){if(k!=='daily-tracker-data')caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -685,22 +686,36 @@ function showApp(){$('loginView').classList.add('hidden');$('appView').classList
   refresh();fastOpen();}
 function refresh(){
   if(fast())preStock();
-  return api('eossLoad').then(function(d){fsSave(d);return stockReady(d.key).then(function(){return d;});}).then(function(d){applyData(d,false);
+  return api('eossLoad').then(function(d){trimDays(d);fsSave(d);return stockReady(d.key).then(function(){return d;});}).then(function(d){applyData(d,false);
   }).catch(function(e){$('view').classList.remove('booting');if(S.cached&&!/sign in again|expired/i.test(e&&e.message||''))staleBar('Offline – showing saved data from '+S.cached);else handleErr(e);});
 }
 function applyData(d,cached){
-    ctuSplit(d);S.data=d;S.user=d.user;S.cached=cached?fsWhen(d):false;staleBar(cached?'Showing saved data from '+S.cached+' · updating…':'');
+    trimDays(d);ctuSplit(d);S.data=d;S.user=d.user;roleClasses();S.cached=cached?fsWhen(d):false;staleBar(cached?'Showing saved data from '+S.cached+' · updating…':'');
     try{ctHeader();if(ctOk())loadContacts();if(location.hash==='#contacts'&&ctOk()&&S.view!=='contacts'){S.view='contacts';}}catch(e){}ls('dt_usr',JSON.stringify({name:d.user.name,role:d.user.role}));
     $('whoName').textContent=fDay(todayStr());
-    $('whoRole').textContent=d.user.role==='AM'?'AM · all stores':(d.user.role+' · '+d.user.store);
+    $('whoRole').textContent=d.user.role==='AM'?'AM · all stores':((isHC()?'HC':d.user.role)+' · '+d.user.store);
     $('teamBtn').classList.toggle('hidden',d.user.role!=='AM');
     useMode(MODE);ZC={};var ds=dates();if(!S.date||ds.indexOf(S.date)<0)S.date=ds[ds.length-1]||ST.asOn;
     render();try{if(S.view==='home'&&!cached){ls('dt_home',$('view').innerHTML);}}catch(e){}$('view').classList.remove('booting');
 }
-// ===== FAST OPEN (DEMO: AM only until approved) =====
+// ===== 3-DAY RULE: daily records older than the last 3 days are dropped when data loads (also from the copy saved on the phone) =====
+var KEEP=3;
+function keepFrom(dts){var u={};dts.forEach(function(x){if(x&&x<'2099')u[x]=1;});var k=Object.keys(u).sort();return k.length>KEEP?k[k.length-KEEP]:'';}
+function trimDays(d){try{
+  if(d.ecom&&d.ecom.length){var groups={};d.ecom.forEach(function(x){var g=x.zname&&/^__/.test(x.zname)?x.zname:'oms';(groups[g]=groups[g]||[]).push(x.date);});
+    var cut={};Object.keys(groups).forEach(function(g){cut[g]=keepFrom(groups[g]);});
+    d.ecom=d.ecom.filter(function(x){var g=x.zname&&/^__/.test(x.zname)?x.zname:'oms';return !x.date||String(x.date)>='2099'||String(x.date)>=cut[g];});}
+  if(d.live&&d.live.days){var c=keepFrom(Object.keys(d.live.days).concat([d.live.date]));if(c)Object.keys(d.live.days).forEach(function(k){if(k<c)delete d.live.days[k];});}
+}catch(e){}return d;}
+// ===== ROLES: Upload only for SM and AM; HC sees Live Sale, NPS and CTU only (HC = role DM with dept HC, or role HC) =====
+function isHC(){var u=S.user||{};return String(u.role||'').toUpperCase()==='HC'||String(u.dept||'').toUpperCase()==='HC';}
+function upOk(){var r=String((S.user||{}).role||'').toUpperCase();return r==='AM'||r==='SM';}
+function hcView(v){return v==='home'||/^l(tgt|dash|stores|seg|ssr|msr|gsr|fsr)$/.test(v)||/^nps/.test(v)||/^ctu/.test(v);}
+function roleClasses(){document.body.classList.toggle('noup',!upOk());document.body.classList.toggle('hc',isHC());}
+// ===== FAST OPEN (live for everyone) =====
 // 1) data files are kept on the phone (versioned, so a new file downloads once); 2) the start-up files download
 // while the server is still answering; 3) the last data opens at once from an encrypted copy on this phone, then refreshes.
-function fast(){try{return (JSON.parse(ls('dt_usr')||'{}')||{}).role==='AM';}catch(e){return false;}}
+function fast(){try{return !!(JSON.parse(ls('dt_usr')||'null')||{}).name;}catch(e){return false;}}   // live for everyone
 var PRE={};
 function encFetch(u){if(!fast())return fetch(u,{cache:'no-store'});
   if(!PRE[u])PRE[u]=fetch(u+(u.indexOf('?')<0?'?':'&')+'c=1').then(function(r){if(!r.ok)delete PRE[u];return r;},function(e){delete PRE[u];throw e;});
@@ -806,7 +821,7 @@ function renderEcom(){
   $('view').innerHTML=({edash:eDash,estores:eStores,etrend:eTrend})[S.view](sn,ds);
 }
 function eBar(sn,ds,extra){
-  ds=ds.slice(-7);var sel='<select aria-label="Date" onchange="S.edate=this.value;render()">'+ds.map(function(d){return '<option value="'+d+'"'+(d===S.edate?' selected':'')+'>'+fDay(d)+'</option>';}).join('')+'</select>';
+  ds=ds.slice(-KEEP);var sel='<select aria-label="Date" onchange="S.edate=this.value;render()">'+ds.map(function(d){return '<option value="'+d+'"'+(d===S.edate?' selected':'')+'>'+fDay(d)+'</option>';}).join('')+'</select>';
   return '<div class="toolbar">'+sel+'<span class="sub" style="margin-left:auto">Report for '+fD(sn.date)+' · file '+(sn.fileDate?fD(sn.fileDate)+', ':'')+fT('0000-00-00 '+sn.time)+' · uploaded '+fD(sn.at.slice(0,10))+', '+fT(sn.at)+' by '+esc(sn.by)+'</span>'+(extra?'<span class="snapbtns">'+extra+'</span>':'')+'</div>';
 }
 function eCmp(v,b){if(b==null||v==null)return '';var better=v<=b;return '<span style="color:'+(better?'#1b7f3b':'#d93025')+';font-weight:700">'+(better?'▼ better':'▲ worse')+'</span>';}
@@ -897,7 +912,7 @@ var LBAND=[['#57CA08','#102a00','10% and above'],['#6AF50B','#102a00','0.01% to 
 function lRole(){var u=S.user||{};if(S.lview)return S.lview;return {role:u.role,store:u.store};}
 function lScope(){var r=lRole();return (r.role==='ASM'||r.role==='DM')?(r.store||'-'):null;}
 function lsRaw(){var L=(S.data&&S.data.live)||(typeof LS_DEMO!=='undefined'?LS_DEMO:null);if(L&&S.ldate&&S.ldate!==L.date&&L.days&&L.days[S.ldate])return L.days[S.ldate];return L;}
-function lDates(){var L=S.data&&S.data.live;if(!L)return [];return Object.keys(L.days||{}).concat([L.date]).sort().slice(-7);}
+function lDates(){var L=S.data&&S.data.live;if(!L)return [];return Object.keys(L.days||{}).concat([L.date]).sort().slice(-KEEP);}
 function lIsLatest(sn){var L=S.data&&S.data.live;return !L||sn.date===L.date;}
 function lFull(sn){return sn.time==='23:59';}
 function lTill(sn){return lFull(sn)?'FULL DAY':'TILL '+fT('0000-00-00 '+sn.time);}
@@ -1212,8 +1227,8 @@ function loadCtu(){
       ctuMerge(D,days);CTUD=D;})
    .catch(function(e){CTUERR='Could not open CTU data: '+(e.message||e);}).then(function(){CTULOAD=null;if(/^ctu/.test(S.view))render();});
 }
-// uploaded days (from the Upload page) replace the same date in the base file; only the latest 7 days are shown
-function ctuMerge(D,up){var M={};(D.days||[]).forEach(function(d){M[d.date]=d;});(up||[]).sort(function(a,b){return String(a.at).localeCompare(String(b.at));}).forEach(function(d){if(d&&d.date&&d.stores)M[d.date]=d;});D.days=Object.keys(M).sort().slice(-7).map(function(k){return M[k];});}
+// uploaded days (from the Upload page) replace the same date in the base file; only the latest KEEP (3) days are shown
+function ctuMerge(D,up){var M={};(D.days||[]).forEach(function(d){M[d.date]=d;});(up||[]).sort(function(a,b){return String(a.at).localeCompare(String(b.at));}).forEach(function(d){if(d&&d.date&&d.stores)M[d.date]=d;});D.days=Object.keys(M).sort().slice(-KEEP).map(function(k){return M[k];});}
 // one store-day: hours scored, hours short (tills open < tills needed), adherence %
 function ctuRow(st){var sc=0,sh=0;st[2].forEach(function(c){if(!c)return;sc++;if(c[0]<c[1])sh++;});return {code:st[0],name:st[1],cells:st[2],sc:sc,sh:sh,adh:sc?(sc-sh)/sc*100:(st[3]==null?null:+st[3])};}
 function ctuCol(p){return p==null?['#f1f3f5','#888']:p>=CTU_TGT?['#c9ecd3','#145c2a']:p>=98?['#ffe9a8','#7a5300']:['#f8c9c4','#a1170f'];}
@@ -1221,7 +1236,7 @@ function ctuChip(p){var c=ctuCol(p);return '<span class="ctuchip" style="backgro
 function ctuSort(a,b){var x=a.adh==null?999:a.adh,y=b.adh==null?999:b.adh;return x-y||b.sh-a.sh||a.code.localeCompare(b.code);}
 function renderCtu(){
   $('homeBtn').classList.remove('hidden');$('upBtn').classList.add('hidden');$('trkName').textContent='CTU Tracker';$('tabs').classList.remove('hidden');
-  $('tabs').innerHTML=[['ctu','Day view'],['ctuw','Last 7 days'],['ctus','Weekly score'],['ctuy','Summary'],['ctup','MPOS']].map(function(t){return '<button class="tab'+(S.view===t[0]?' on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';}).join('');
+  $('tabs').innerHTML=[['ctu','Day view'],['ctuw','Last 3 days'],['ctus','Weekly score'],['ctuy','Summary'],['ctup','MPOS']].map(function(t){return '<button class="tab'+(S.view===t[0]?' on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';}).join('');
   if(!ctuDemoOk()){$('view').innerHTML='<div class="glass pad">CTU is coming soon.</div>';return;}
   if(!CTUD){loadCtu();if(!CTUD){$('view').innerHTML='<div class="glass pad">'+(CTUERR?esc(CTUERR):'Opening CTU…')+'</div>';return;}}
   if(!CTUD.days||!CTUD.days.length){$('view').innerHTML='<div class="glass pad">No CTU data yet.</div>';return;}
@@ -1259,7 +1274,7 @@ function vCtuWeek(D){
   var dl=R.daily,ds=dl.dates.slice(),snap={};
   // days after the report (from hourly snapshots) are added as adherence only
   (D.days||[]).forEach(function(d){if(d.date>ds[ds.length-1]){snap[d.date]={};d.stores.forEach(function(st){var r=ctuRow(st);snap[d.date][r.code]=r.adh==null?null:r.adh/100;});ds.push(d.date);}});
-  ds=ds.slice(-7);
+  ds=ds.slice(-KEEP);
   var val=function(code,d){var i=dl.dates.indexOf(d);if(i>=0){var o=code?dl.stores[code]:dl.india;return o?o[m][i]:null;}return m==='adh'&&snap[d]&&code?snap[d][code]:null;};
   var rows=Object.keys(dl.stores).map(function(c){var a=ds.map(function(d){return val(c,d);});return {code:c,name:dl.stores[c].name,a:a,v:ctuAvg(a)};}).sort(ctuWorst(m));
   var th='<thead><tr class="g2"><th>Site</th><th style="text-align:left">Store</th>'+ds.map(function(d){return '<th>'+fD(d)+'<div class="sub" style="font-weight:500">'+(fDay(d).split(', ')[1]||'').slice(0,3)+'</div></th>';}).join('')+'<th>'+ds.length+'-day avg</th><th>Days off target</th></tr></thead>';
@@ -1317,7 +1332,7 @@ function loadTpa(){if(TPAD||TPALOAD)return;var key=S.data&&S.data.key;if(!key){T
       return crypto.subtle.importKey('raw',b64bytes(key),'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));}).then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}).then(JSON.parse);})
    .then(function(D){var M={};(D.days||[]).forEach(function(d){M[d.date]=d;});
       ((S.data&&S.data.tpaUp)||[]).slice().sort(function(a,b){return String(a.at).localeCompare(String(b.at));}).forEach(function(x){if(x.st&&x.st.day&&x.st.day.stores){var d=x.st.day;d.date=x.date;d.at=x.at;d.by=x.by;M[x.date]=d;}});
-      D.days=Object.keys(M).sort().slice(-7).map(function(k){return M[k];});TPAD=D;})
+      D.days=Object.keys(M).sort().slice(-KEEP).map(function(k){return M[k];});TPAD=D;})
    .catch(function(e){TPAERR='Could not open 3PA data: '+(e.message||e);}).then(function(){TPALOAD=null;if(/^tpa/.test(S.view))render();});}
 // one store: [req, avl] per category -> totals, gap (avl - req) and availability %
 function tpaAgg(c){var o={r:0,a:0};(c||[]).forEach(function(x){if(x){o.r+=x[0];o.a+=x[1];}});o.g=o.a-o.r;o.pct=o.r?o.a/o.r*100:null;return o;}
@@ -1328,7 +1343,7 @@ function tpaSortBar(){var m=TPAP.s||'w',o=[['w','Worst % first'],['b','Best % fi
 function tpaCmp(get,gap){var m=TPAP.s||'w';return function(x,y){var a=get(x),b=get(y);a=a==null?999:a;b=b==null?999:b;if(m==='g')return gap(x)-gap(y)||a-b||x.code.localeCompare(y.code);return (m==='b'?b-a:a-b)||gap(x)-gap(y)||x.code.localeCompare(y.code);};}
 function renderTpa(){
   $('homeBtn').classList.remove('hidden');$('upBtn').classList.add('hidden');$('trkName').textContent='3PA Tracker';$('tabs').classList.remove('hidden');
-  $('tabs').innerHTML=[['tpa','Today'],['tpaw','Last 7 days']].map(function(t){return '<button class="tab'+(S.view===t[0]?' on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';}).join('');
+  $('tabs').innerHTML=[['tpa','Today'],['tpaw','Last 3 days']].map(function(t){return '<button class="tab'+(S.view===t[0]?' on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';}).join('');
   if(!tpaOk()){$('view').innerHTML='<div class="glass pad">3PA is coming soon.</div>';return;}
   if(!TPAD){loadTpa();if(!TPAD){$('view').innerHTML='<div class="glass pad">'+(TPAERR?esc(TPAERR):'Opening 3PA…')+'</div>';return;}}
   if(!TPAD.days.length){$('view').innerHTML='<div class="glass pad">No 3PA file uploaded yet. Upload the 3PA Live Excel on the Upload page.</div>';return;}
@@ -1360,9 +1375,9 @@ function vTpaWeek(D){var ds=D.days.map(function(x){return x.date;}),codes={};D.d
    '<div class="glass pad" id="snapArea"><div class="snaphead"><b>3PA · STORE-WISE · LAST '+ds.length+' DAY'+(ds.length>1?'S':'')+' · '+fD(ds[0]).toUpperCase()+(ds.length>1?' – '+fD(ds[ds.length-1]).toUpperCase():'')+'</b><span>Availability % by day</span><span class="npstgt">🎯 Every post filled (100%)</span></div>'+tpaSortBar()+
    '<div class="tw"><table class="pwt ctut">'+th+'<tbody>'+body+'</tbody></table></div>'+
    '<div class="sub" style="margin-top:6px">Each cell = that day\'s availability % (all categories) and the gap. Sorted as chosen above. The latest upload of a day replaces that day.</div></div>';}
-// ===== MGT Contacts – DEMO: AM only until approved. Opens in the same tab (pre-loaded after sign-in); tap a number to dial. =====
+// ===== MGT Contacts – live for everyone except HC. Opens in the same tab (pre-loaded after sign-in); tap a number to dial. =====
 var CTD=null,CTERR='',CTLOAD=null,CTP={r:'',s:'',q:''};
-function ctOk(){return !!(S.user&&S.user.role==='AM');}
+function ctOk(){return !!(S.user&&!isHC());}   // live for everyone except HC
 // demo header: Upload sits with Change PIN; Install app and MGT Contacts share the row below
 function ctHeader(){var ok=ctOk(),b=$('ctBtn'),u=$('upBtn'),row=document.querySelector('.top .arow'),row2=document.querySelector('.top .arow2');if(!b||!u||!row||!row2)return;
   b.classList.toggle('hidden',!ok);if(ok&&u.parentNode!==row){row.insertBefore(u,row.firstChild);row2.classList.add('ctrow');}}
@@ -1396,7 +1411,7 @@ function renderContacts(){
   var srch='<input type="search" placeholder="Search name, number or store" value="'+esc(CTP.q)+'" oninput="CTP.q=this.value;clearTimeout(window.__ctq);window.__ctq=setTimeout(function(){render();var i=document.querySelector(\'#ctSearch\');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)" id="ctSearch" style="width:auto;min-width:220px">';
   var noph=P.filter(function(p){return !p.ph&&!/^tbh$/i.test(p.name);}).length,vac=P.filter(function(p){return /^tbh$/i.test(p.name);}).length;
   var body=L.map(function(p){return '<tr><td><b>'+esc(p.store||'–')+'</b></td><td style="text-align:left">'+(/^tbh$/i.test(p.name)?'<span class="ctuchip" style="background:#fff4d6;color:#8a5a00">Vacant (TBH)</span>':'<b>'+esc(p.name)+'</b>')+'</td><td><span class="ctuchip" style="background:#e8f0fb;color:#0b4f8a">'+esc(p.des)+'</span></td><td>'+(p.ph?'<a class="ctcall" href="tel:+91'+p.ph+'">📞 '+p.ph.slice(0,5)+' '+p.ph.slice(5)+'</a>':'<span class="sub">'+(/^tbh$/i.test(p.name)?'–':'not added')+'</span>')+'</td><td style="text-align:left">'+esc(SN[p.store]||'')+'</td></tr>';}).join('');
-  return $('view').innerHTML='<div class="toolbar"><span class="chip" style="background:#fff4d6;color:#8a5a00">DEMO – visible to AM only</span><span class="sub">'+L.length+' of '+P.length+' posts'+(vac?' · '+vac+' vacant (TBH)':'')+(C.at?' · list uploaded '+esc(fD(C.at.slice(0,10))+', '+fT(C.at))+(C.by?' by '+esc(C.by):''):'')+'</span></div>'+
+  return $('view').innerHTML='<div class="toolbar"><span class="sub">'+L.length+' of '+P.length+' posts'+(vac?' · '+vac+' vacant (TBH)':'')+(C.at?' · list uploaded '+esc(fD(C.at.slice(0,10))+', '+fT(C.at))+(C.by?' by '+esc(C.by):''):'')+'</span></div>'+
    (noph?'<div class="glass pad" style="margin-bottom:10px;background:#fff8e6;border:1px solid #f0d58a"><b>'+noph+' of '+P.length+' mobile numbers not added yet.</b> Upload the contact list Excel (Site, Name, Designation, Mobile) on the Upload page in the <b>Contacts file</b> box. The numbers then show here and can be tapped to call.</div>':'')+
    '<div class="glass pad"><div class="snaphead"><b>MGT CONTACTS · R5-C JHARKHAND</b><span>Tap a number to call</span></div>'+chips+
    '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><label class="sub">Store '+ssel+'</label>'+srch+(CTP.r||CTP.s||CTP.q?'<button class="btn ghost sm" onclick="CTP={r:\'\',s:\'\',q:\'\'};render()">✕ Clear</button>':'')+'</div>'+
@@ -1585,7 +1600,10 @@ function vDecSum(D,C,st,dy,own,byDate){
 function decCsv(){var t=$('dpTab'),L=[];if(!t)return;t.querySelectorAll('tr').forEach(function(tr){var m=tr.className.match(/d(\d)/),dep=m?+m[1]:0;L.push([].map.call(tr.children,function(c,j){var s=c.textContent.replace(/[⊞⊟]/g,'').trim();if(j===0&&dep)s=Array(dep+1).join('   ')+s;return '"'+s.replace(/"/g,'""')+'"';}).join(','));});
   try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+L.join('\n')],{type:'text/csv'}));a.download=DECSET[S.view].tab.replace(/[^A-Za-z0-9]+/g,'-')+(DP.day&&!DECSET[S.view].bulk?('0'+DP.day).slice(-2)+'-12-2025':'month')+'.csv';document.body.appendChild(a);a.click();a.remove();}catch(e){toast('Download not available here');}}
 function greetTxt(){var hr=new Date().getHours(),fn=String((S.user&&S.user.name)||'').trim().split(/\s+/)[0]||'';fn=fn?fn.charAt(0).toUpperCase()+fn.slice(1).toLowerCase():'';return (hr<12?'Good morning':hr<17?'Good afternoon':'Good evening')+(fn?', '+fn:'');}
-function vHome(){
+// HC home: only the Live Sale, CTU and NPS tiles
+function vHome(){var h=vHome0();if(!isHC())return h;var t=document.createElement('div');t.innerHTML=h;
+  t.querySelectorAll('.tile').forEach(function(b){if(!/^(openLive|openCtu|openNps)\(/.test(b.getAttribute('onclick')||''))b.remove();});return t.innerHTML;}
+function vHome0(){
   var cards=[['zs','#C2006F','<circle cx="8" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3h3l2.4 11.2a1 1 0 0 0 1 .8h9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="17" cy="5" r="3.2" fill="#C2006F"/><text x="17" y="6.5" font-size="4.4" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle" font-family="Arial">0</text>','Clear the Dec zero-sale FMCG article list, store by store. A sold article drops off the list automatically. Daily target: 5% of articles still at zero.'],
                ['eoss','#0068A9','<path d="M12 2v20M4.9 7l14.2 10M4.9 17L19.1 7"/>','Apps EOSS stock sell-thru by qty – Winter (W) and Pre Winter (PW). Daily target: W 5%, PW 3% of opening stock.']];
   var hr=new Date().getHours(),gw=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening',fn=String((S.user&&S.user.name)||'').trim().split(/\s+/)[0]||'',fn2=fn?fn.charAt(0).toUpperCase()+fn.slice(1).toLowerCase():'',lu=lastUpload();
@@ -1603,11 +1621,11 @@ function vHome(){
    soon('Apps Zero Sale Tracker','#7B3FA0',ZIC,'Clear the zero-sale Apps article list, store by store. A sold article drops off the list automatically.'))+
    (BUILT.gz?'<button class="tile glass" onclick="openTracker(\'gz\')"><div class="ic" style="background:#2E7D32"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ZIC+'</svg></div><h3>GM Zero Sale Tracker</h3><p>Clear the Dec zero-sale GM article list, store by store. A sold article drops off the list automatically. Daily target: 5% of articles still at zero.</p></button>':
    soon('GM Zero Sale Tracker','#2E7D32',ZIC,'Clear the zero-sale GM article list, store by store. A sold article drops off the list automatically.'))+
-   (ctuDemoOk()?'<button class="tile glass" onclick="openCtu()"><div class="ic" style="background:#C0392B"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V5h10v6M9 8h6M7 15h2M11 15h2M15 15h2M7 18h10"/></svg></div><h3>CTU</h3><p>Cash Till Utilization – tills open vs needed, store by store and hour by hour, with the last 7 days on record.</p></button>':'')+
+   (ctuDemoOk()?'<button class="tile glass" onclick="openCtu()"><div class="ic" style="background:#C0392B"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V5h10v6M9 8h6M7 15h2M11 15h2M15 15h2M7 18h10"/></svg></div><h3>CTU</h3><p>Cash Till Utilization – tills open vs needed, store by store and hour by hour, with the last 3 days on record.</p></button>':'')+
    ecomCard()+
    (npsDemoOk()?'<button class="tile glass" onclick="openNps()"><div class="ic" style="background:#B8860B"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z"/></svg></div><h3>NPS Tracker</h3><p>Customer Net Promoter Score store by store – month to date and day, worst to best.</p></button>':
    soon('NPS','#B8860B','<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z"/>','Customer Net Promoter Score, store by store.'))+
-   (tpaOk()?'<button class="tile glass" onclick="openTpa()"><div class="ic" style="background:#455A64"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-1a6 6 0 0 1 12 0v1"/><path d="M16 11l2 2 4-4"/></svg></div><h3>3PA</h3><p>3rd Party Attendance – housekeeping, security and promoters available vs required, store by store, with the last 7 days.</p></button>':'')+'</div>';
+   (tpaOk()?'<button class="tile glass" onclick="openTpa()"><div class="ic" style="background:#455A64"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-1a6 6 0 0 1 12 0v1"/><path d="M16 11l2 2 4-4"/></svg></div><h3>3PA</h3><p>3rd Party Attendance – housekeeping, security and promoters available vs required, store by store, with the last 3 days.</p></button>':'')+'</div>';
 }
 var TITLES={dash:'Region Dashboard',stores:'Store-wise',hourly:'Hourly Tracker',divs:'Division-wise',upload:'Upload Sale Excel',store:'Store Detail'};
 function go(v,arg){S.view=v;if(v==='store')S.store=arg;render();window.scrollTo(0,0);}
@@ -1631,7 +1649,7 @@ window.addEventListener('popstate',function(e){var j=e.state&&typeof e.state.nav
 function navReset(){NAV.stack=[];NAV.i=-1;navBtns();}
 
 function render0(){
-  ZC={};
+  ZC={};if(S.data&&isHC()&&!hcView(S.view))S.view='home';if(S.view==='upload'&&S.data&&!upOk())S.view='home';
   if(/^e(dash|stores|trend)$/.test(S.view)){renderEcom();return;}
   if(/^l(tgt|dash|stores|seg|ssr|msr|gsr|fsr)$/.test(S.view)){renderLive();return;}
   if(isDec(S.view)){renderDec();return;}
@@ -1649,7 +1667,7 @@ function render0(){
   $('view').innerHTML=({home:vHome,dash:vDash,stores:vStores,divs:vDivs,upload:vUpload,store:vStore})[S.view]();
 }
 function dateBar(extra){
-  var ds=dates().slice(-7),lu=lastUpload();if(ds.indexOf(S.date)<0&&S.date)ds.push(S.date);
+  var ds=dates().slice(-KEEP),lu=lastUpload();if(ds.indexOf(S.date)<0&&S.date)ds.push(S.date);
   var sel=ds.length?'<select id="dSel" aria-label="Date" onchange="S.date=this.value;render()">'+ds.map(function(d){return '<option value="'+d+'"'+(d===S.date?' selected':'')+'>'+fDay(d)+(zsRep(d)?' – sale report':SALES()[d]?'':' – no upload yet')+'</option>';}).join('')+'</select>':'<b>'+fDay(S.date)+'</b>';
   return '<div class="toolbar">'+sel+'<span class="sub" style="margin-left:auto">'+(lu?'Last update '+fD(lu.at.slice(0,10))+', '+fT(lu.at)+' by '+esc(lu.by):'No sale uploaded yet')+'</span>'+(extra?'<span class="snapbtns">'+extra+'</span>':'')+'</div>';
 }
@@ -1963,7 +1981,7 @@ function upPlus(at,mins){var m=at.match(/(\d{2}):(\d{2})$/),t=+m[1]*60+(+m[2])+m
 function upClear(k){delete UPD[k];upRender();}
 function upRender(){var el=$('upSlots');if(el)el.innerHTML=upSlots();}
 function ctuUpOk(){return !!S.user;}
-function upSlots(){return '<div class="upgrid">'+UPK.filter(function(c){return (c[0]!=='ctu'||ctuUpOk())&&(c[0]!=='tpa'||tpaOk())&&(c[0]!=='cts'||ctOk());}).map(function(c){var u=UPD[c[0]]||{};
+function upSlots(){return '<div class="upgrid">'+UPK.filter(function(c){return (c[0]!=='ctu'||ctuUpOk())&&(c[0]!=='tpa'||tpaOk())&&(c[0]!=='cts'||(S.user&&S.user.role==='AM'));}).map(function(c){var u=UPD[c[0]]||{};
     return '<div class="upslot'+(u.p?' ok':u.err?' bad':'')+'"><div class="uph"><b>'+c[1]+'</b><span class="sub">'+c[2]+'</span>'+'</div>'+
      '<div class="upr"><input type="file" accept="'+(c[0]==='ctu'?'image/*,.jpg,.jpeg,.png,.xlsx,.xls':c[0]==='tpa'||c[0]==='cts'?'.xlsx,.xls':'.xls,.xlsx,.csv,.htm,.html')+'" onchange="upPick(\''+c[0]+'\',this.files[0])"><span class="sub">'+c[3]+'</span>'+(u.file?'<button class="btn ghost sm" onclick="upClear(\''+c[0]+'\')">✕ Remove</button>':'')+'</div>'+
      (function(){var g=upGreen(c[0]),last=upLastAt(c[0]);return '<div class="upgo"><button class="btn sm'+(g?' upgreen':'')+'" '+(u.p?'':'disabled ')+'onclick="upSend([\''+c[0]+'\'])">'+(g?'✓ ':'⬆ ')+'Upload '+c[1]+'</button><span class="sub">'+(g?'<b style="color:#1b7f3b">Uploaded at '+fT(g)+'</b> · stays green till '+fT(upPlus(g,30)):last?'Last upload '+fD(last.slice(0,10))+', '+fT(last):'Not uploaded yet')+'</span></div>';})()+

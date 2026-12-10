@@ -267,7 +267,7 @@ var DAILY_TARGET_PCT = 5;
 var STOCK_VERSION = '8dec';
 var DEC_VERSION = '5dec-1';
 var NPS_VERSION = '6dec-1';
-var CTU_VERSION = '10dec-1';       // daily sell-thru target = 5% of opening EOSS stock qty
+var CTU_VERSION = '10dec-2';       // daily sell-thru target = 5% of opening EOSS stock qty
 /* ==================== */
 </script>
 <script></script>
@@ -667,7 +667,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261210103000';
+var APP_BUILD='20261210130000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -1246,7 +1246,7 @@ function vCtuScore(R){var S2=R.score,cols=S2.cols,st=S2.stores.slice().sort(func
   var tot=function(o,lab){return o?'<tr class="tot"><td>'+esc(o.rank||'')+'</td><td></td><td style="text-align:left">'+esc(lab)+'</td><td style="white-space:nowrap">'+esc(o.status||'')+'</td>'+['adh','amb','red'].map(function(m){return o[m].map(function(p){return ctuPc(p,m,false);}).join('');}).join('')+'</tr>':'';};
   var cnt={a:0,w:0,g:0};st.forEach(function(o){if(/Action/.test(o.status))cnt.a++;else if(/Watch/.test(o.status))cnt.w++;else if(/Good/.test(o.status))cnt.g++;});
   var card=function(l,v,s,c){return '<div class="kpi glass"><span>'+l+'</span><b'+(c?' style="color:'+c+'"':'')+'>'+v+'</b><span>'+s+'</span></div>';};
-  var am=S2.am||{};var kp='<div class="kpis">'+card('AREA RANK',esc(am.rank||'–'),'among AMs (TW)')+card('ADHERENCE TW',am.adh?(am.adh[2]*100).toFixed(1)+'%':'–','LW '+(am.adh?(am.adh[3]*100).toFixed(1)+'%':'–'),am.adh?ctuPctCol(am.adh[2],'adh')[1]:null)+card('⚠ ACTION',cnt.a,'stores','#d93025')+card('WATCH',cnt.w,'stores','#7a5300')+card('★ GOOD',cnt.g,'stores','#1b7f3b')+'</div>';
+  var am=S2.am||{},iT=Math.max(0,cols.indexOf('TW')),iL=Math.max(0,cols.indexOf('LW'));var kp='<div class="kpis">'+card('AREA RANK',esc(am.rank||'–'),'among AMs (TW)')+card('ADHERENCE TW',am.adh?(am.adh[iT]*100).toFixed(1)+'%':'–','LW '+(am.adh?(am.adh[iL]*100).toFixed(1)+'%':'–'),am.adh?ctuPctCol(am.adh[iT],'adh')[1]:null)+card('⚠ ACTION',cnt.a,'stores','#d93025')+card('WATCH',cnt.w,'stores','#7a5300')+card('★ GOOD',cnt.g,'stores','#1b7f3b')+'</div>';
   return '<div class="toolbar"><span class="sub">Week '+esc(R.tw||'')+'</span><span class="snapbtns" style="margin-left:auto"><button class="btn sm" onclick="snapshot(\'snapArea\',\'CTU-Weekly-score\')">📷 Snapshot</button></span></div>'+
    '<div class="glass pad" id="snapArea"><div class="snaphead"><b>CTU · WEEKLY SCORE · '+esc(String(R.tw||'').toUpperCase())+'</b><span>Stores worst to best by rank</span><span class="npstgt">🎯 Adh 100% · busy counters below 5%</span></div>'+kp+
    '<div class="tw"><table class="pwt ctut">'+th+'<tbody>'+body+tot(S2.am,(S2.am&&S2.am.label||'Area')+' (your area)')+tot(S2.zfm,'ZFM '+(S2.zfm&&S2.zfm.label||''))+tot(S2.india,'All India')+'</tbody></table></div>'+
@@ -1732,7 +1732,7 @@ function ctuReadXlsx(f){UPD.ctu={busy:1,file:f.name,msg:'reading the Excel…'};
     var G=function(n){var sh=wb.Sheets[n];if(!sh)throw new Error('This is not the CTU score Excel – sheet "'+n+'" is missing.');return XLSX.utils.sheet_to_json(sh,{header:1,raw:true,defval:null});};
     var nm=function(x){return srTitle(String(x||'').replace(/\s+/g,' ').trim());},num=function(v){return v==null||v===''||isNaN(+v)?null:Math.round(+v*1e5)/1e5;},rows=function(g,a){return g.slice(a).filter(function(r){return r.some(function(x){return x!=null&&x!=='';});});};
     var rep={file:f.name},g,h;
-    g=G('Score');h=g[1];var blk=function(r){return {adh:r.slice(6,10).map(num),amb:r.slice(10,14).map(num),red:r.slice(14,18).map(num)};},sc={cols:h.slice(6,10),stores:[]};
+    g=G('Score');h=g[1];var K=Math.floor((h.length-6)/3),blk=function(r){return {adh:r.slice(6,6+K).map(num),amb:r.slice(6+K,6+2*K).map(num),red:r.slice(6+2*K,6+3*K).map(num)};},sc={cols:h.slice(6,6+K),stores:[]};
     rows(g,2).forEach(function(r){var o=blk(r);if(r[0]==='All India'){o.status=r[5];sc.india=o;}else if(r[0]==='Your view')return;else if(r[1]==null){o.label=r[0];o.rank=r[4];o.status=r[5];sc.zfm=o;}else if(r[2]==null){o.label=r[1];o.rank=r[4];o.status=r[5];sc.am=o;}else{o.code=r[2];o.name=nm(r[3]);o.rank=r[4];o.status=r[5];sc.stores.push(o);}});rep.score=sc;
     g=G('Summary');h=g[1];var sb=function(r){return {adh:r.slice(5,10).map(num),amb:r.slice(10,15).map(num),red:r.slice(15,20).map(num)};},sm={cols:h.slice(5,10),stores:[]};
     rows(g,2).forEach(function(r){var o=sb(r);if(r[0]==='All India')sm.india=o;else if(r[0]==='Your view')return;else if(r[1]==null){o.label=r[0];sm.zfm=o;}else if(r[2]==null){o.label=r[1];sm.am=o;}else{o.code=r[2];o.name=nm(r[3]);sm.stores.push(o);}});rep.summary=sm;

@@ -149,6 +149,7 @@ button,input,select,textarea{font-family:inherit}
 .top .acts{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
 .upslot{border:1px solid #dfe5ee;border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fff;min-width:0}.upgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:start}@media(max-width:760px){.upgrid{grid-template-columns:1fr}}.upgrid .upr{flex-wrap:wrap}.upgrid .upr input[type=file]{max-width:100%}.upslot.ok{border-color:#57CA08;background:#f6fff0}.upslot.bad{border-color:#F4705E}.upslot .uph{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}.upslot .uph b{font-size:16px;color:var(--blue)}.upslot .upr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.upslot .upr input{max-width:300px}.upok{font-weight:800;color:#1b7f3b;margin:8px 0 4px}.upslot .kpis{margin-top:6px}
 .upgo{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}.btn.upgreen,.top .btn.upgreen{background:#1b7f3b!important;border-color:#1b7f3b!important;color:#fff!important}.btn.upgreen[disabled]{opacity:1!important;cursor:default}
+#staleBar{margin:0 0 10px;padding:7px 12px;border-radius:10px;background:#fff4d6;color:#8a5a00;font-size:13px;font-weight:600}
 #view.booting{pointer-events:none;opacity:.85}
 .top .arow2{display:flex;gap:10px;align-items:center;justify-content:flex-end}.top .upmini{font-size:12px!important;padding:4px 12px!important;min-height:0!important;font-weight:800}
 .top .arow{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.top .arow .btn{font-size:12px;padding:5px 12px;min-height:30px}
@@ -525,7 +526,7 @@ function zPre(){return MODE==='gz'?'GM':MODE==='az'?'Apps':'FMCG';}
 function b64bytes(b){var s=atob(b),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
 function loadStock(key){return Promise.all(['eoss','zs'].map(function(m){return loadOne(key,m);})).then(function(r){return Promise.all(ZX.map(function(m){return loadOne(key,m).catch(function(){});})).then(function(){return r;});});}
 function loadOne(key,m){
-  var get=function(f){return fetch(f+'?v='+STOCK_VERSION,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('Stock file missing');return r.arrayBuffer();}).then(function(x){return new Uint8Array(x);});};
+  var get=function(f){return encFetch(f+'?v='+STOCK_VERSION).then(function(r){if(!r.ok)throw new Error('Stock file missing');return r.arrayBuffer();}).then(function(x){return new Uint8Array(x);});};
   var dec=function(kb,b){return crypto.subtle.importKey('raw',kb,'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));});};
   var kp=TRK[m].kf?get(TRK[m].kf).then(function(w){return dec(b64bytes(key),w);}):Promise.resolve(b64bytes(key));
   return Promise.all([kp,get(TRK[m].file)]).then(function(v){return dec(new Uint8Array(v[0]),v[1]);}).then(function(pt){var u=new Uint8Array(pt);if(u[0]===0x1f&&u[1]===0x8b)return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return new TextDecoder().decode(pt);}).then(function(tx){initStock(JSON.parse(tx),m);});
@@ -615,7 +616,7 @@ function doLogin(){
   api('login',{emp:e,pin:p}).then(function(r){S.view='home';S.divStore=null;S.date=null;S.token=r.token;S.user=r.user;ls('eoss_tok2',r.token);ls('dt_usr',JSON.stringify({name:r.user.name,role:r.user.role}));$('lPin').value='';showApp();if(r.mustChange)openPin(true);})
   .catch(function(er){$('lErr').textContent=er.message;}).then(function(){$('lBtn').disabled=false;});
 }
-function logout(){ls('dt_usr',null);ls('dt_home',null);closeTeam();$('teamBtn').classList.add('hidden');navReset();S.view='home';S.lview=null;S.lvsel='';S.ldst='';S.token=null;S.data=null;ls('eoss_tok2',null);$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');}
+function logout(){fsClear();try{if(window.caches)caches.delete('daily-tracker-data');}catch(e){}PRE={};STK=null;S.cached=false;staleBar('');ls('dt_usr',null);ls('dt_home',null);closeTeam();$('teamBtn').classList.add('hidden');navReset();S.view='home';S.lview=null;S.lvsel='';S.ldst='';S.token=null;S.data=null;ls('eoss_tok2',null);$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');}
 function openPin(force){$('pinModal').classList.remove('hidden');$('pErr').textContent='';['pOld','pNew','pNew2'].forEach(function(i){$(i).value='';});$('pinNote').textContent=force?'First sign-in: please set your own PIN (not 1234).':'';$('pCancel').classList.toggle('hidden',!!force);}
 function closePin(){$('pinModal').classList.add('hidden');}
 function savePin(){if($('pNew').value!==$('pNew2').value){$('pErr').textContent='New PINs do not match.';return;}
@@ -671,27 +672,57 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261210223000';
+var APP_BUILD='20261210233000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
-function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
+function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){if(k!=='daily-tracker-data')caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
 setTimeout(checkUpdate,4000);setInterval(checkUpdate,5*60*1000);document.addEventListener('visibilitychange',function(){if(!document.hidden)checkUpdate();});
 function showApp(){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');
   // instant first paint on refresh: greeting + date, and the home tiles from the last visit (tappable once data arrives)
   try{if(!S.user){var cu=JSON.parse(ls('dt_usr')||'null');if(cu)S.user=cu;}}catch(e){}
   $('trkName').textContent=greetTxt();$('whoName').textContent=fDay(todayStr());
   if(!S.data&&S.view==='home'){var h=ls('dt_home');$('view').innerHTML=h||'<div class="glass pad sub">Loading…</div>';$('view').classList.add('booting');}
-  refresh();}
+  refresh();fastOpen();}
 function refresh(){
-  return api('eossLoad').then(function(d){return (BUILT.eoss&&BUILT.zs?Promise.resolve():loadStock(d.key)).then(function(){return d;});}).then(function(d){
-    ctuSplit(d);S.data=d;S.user=d.user;try{ctHeader();if(ctOk())loadContacts();if(location.hash==='#contacts'&&ctOk()&&S.view!=='contacts'){S.view='contacts';}}catch(e){}ls('dt_usr',JSON.stringify({name:d.user.name,role:d.user.role}));
+  if(fast())preStock();
+  return api('eossLoad').then(function(d){fsSave(d);return stockReady(d.key).then(function(){return d;});}).then(function(d){applyData(d,false);
+  }).catch(function(e){$('view').classList.remove('booting');if(S.cached&&!/sign in again|expired/i.test(e&&e.message||''))staleBar('Offline – showing saved data from '+S.cached);else handleErr(e);});
+}
+function applyData(d,cached){
+    ctuSplit(d);S.data=d;S.user=d.user;S.cached=cached?fsWhen(d):false;staleBar(cached?'Showing saved data from '+S.cached+' · updating…':'');
+    try{ctHeader();if(ctOk())loadContacts();if(location.hash==='#contacts'&&ctOk()&&S.view!=='contacts'){S.view='contacts';}}catch(e){}ls('dt_usr',JSON.stringify({name:d.user.name,role:d.user.role}));
     $('whoName').textContent=fDay(todayStr());
     $('whoRole').textContent=d.user.role==='AM'?'AM · all stores':(d.user.role+' · '+d.user.store);
     $('teamBtn').classList.toggle('hidden',d.user.role!=='AM');
     useMode(MODE);ZC={};var ds=dates();if(!S.date||ds.indexOf(S.date)<0)S.date=ds[ds.length-1]||ST.asOn;
-    render();try{if(S.view==='home'){ls('dt_home',$('view').innerHTML);}}catch(e){}$('view').classList.remove('booting');
-  }).catch(function(e){$('view').classList.remove('booting');handleErr(e);});
+    render();try{if(S.view==='home'&&!cached){ls('dt_home',$('view').innerHTML);}}catch(e){}$('view').classList.remove('booting');
 }
+// ===== FAST OPEN (DEMO: AM only until approved) =====
+// 1) data files are kept on the phone (versioned, so a new file downloads once); 2) the start-up files download
+// while the server is still answering; 3) the last data opens at once from an encrypted copy on this phone, then refreshes.
+function fast(){try{return (JSON.parse(ls('dt_usr')||'{}')||{}).role==='AM';}catch(e){return false;}}
+var PRE={};
+function encFetch(u){if(!fast())return fetch(u,{cache:'no-store'});
+  if(!PRE[u])PRE[u]=fetch(u+(u.indexOf('?')<0?'?':'&')+'c=1').then(function(r){if(!r.ok)delete PRE[u];return r;},function(e){delete PRE[u];throw e;});
+  return PRE[u].then(function(r){return r.clone();});}
+function preStock(){try{['eoss','zs'].concat(ZX).forEach(function(m){if(BUILT[m])return;encFetch(TRK[m].file+'?v='+STOCK_VERSION).catch(function(){});if(TRK[m].kf)encFetch(TRK[m].kf+'?v='+STOCK_VERSION).catch(function(){});});}catch(e){}}
+var STK=null;
+function stockReady(key){if(BUILT.eoss&&BUILT.zs)return Promise.resolve();return STK||(STK=loadStock(key).catch(function(e){STK=null;throw e;}));}
+function staleBar(t){var b=$('staleBar');if(!t){if(b)b.remove();return;}if(!b){b=document.createElement('div');b.id='staleBar';var v=$('view');v.parentNode.insertBefore(b,v);}b.textContent=t;}
+// saved copy: gzip + AES-GCM with a key that never leaves this browser (IndexedDB, non-extractable); cleared on sign-out
+var FSDB=null;
+function fsDb(){return FSDB||(FSDB=new Promise(function(res,rej){var r=indexedDB.open('dt_fast',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv');};r.onsuccess=function(){res(r.result);};r.onerror=function(){rej(r.error);};}));}
+function fsOp(mode,fn){return fsDb().then(function(db){return new Promise(function(res,rej){var t=db.transaction('kv',mode),q=fn(t.objectStore('kv'));t.oncomplete=function(){res(q&&q.result);};t.onerror=function(){rej(t.error);};});});}
+function fsKey(){return fsOp('readonly',function(o){return o.get('k');}).then(function(k){if(k)return k;return crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']).then(function(n){return fsOp('readwrite',function(o){o.put(n,'k');}).then(function(){return n;});});});}
+function fsWhen(d){var t=d&&d._at;return t?fD(t.slice(0,10))+', '+fT(t):'last visit';}
+function fsSave(d){if(!fast()||!window.indexedDB||!window.CompressionStream)return;try{var at=nowStr(),who=d.user&&d.user.name;
+  new Response(new Blob([JSON.stringify(d)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function(z){return fsKey().then(function(k){var iv=crypto.getRandomValues(new Uint8Array(12));
+    return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,z).then(function(ct){return fsOp('readwrite',function(o){o.put({iv:iv,ct:ct,at:at,who:who},'d');});});});}).catch(function(){});}catch(e){}}
+function fsLoad(){if(!fast()||!window.indexedDB||!window.DecompressionStream)return Promise.resolve(null);
+  return fsOp('readonly',function(o){return o.get('d');}).then(function(c){if(!c)return null;var u=JSON.parse(ls('dt_usr')||'{}');if(c.who!==u.name)return null;
+    return fsKey().then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:c.iv},k,c.ct);}).then(function(z){return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}).then(function(t){var d=JSON.parse(t);d._at=c.at;return d;});}).catch(function(){return null;});}
+function fsClear(){try{if(window.indexedDB)fsOp('readwrite',function(o){o.clear();}).catch(function(){});}catch(e){}}
+function fastOpen(){if(!fast()||S.data)return;fsLoad().then(function(d){if(!d||S.data)return;return stockReady(d.key).then(function(){if(S.data)return;applyData(d,true);});}).catch(function(){});}
 
 /* ---------- calculations ---------- */
 function SALES(){return Z()?((S.data.zs&&S.data.zs.sales)||{}):S.data.sales;}
@@ -1099,7 +1130,7 @@ function npsDemoOk(){return !!(S.user);}   // live for everyone (all stores)
 function openNps(){if(!npsDemoOk()){toast('NPS is coming soon.');return;}S.view='nps';render();window.scrollTo(0,0);}
 function loadNps(){
   if(NPSD||NPSLOAD)return;var key=S.data&&S.data.key;if(!key){NPSERR='NPS data opens only on the live portal after sign-in.';return;}
-  NPSLOAD=fetch('nps.enc?v='+NPS_VERSION,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('file missing');return r.arrayBuffer();}).then(function(buf){var b=new Uint8Array(buf);
+  NPSLOAD=encFetch('nps.enc?v='+NPS_VERSION).then(function(r){if(!r.ok)throw new Error('file missing');return r.arrayBuffer();}).then(function(buf){var b=new Uint8Array(buf);
     return crypto.subtle.importKey('raw',b64bytes(key),'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));});})
    .then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();})
    .then(function(t){var D=JSON.parse(t);return (API_URL?api('npsLoad',{}).catch(function(){return null;}):Promise.resolve(null)).then(function(u){npsMerge(D,u&&u.rows);NPSD=D;});})
@@ -1171,7 +1202,7 @@ var CTU_DEMO='';
 function openCtu(){if(!ctuDemoOk()){toast('CTU is coming soon.');return;}S.view='ctu';render();window.scrollTo(0,0);}
 function loadCtu(){
   if(CTUD||CTULOAD)return;var key=S.data&&S.data.key;if(!key){CTUERR='CTU data opens only on the live portal after sign-in.';return;}
-  CTULOAD=fetch('ctu.enc?v='+CTU_VERSION,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('file missing');return r.arrayBuffer();}).then(function(buf){var b=new Uint8Array(buf);
+  CTULOAD=encFetch('ctu.enc?v='+CTU_VERSION).then(function(r){if(!r.ok)throw new Error('file missing');return r.arrayBuffer();}).then(function(buf){var b=new Uint8Array(buf);
     return crypto.subtle.importKey('raw',b64bytes(key),'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));});})
    .then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();})
    .then(function(t){var D=JSON.parse(t),U=(S.data&&S.data.ctuUp)||[],days=[];
@@ -1282,7 +1313,7 @@ var TPA_TAG='__3PA__',TPA_CAT=['Housekeeping','Security','Travel Brand Promoter'
 function tpaOk(){return !!S.user;}   // live for everyone (all stores)
 function openTpa(){if(!tpaOk()){toast('3PA is coming soon.');return;}S.view='tpa';render();window.scrollTo(0,0);}
 function loadTpa(){if(TPAD||TPALOAD)return;var key=S.data&&S.data.key;if(!key){TPAERR='3PA data opens only on the live portal after sign-in.';return;}
-  TPALOAD=fetch('tpa.enc?v='+TPA_VERSION,{cache:'no-store'}).then(function(r){if(!r.ok)return null;return r.arrayBuffer();}).then(function(buf){if(!buf)return {cats:TPA_CAT,days:[]};var b=new Uint8Array(buf);
+  TPALOAD=encFetch('tpa.enc?v='+TPA_VERSION).then(function(r){if(!r.ok)return null;return r.arrayBuffer();}).then(function(buf){if(!buf)return {cats:TPA_CAT,days:[]};var b=new Uint8Array(buf);
       return crypto.subtle.importKey('raw',b64bytes(key),'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));}).then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}).then(JSON.parse);})
    .then(function(D){var M={};(D.days||[]).forEach(function(d){M[d.date]=d;});
       ((S.data&&S.data.tpaUp)||[]).slice().sort(function(a,b){return String(a.at).localeCompare(String(b.at));}).forEach(function(x){if(x.st&&x.st.day&&x.st.day.stores){var d=x.st.day;d.date=x.date;d.at=x.at;d.by=x.by;M[x.date]=d;}});
@@ -1337,7 +1368,7 @@ function ctHeader(){var ok=ctOk(),b=$('ctBtn'),u=$('upBtn'),row=document.querySe
   b.classList.toggle('hidden',!ok);if(ok&&u.parentNode!==row){row.insertBefore(u,row.firstChild);row2.classList.add('ctrow');}}
 function openContacts(){loadContacts();S.view='contacts';render();window.scrollTo(0,0);}  // same tab, instant: list is pre-loaded after sign-in; phone Back returns
 function loadContacts(){if(CTD||CTLOAD)return;var key=S.data&&S.data.key;if(!key){CTERR='Contacts open only on the live portal after sign-in.';return;}
-  CTLOAD=fetch('contacts.enc?v='+CT_VERSION,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('file missing');return r.arrayBuffer();}).then(function(buf){var b=new Uint8Array(buf);
+  CTLOAD=encFetch('contacts.enc?v='+CT_VERSION).then(function(r){if(!r.ok)throw new Error('file missing');return r.arrayBuffer();}).then(function(buf){var b=new Uint8Array(buf);
       return crypto.subtle.importKey('raw',b64bytes(key),'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));});})
    .then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}).then(function(t){CTD=JSON.parse(t);})
    .catch(function(e){CTERR='Could not open contacts: '+(e.message||e);}).then(function(){CTLOAD=null;if(S.view==='contacts')render();});}
@@ -1396,7 +1427,7 @@ function loadDec(v){
   if(typeof DEC_RAW!=='undefined'&&DEC_RAW[v]){DEC[v]=decPrep(DEC_RAW[v]);return;}
   var key=S.data&&S.data.key;
   if(!key){DECERR[v]='Dec\'25 data opens only on the live portal after sign-in.';return;}
-  DECLOAD[v]=fetch(DECSET[v].file+'?v='+DEC_VERSION,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('file missing');return r.arrayBuffer();}).then(function(buf){
+  DECLOAD[v]=encFetch(DECSET[v].file+'?v='+DEC_VERSION).then(function(r){if(!r.ok)throw new Error('file missing');return r.arrayBuffer();}).then(function(buf){
     var b=new Uint8Array(buf);
     return crypto.subtle.importKey('raw',b64bytes(key),'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));});
   }).then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}).then(function(t){DEC[v]=decPrep(JSON.parse(t));

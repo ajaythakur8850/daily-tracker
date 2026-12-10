@@ -671,7 +671,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261210220000';
+var APP_BUILD='20261210223000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -684,7 +684,7 @@ function showApp(){$('loginView').classList.add('hidden');$('appView').classList
   refresh();}
 function refresh(){
   return api('eossLoad').then(function(d){return (BUILT.eoss&&BUILT.zs?Promise.resolve():loadStock(d.key)).then(function(){return d;});}).then(function(d){
-    ctuSplit(d);S.data=d;S.user=d.user;try{ctHeader();if(location.hash==='#contacts'&&ctOk()&&S.view!=='contacts'){S.view='contacts';}}catch(e){}ls('dt_usr',JSON.stringify({name:d.user.name,role:d.user.role}));
+    ctuSplit(d);S.data=d;S.user=d.user;try{ctHeader();if(ctOk())loadContacts();if(location.hash==='#contacts'&&ctOk()&&S.view!=='contacts'){S.view='contacts';}}catch(e){}ls('dt_usr',JSON.stringify({name:d.user.name,role:d.user.role}));
     $('whoName').textContent=fDay(todayStr());
     $('whoRole').textContent=d.user.role==='AM'?'AM · all stores':(d.user.role+' · '+d.user.store);
     $('teamBtn').classList.toggle('hidden',d.user.role!=='AM');
@@ -1329,13 +1329,13 @@ function vTpaWeek(D){var ds=D.days.map(function(x){return x.date;}),codes={};D.d
    '<div class="glass pad" id="snapArea"><div class="snaphead"><b>3PA · STORE-WISE · LAST '+ds.length+' DAY'+(ds.length>1?'S':'')+' · '+fD(ds[0]).toUpperCase()+(ds.length>1?' – '+fD(ds[ds.length-1]).toUpperCase():'')+'</b><span>Availability % by day</span><span class="npstgt">🎯 Every post filled (100%)</span></div>'+tpaSortBar()+
    '<div class="tw"><table class="pwt ctut">'+th+'<tbody>'+body+'</tbody></table></div>'+
    '<div class="sub" style="margin-top:6px">Each cell = that day\'s availability % (all categories) and the gap. Sorted as chosen above. The latest upload of a day replaces that day.</div></div>';}
-// ===== MGT Contacts – DEMO: AM only until approved. Opens in a new tab (#contacts); tap a number to dial. =====
+// ===== MGT Contacts – DEMO: AM only until approved. Opens in the same tab (pre-loaded after sign-in); tap a number to dial. =====
 var CTD=null,CTERR='',CTLOAD=null,CTP={r:'',s:'',q:''};
 function ctOk(){return !!(S.user&&S.user.role==='AM');}
 // demo header: Upload sits with Change PIN; Install app and MGT Contacts share the row below
 function ctHeader(){var ok=ctOk(),b=$('ctBtn'),u=$('upBtn'),row=document.querySelector('.top .arow'),row2=document.querySelector('.top .arow2');if(!b||!u||!row||!row2)return;
   b.classList.toggle('hidden',!ok);if(ok&&u.parentNode!==row){row.insertBefore(u,row.firstChild);row2.classList.add('ctrow');}}
-function openContacts(){var w=null;try{w=window.open(location.pathname+'#contacts','_blank');}catch(e){}if(!w){S.view='contacts';render();window.scrollTo(0,0);}}
+function openContacts(){loadContacts();S.view='contacts';render();window.scrollTo(0,0);}  // same tab, instant: list is pre-loaded after sign-in; phone Back returns
 function loadContacts(){if(CTD||CTLOAD)return;var key=S.data&&S.data.key;if(!key){CTERR='Contacts open only on the live portal after sign-in.';return;}
   CTLOAD=fetch('contacts.enc?v='+CT_VERSION,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('file missing');return r.arrayBuffer();}).then(function(buf){var b=new Uint8Array(buf);
       return crypto.subtle.importKey('raw',b64bytes(key),'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));});})

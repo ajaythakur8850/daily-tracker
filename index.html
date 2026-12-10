@@ -270,7 +270,7 @@ var DEC_VERSION = '5dec-1';
 var NPS_VERSION = '6dec-1';
 var CTU_VERSION = '10dec-2';
 var TPA_VERSION = '10dec-1';
-var CT_VERSION = '10dec-1';       // daily sell-thru target = 5% of opening EOSS stock qty
+var CT_VERSION = '10dec-2';       // daily sell-thru target = 5% of opening EOSS stock qty
 /* ==================== */
 </script>
 <script></script>
@@ -670,7 +670,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261210193000';
+var APP_BUILD='20261210200000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -1340,28 +1340,45 @@ function loadContacts(){if(CTD||CTLOAD)return;var key=S.data&&S.data.key;if(!key
       return crypto.subtle.importKey('raw',b64bytes(key),'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));});})
    .then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}).then(function(t){CTD=JSON.parse(t);})
    .catch(function(e){CTERR='Could not open contacts: '+(e.message||e);}).then(function(){CTLOAD=null;if(S.view==='contacts')render();});}
-function ctDesig(p){return p[2]==='DM'?(p[4]?'DM '+p[4]:'DM'):p[2];}
-var CT_ORDER=['AM','SM','ASM','DM Apps','DM FMCG','DM Non Apps','DM'];
+// people: [site, name, designation, mobile]. Base list = contacts.enc; a Contacts file uploaded on the Upload page replaces it.
+var CT_ORDER=['SM','ASM','DM Apps','DM FMCG','DM Non Apps','HC','LOI'],CT_TAG='__CONTACTS__';
 function ctTel(ph){var d=String(ph||'').replace(/\D/g,'');if(d.length>10)d=d.slice(-10);return d.length===10?d:'';}
+function ctPeople(){var U=((S.data&&S.data.ctUp)||[]).filter(function(x){return x.st&&x.st.people;}).sort(function(a,b){return String(a.at).localeCompare(String(b.at));});
+  if(U.length){var u=U[U.length-1];return {people:u.st.people,at:u.at,by:u.by};}return {people:(CTD&&CTD.people)||[]};}
+function ctDesList(P){var o=CT_ORDER.slice();P.forEach(function(p){if(p.des&&o.indexOf(p.des)<0)o.push(p.des);});return o;}
+function ctDownload(){var P=ctPeople().people,SN={};CTU_ST.forEach(function(x){SN[x[0]]=x[1];});
+  var L=[['Site','Store','Name','Designation','Mobile']].concat(P.map(function(p){return [p[0],SN[p[0]]||'',p[1],p[2],p[3]||''];}));
+  ['HC','LOI'].forEach(function(d){if(!P.some(function(p){return p[2]===d;}))L.push(['HJ','',' ',d,'']);});
+  try{var ws=XLSX.utils.aoa_to_sheet(L);ws['!cols']=[{wch:7},{wch:26},{wch:28},{wch:14},{wch:14}];var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Contacts');XLSX.writeFile(wb,'MGT_Contacts.xlsx');}catch(e){toast('Download not available here');}}
 function renderContacts(){
   $('homeBtn').classList.remove('hidden');$('upBtn').classList.add('hidden');$('trkName').textContent='MGT Contacts';$('tabs').classList.add('hidden');
   if(!ctOk()){$('view').innerHTML='<div class="glass pad">Contacts are coming soon.</div>';return;}
   if(!CTD){loadContacts();if(!CTD){$('view').innerHTML='<div class="glass pad">'+(CTERR?esc(CTERR):'Opening contacts…')+'</div>';return;}}
-  var SN={};CTU_ST.forEach(function(x){SN[x[0]]=x[1];});
-  var P=CTD.people.map(function(p){return {emp:p[0],name:p[1],des:ctDesig(p),store:p[3],ph:ctTel(p[5])};});
-  var des=CT_ORDER.filter(function(d){return P.some(function(p){return p.des===d;});}),sts=Object.keys(SN).filter(function(k){return P.some(function(p){return p.store===k;});});
-  var L=P.filter(function(p){return (!CTP.r||p.des===CTP.r)&&(!CTP.s||p.store===CTP.s)&&(!CTP.q||(p.name+' '+p.emp+' '+p.store+' '+(SN[p.store]||'')).toLowerCase().indexOf(CTP.q.toLowerCase())>=0);})
-    .sort(function(a,b){return (a.store||'').localeCompare(b.store||'')||CT_ORDER.indexOf(a.des)-CT_ORDER.indexOf(b.des)||a.name.localeCompare(b.name);});
-  var chips='<div class="fltbar"><span class="sub">Designation:</span>'+[['','All ('+P.length+')']].concat(des.map(function(d){return [d,d+' ('+P.filter(function(p){return p.des===d;}).length+')'];})).map(function(o){return '<button class="chipbtn'+(CTP.r===o[0]?' on':'')+'" onclick="CTP.r=\''+o[0]+'\';render()">'+esc(o[1])+'</button>';}).join('')+'</div>';
+  var SN={};CTU_ST.forEach(function(x){SN[x[0]]=x[1];});var C=ctPeople();
+  var P=C.people.map(function(p){return {store:String(p[0]||'').toUpperCase(),name:p[1],des:p[2],ph:ctTel(p[3])};}).filter(function(p){return p.name&&String(p.name).trim();});
+  var DL=ctDesList(P),cnt=function(d){return P.filter(function(p){return p.des===d;}).length;},sts=Object.keys(SN).filter(function(k){return P.some(function(p){return p.store===k;});});
+  var L=P.filter(function(p){return (!CTP.r||p.des===CTP.r)&&(!CTP.s||p.store===CTP.s)&&(!CTP.q||(p.name+' '+p.ph+' '+p.store+' '+(SN[p.store]||'')).toLowerCase().indexOf(CTP.q.toLowerCase())>=0);})
+    .sort(function(a,b){return (a.store||'').localeCompare(b.store||'')||DL.indexOf(a.des)-DL.indexOf(b.des)||a.name.localeCompare(b.name);});
+  var chips='<div class="fltbar"><span class="sub">Designation:</span>'+[['','All ('+P.length+')']].concat(DL.map(function(d){return [d,d+' ('+cnt(d)+')'];})).map(function(o){return '<button class="chipbtn'+(CTP.r===o[0]?' on':'')+'" onclick="CTP.r=\''+o[0]+'\';render()">'+esc(o[1])+'</button>';}).join('')+'</div>';
   var ssel='<select aria-label="Store" onchange="CTP.s=this.value;render()" style="width:auto"><option value="">All stores</option>'+sts.map(function(k){return '<option value="'+k+'"'+(CTP.s===k?' selected':'')+'>'+k+' '+esc(SN[k])+'</option>';}).join('')+'</select>';
-  var srch='<input type="search" placeholder="Search name, E-Code or store" value="'+esc(CTP.q)+'" oninput="CTP.q=this.value;clearTimeout(window.__ctq);window.__ctq=setTimeout(function(){render();var i=document.querySelector(\'#ctSearch\');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)" id="ctSearch" style="width:auto;min-width:220px">';
+  var srch='<input type="search" placeholder="Search name, number or store" value="'+esc(CTP.q)+'" oninput="CTP.q=this.value;clearTimeout(window.__ctq);window.__ctq=setTimeout(function(){render();var i=document.querySelector(\'#ctSearch\');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)" id="ctSearch" style="width:auto;min-width:220px">';
   var noph=P.filter(function(p){return !p.ph;}).length;
-  var body=L.map(function(p){return '<tr><td><b>'+esc(p.store||'Region')+'</b></td><td style="text-align:left">'+esc(p.store?(SN[p.store]||''):'All stores')+'</td><td style="text-align:left"><b>'+esc(p.name)+'</b></td><td><span class="ctuchip" style="background:#e8f0fb;color:#0b4f8a">'+esc(p.des)+'</span></td><td>'+esc(p.emp)+'</td><td>'+(p.ph?'<a class="ctcall" href="tel:+91'+p.ph+'">📞 '+p.ph.slice(0,5)+' '+p.ph.slice(5)+'</a>':'<span class="sub">number not added</span>')+'</td></tr>';}).join('');
-  return $('view').innerHTML='<div class="toolbar"><span class="chip" style="background:#fff4d6;color:#8a5a00">DEMO – visible to AM only</span><span class="sub">'+L.length+' of '+P.length+' people</span></div>'+
-   (noph?'<div class="glass pad" style="margin-bottom:10px;background:#fff8e6;border:1px solid #f0d58a"><b>'+noph+' of '+P.length+' phone numbers not added yet.</b> Names, designations and stores come from the portal users list; phone numbers will appear (tap to call) once the contact list with mobile numbers is added.</div>':'')+
+  var body=L.map(function(p){return '<tr><td><b>'+esc(p.store||'–')+'</b></td><td style="text-align:left"><b>'+esc(p.name)+'</b></td><td><span class="ctuchip" style="background:#e8f0fb;color:#0b4f8a">'+esc(p.des)+'</span></td><td>'+(p.ph?'<a class="ctcall" href="tel:+91'+p.ph+'">📞 '+p.ph.slice(0,5)+' '+p.ph.slice(5)+'</a>':'<span class="sub">not added</span>')+'</td><td style="text-align:left">'+esc(SN[p.store]||'')+'</td></tr>';}).join('');
+  return $('view').innerHTML='<div class="toolbar"><span class="chip" style="background:#fff4d6;color:#8a5a00">DEMO – visible to AM only</span><span class="sub">'+L.length+' of '+P.length+' people'+(C.at?' · list uploaded '+esc(fD(C.at.slice(0,10))+', '+fT(C.at))+(C.by?' by '+esc(C.by):''):'')+'</span><span class="snapbtns" style="margin-left:auto"><button class="btn ghost sm" onclick="ctDownload()">⬇ Download list (Excel)</button></span></div>'+
+   (noph?'<div class="glass pad" style="margin-bottom:10px;background:#fff8e6;border:1px solid #f0d58a"><b>'+noph+' of '+P.length+' mobile numbers not added yet.</b> Tap “⬇ Download list”, fill the Mobile column (and add HC / LOI rows), then upload it on the Upload page in the <b>Contacts file</b> box. The numbers then show here and can be tapped to call.</div>':'')+
    '<div class="glass pad"><div class="snaphead"><b>MGT CONTACTS · R5-C JHARKHAND</b><span>Tap a number to call</span></div>'+chips+
    '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><label class="sub">Store '+ssel+'</label>'+srch+(CTP.r||CTP.s||CTP.q?'<button class="btn ghost sm" onclick="CTP={r:\'\',s:\'\',q:\'\'};render()">✕ Clear</button>':'')+'</div>'+
-   '<div class="tw"><table class="pwt ctut"><thead><tr class="g2"><th>Site</th><th style="text-align:left">Store</th><th style="text-align:left">Name</th><th>Designation</th><th>E-Code</th><th>Phone</th></tr></thead><tbody>'+(body||'<tr><td colspan="6" class="sub" style="text-align:center;padding:14px">No one matches this filter.</td></tr>')+'</tbody></table></div></div>';}
+   '<div class="tw"><table class="pwt ctut"><thead><tr class="g2"><th>Site</th><th style="text-align:left">Name</th><th>Designation</th><th>Mobile</th><th style="text-align:left">Store</th></tr></thead><tbody>'+(body||'<tr><td colspan="5" class="sub" style="text-align:center;padding:14px">No one matches this filter.</td></tr>')+'</tbody></table></div></div>';}
+// Contacts file reader (Excel: Site, Name, Designation, Mobile – Store optional)
+function ctsRead(f){UPD.cts={busy:1,file:f.name};upRender();
+  f.arrayBuffer().then(function(buf){var wb=XLSX.read(buf,{type:'array'}),g=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
+    var hi=-1,H=[];for(var i=0;i<Math.min(10,g.length);i++){var r=g[i].map(function(x){return String(x).trim().toLowerCase();});if(r.indexOf('name')>=0){hi=i;H=r;break;}}
+    var col=function(re){for(var j=0;j<H.length;j++)if(re.test(H[j]))return j;return -1;},cS=col(/^site|store code|^st code/),cN=col(/^name/),cD=col(/desig|role/),cM=col(/mobile|phone|contact|number/);
+    if(hi<0||cN<0||cD<0||cM<0)throw new Error('The Contacts file needs Name, Designation and Mobile columns (Site too) – use “⬇ Download list” on the MGT Contacts page.');
+    var P=[];g.slice(hi+1).forEach(function(r){var n=String(r[cN]||'').trim();if(!n)return;var st=cS>=0?String(r[cS]||'').toUpperCase().replace(/\s/g,''):'';if(!/^HJ\d+$/.test(st))st='';P.push([st,n,String(r[cD]||'').trim(),ctTel(r[cM])]);});
+    if(!P.length)throw new Error('No names found in this file.');UPD.cts={p:{people:P},file:f.name};upRender();})
+  .catch(function(e){UPD.cts={err:(e&&e.message)||String(e),file:f.name};upRender();});}
+function ctsPrevH(){var P=UPD.cts.p.people,ph=P.filter(function(p){return p[3];}).length;return '<div class="sub" style="margin:6px 0">'+P.length+' people · '+ph+' with a mobile number. Uploading replaces the whole contact list.</div>';}
 function decCard(){return '<button class="tile glass" onclick="openDec()"><div class="ic" style="background:#D9730D"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M14 13h3M14 17h3"/></svg></div><h3>Dec\'25 Reports</h3><p>Last year\'s December Apps, GM and FMCG sale, FMCG bulk (retail &amp; SAP) and E-Com sale: division, MC, article and MRP wise.</p></button>';}
 function openDec(v){S.view=v||'dapps';DP.open={};if(DP.day===''){var t=todayStr();DP.day=t.slice(5,7)==='12'?String(+t.slice(8,10)):'1';}render();window.scrollTo(0,0);}
 function decQ(D,x){return (D.qs||1)>1?x.toLocaleString('en-IN',{maximumFractionDigits:3}):n0(x);}
@@ -1794,18 +1811,19 @@ function snapDownload(){var a=document.createElement('a');a.href=SNAP.url;a.down
 
 /* ---------- upload (AM / upload team) ---------- */
 var PENDING=null;
-var UPK=[['sale','Sale file','Zero Sale – Apps, GM and FMCG (and Apps Winter EOSS)','0ANALYSIS sale report (.xls)'],['oms','OMS file','ECOM OMS Tracker','Store_wise ECOM file'],['ctu','CTU file','CTU Tracker','CTU screenshot (.jpg / .png) or CTU score Excel (.xlsx)'],['tpa','3PA file','3PA Tracker','3PA Live Excel (.xlsx)'],['nps','NPS file','NPS Tracker','NPS query-results Excel']],UPD={};
+var UPK=[['sale','Sale file','Zero Sale – Apps, GM and FMCG (and Apps Winter EOSS)','0ANALYSIS sale report (.xls)'],['oms','OMS file','ECOM OMS Tracker','Store_wise ECOM file'],['ctu','CTU file','CTU Tracker','CTU screenshot (.jpg / .png) or CTU score Excel (.xlsx)'],['tpa','3PA file','3PA Tracker','3PA Live Excel (.xlsx)'],['nps','NPS file','NPS Tracker','NPS query-results Excel'],['cts','Contacts file','MGT Contacts','Contact list Excel (Site, Name, Designation, Mobile)']],UPD={};
 var UPLAST={};
 function upMins(at){var m=String(at||'').match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);if(!m)return 1e9;return (Date.now()-(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])-19800000))/60000;}
 function upLastAt(k){var a=UPLAST[k]||'';if(k==='sale'){var u=(S.data&&S.data.uploads)||[];if(u.length&&u[u.length-1].at>a)a=u[u.length-1].at;}
   if(k==='oms'){((S.data&&S.data.ecom)||[]).forEach(function(x){if(x.at>a)a=x.at;});}
-  if(k==='nps'&&NPSD&&NPSD.upAt&&NPSD.upAt>a)a=NPSD.upAt;if(k==='ctu'&&CTUD&&CTUD.upAt&&CTUD.upAt>a)a=CTUD.upAt;if(k==='tpa')((S.data&&S.data.tpaUp)||[]).forEach(function(x){if(x.at>a)a=x.at;});return a;}
+  if(k==='nps'&&NPSD&&NPSD.upAt&&NPSD.upAt>a)a=NPSD.upAt;if(k==='ctu'&&CTUD&&CTUD.upAt&&CTUD.upAt>a)a=CTUD.upAt;if(k==='cts')((S.data&&S.data.ctUp)||[]).forEach(function(x){if(x.at>a)a=x.at;});if(k==='tpa')((S.data&&S.data.tpaUp)||[]).forEach(function(x){if(x.at>a)a=x.at;});return a;}
 function upGreen(k){var a=upLastAt(k),m=upMins(a);return m>=0&&m<30?a:'';}
 function upHeadBtn(){var b=$('upBtn');if(!b)return;var g=UPK.some(function(c){return upGreen(c[0]);});b.classList.toggle('upgreen',g);b.title=g?'A file was uploaded in the last 30 minutes':'';}
 setInterval(function(){upHeadBtn();if(S.view==='upload'&&$('upSlots'))upRender();},60000);
 function upKind(P){return P.nps?'nps':P.ecom?'oms':'sale';}
 function upPick(k,f){if(!f)return;UPD[k]={busy:1,file:f.name};upRender();
   if(k==='tpa'){tpaRead(f);return;}
+  if(k==='cts'){ctsRead(f);return;}
   if(k==='ctu'){if(/\.xlsx?$/i.test(f.name))ctuReadXlsx(f);else ctuRead(f);return;}
   // the existing readers write their preview into #upPrev and set PENDING; point them at this slot's box
   var box=$('upPrev_'+k);box.id='upPrev';PENDING=null;readFile(f);
@@ -1832,7 +1850,7 @@ function tpaPrevH(){var P=UPD.tpa.p,ks=Object.keys(P.stores),t=tpaAgg(ks.map(fun
 var CTU_TAG='__CTU__',CTU_RTAG='__CTUREP__';
 function ctuSnap(C,file){if(C.rep)return {date:C.rep.asOf,time:'23:57',file:String(file||'CTU score Excel').slice(0,100),zname:CTU_RTAG,st:{rep:C.rep}};
   var c=C.ctu;return {date:c.date,time:'23:58',file:String(file||'CTU snapshot').slice(0,100),zname:CTU_TAG,st:{day:{date:c.date,thru:c.thru,src:c.src,stores:c.stores}}};}
-function ctuSplit(d){var e=d.ecom||[];d.tpaUp=e.filter(function(x){return x.zname===TPA_TAG;});TPAD=null;e=e.filter(function(x){return x.zname!==TPA_TAG;});d.ctuUp=e.filter(function(x){return x.zname===CTU_TAG||x.zname===CTU_RTAG;});d.ecom=e.filter(function(x){return x.zname!==CTU_TAG&&x.zname!==CTU_RTAG;});CTUD=null;}
+function ctuSplit(d){var e=d.ecom||[];d.ctUp=e.filter(function(x){return x.zname===CT_TAG;});e=e.filter(function(x){return x.zname!==CT_TAG;});d.tpaUp=e.filter(function(x){return x.zname===TPA_TAG;});TPAD=null;e=e.filter(function(x){return x.zname!==TPA_TAG;});d.ctuUp=e.filter(function(x){return x.zname===CTU_TAG||x.zname===CTU_RTAG;});d.ecom=e.filter(function(x){return x.zname!==CTU_TAG&&x.zname!==CTU_RTAG;});CTUD=null;}
 function ctuYmd(s,ref){var MO={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12},m=String(s||'').match(/(\d{1,2})[-\s]([A-Za-z]{3})/);if(!m||!MO[m[2]])return null;var t=ref||todayStr(),y=+t.slice(0,4),mo=MO[m[2]];if(mo>+t.slice(5,7)+1)y--;return y+'-'+pad(mo)+'-'+pad(+m[1]);}
 // read the CTU score Excel (sheets Score, Summary, Store Date-wise, MPOS store-wise, MPOS busy hours) into the CTU report
 function ctuReadXlsx(f){UPD.ctu={busy:1,file:f.name,msg:'reading the Excel…'};upRender();
@@ -1913,11 +1931,11 @@ function upPlus(at,mins){var m=at.match(/(\d{2}):(\d{2})$/),t=+m[1]*60+(+m[2])+m
 function upClear(k){delete UPD[k];upRender();}
 function upRender(){var el=$('upSlots');if(el)el.innerHTML=upSlots();}
 function ctuUpOk(){return !!S.user;}
-function upSlots(){return '<div class="upgrid">'+UPK.filter(function(c){return (c[0]!=='ctu'||ctuUpOk())&&(c[0]!=='tpa'||tpaOk());}).map(function(c){var u=UPD[c[0]]||{};
+function upSlots(){return '<div class="upgrid">'+UPK.filter(function(c){return (c[0]!=='ctu'||ctuUpOk())&&(c[0]!=='tpa'||tpaOk())&&(c[0]!=='cts'||ctOk());}).map(function(c){var u=UPD[c[0]]||{};
     return '<div class="upslot'+(u.p?' ok':u.err?' bad':'')+'"><div class="uph"><b>'+c[1]+'</b><span class="sub">'+c[2]+'</span>'+'</div>'+
-     '<div class="upr"><input type="file" accept="'+(c[0]==='ctu'?'image/*,.jpg,.jpeg,.png,.xlsx,.xls':c[0]==='tpa'?'.xlsx,.xls':'.xls,.xlsx,.csv,.htm,.html')+'" onchange="upPick(\''+c[0]+'\',this.files[0])"><span class="sub">'+c[3]+'</span>'+(u.file?'<button class="btn ghost sm" onclick="upClear(\''+c[0]+'\')">✕ Remove</button>':'')+'</div>'+
+     '<div class="upr"><input type="file" accept="'+(c[0]==='ctu'?'image/*,.jpg,.jpeg,.png,.xlsx,.xls':c[0]==='tpa'||c[0]==='cts'?'.xlsx,.xls':'.xls,.xlsx,.csv,.htm,.html')+'" onchange="upPick(\''+c[0]+'\',this.files[0])"><span class="sub">'+c[3]+'</span>'+(u.file?'<button class="btn ghost sm" onclick="upClear(\''+c[0]+'\')">✕ Remove</button>':'')+'</div>'+
      (function(){var g=upGreen(c[0]),last=upLastAt(c[0]);return '<div class="upgo"><button class="btn sm'+(g?' upgreen':'')+'" '+(u.p?'':'disabled ')+'onclick="upSend([\''+c[0]+'\'])">'+(g?'✓ ':'⬆ ')+'Upload '+c[1]+'</button><span class="sub">'+(g?'<b style="color:#1b7f3b">Uploaded at '+fT(g)+'</b> · stays green till '+fT(upPlus(g,30)):last?'Last upload '+fD(last.slice(0,10))+', '+fT(last):'Not uploaded yet')+'</span></div>';})()+
-     (u.busy?'<div class="sub">Reading '+esc(u.file)+'…'+(u.msg?' '+esc(u.msg):'')+'</div>':u.err?'<div class="err">'+esc(u.err)+'</div>':u.p?'<div class="upok">✓ '+esc(u.file)+' ready</div>'+(c[0]==='ctu'?ctuPrev():c[0]==='tpa'?tpaPrevH():u.prev):'')+
+     (u.busy?'<div class="sub">Reading '+esc(u.file)+'…'+(u.msg?' '+esc(u.msg):'')+'</div>':u.err?'<div class="err">'+esc(u.err)+'</div>':u.p?'<div class="upok">✓ '+esc(u.file)+' ready</div>'+(c[0]==='ctu'?ctuPrev():c[0]==='tpa'?tpaPrevH():c[0]==='cts'?ctsPrevH():u.prev):'')+
      '<div id="upPrev_'+c[0]+'" style="display:none"></div></div>';}).join('')+'</div>'+
    (function(){var n=UPK.filter(function(c){return UPD[c[0]]&&UPD[c[0]].p;}).length;return '<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" '+(n>1?'':'disabled ')+'onclick="upSend()">⬆ Upload all chosen files'+(n>1?' ('+n+')':'')+'</button><span class="sub">'+(n?'Use each file\'s own Upload button, or upload all chosen files together.':'Choose one or more files.')+'</span></div>';})();}
 function upSend(only){var e=$('uEmp').value.trim(),p=$('uPin').value.trim();if(!e||!p){toast('Enter your E-Code and PIN to upload');$('uPin').focus();return;}
@@ -1926,6 +1944,7 @@ function upSend(only){var e=$('uEmp').value.trim(),p=$('uPin').value.trim();if(!
   if(want('sale')){var P=UPD.sale.p;jobs.push(function(){return api('eossUpload',{emp:e,pin:p,agg:P.agg,meta:P.meta,zsAgg:P.zsAgg,zsVals:P.zsVals,at:nowStr()}).then(function(){done.push('Zero Sale & EOSS');UPLAST.sale=nowStr();delete UPD.sale;});});}
   if(want('oms')){var O=UPD.oms.p;jobs.push(function(){return api('ecomUpload',{emp:e,pin:p,snap:O.ecom,at:nowStr()}).then(function(){done.push('ECOM OMS');UPLAST.oms=nowStr();delete UPD.oms;});});}
   if(want('nps')){var N=UPD.nps.p;jobs.push(function(){return api('npsUpload',{emp:e,pin:p,rows:N.nps}).then(function(){done.push('NPS');UPLAST.nps=nowStr();NPSD=null;delete UPD.nps;});});}
+  if(want('cts')){var CP=UPD.cts.p;jobs.push(function(){return api('ecomUpload',{emp:e,pin:p,snap:{date:'2099-12-31',time:'00:01',file:String(UPD.cts.file||'Contacts').slice(0,100),zname:CT_TAG,st:{people:CP.people}},at:nowStr()}).then(function(){done.push('Contacts');UPLAST.cts=nowStr();delete UPD.cts;});});}
   if(want('tpa')){var TP=UPD.tpa.p;jobs.push(function(){return api('ecomUpload',{emp:e,pin:p,snap:{date:TP.date,time:'23:56',file:String(UPD.tpa.file||'3PA file').slice(0,100),zname:TPA_TAG,st:{day:{stores:TP.stores,src:String(UPD.tpa.file||'3PA file')}}},at:nowStr()}).then(function(){done.push('3PA');UPLAST.tpa=nowStr();TPAD=null;delete UPD.tpa;});});}
   if(want('ctu')){var C=UPD.ctu.p;var bad=C.ctu?ctuCheck(C.ctu):'';if(bad){toast(bad);return;}jobs.push(function(){return api('ecomUpload',{emp:e,pin:p,snap:ctuSnap(C,UPD.ctu.file),at:nowStr()}).then(function(){done.push('CTU');UPLAST.ctu=nowStr();CTUD=null;delete UPD.ctu;});});}
   if(!jobs.length)return;toast('Uploading…');

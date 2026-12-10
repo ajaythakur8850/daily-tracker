@@ -37,11 +37,11 @@ input,select{width:100%;padding:10px;border:1px solid #c9d1dc;border-radius:6px;
 .top .t{font-weight:900;color:var(--blue);font-size:26px;line-height:1.15}.top .t .sub{font-size:13px}
 .top .who{margin-left:auto;font-size:12px;text-align:right;color:var(--mut)}
 /* home tiles */
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px}@media(max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.tile{padding:18px;cursor:pointer;text-align:left;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;border:1px solid rgba(255,255,255,.8);transition:transform .15s}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px;max-width:1020px;margin-left:auto;margin-right:auto}@media(max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{padding:14px 15px;cursor:pointer;text-align:left;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;border:1px solid rgba(255,255,255,.8);transition:transform .15s}
 .tile:hover{transform:translateY(-2px)}
-.tile .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;margin-bottom:10px}
-.tile h3{margin:0 0 4px;font-size:17px}.tile p{margin:0;color:var(--mut);font-size:13px;line-height:1.4}
+.tile .ic{width:37px;height:37px;border-radius:10px;display:grid;place-items:center;color:#fff;margin-bottom:8px}.tile .ic svg{width:20px;height:20px}
+.tile h3{margin:0 0 3px;font-size:14.5px}.tile p{margin:0;color:var(--mut);font-size:11.5px;line-height:1.4}
 .strip{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:10px 14px;margin-top:12px;font-size:13px}
 /* kpis */
 .pwt th,.pwt td{text-align:center;white-space:nowrap}.pwt .g1 th{color:#111;font-weight:800;padding:6px}.pwt .gpw{background:#F7A1DA}.pwt .gw{background:#9BD45A}.pwt .gt{background:#2CB8F0}.pwt .gx{background:transparent}.pwt .g2 th{background:#C5DBEF;color:#111}.pwt td.stc{font-weight:700}.pwt td:nth-child(6),.pwt td:nth-child(10),.pwt th:nth-child(6),.pwt th:nth-child(10){border-right:2px solid #c9d6e3}
@@ -87,7 +87,7 @@ body.snapping .glass .sub[style*="margin-top:6px"],body.snapping .glass .sub[sty
 .drop{border:2px dashed #9fb4d3;border-radius:12px;padding:26px;text-align:center;background:#f7faff}
 .modal{position:fixed;inset:0;background:rgba(20,30,60,.45);display:grid;place-items:center;z-index:50;padding:16px}
 .modal .glass{max-width:380px;width:100%;padding:18px}
-@media(max-width:600px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{padding:12px}.tile h3{font-size:14px}.tile p{font-size:12px}.tile .ic{width:36px;height:36px}.kpi b{font-size:21px}.top .t{font-size:22px}}
+@media(max-width:600px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{padding:10px}.tile h3{font-size:12.5px}.tile p{font-size:10.5px}.tile .ic{width:31px;height:31px}.kpi b{font-size:21px}.top .t{font-size:22px}}
 #loginView.lg{position:fixed;inset:0;z-index:50;overflow:auto;background:#F8F9FA;font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,system-ui,Roboto,'Helvetica Neue',Arial,sans-serif;color:#222;display:flex;flex-direction:column}
 .lg-h{background:#0068A9;color:#fff;padding:48px 24px 96px;border-radius:0 0 50% 50%/0 0 48px 48px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 .lg-logo{background:#EC008C;color:#fff;font-weight:900;font-size:20px;letter-spacing:.06em;padding:10px 18px;border-radius:0 10px}
@@ -668,7 +668,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261210170000';
+var APP_BUILD='20261210180000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -1272,11 +1272,11 @@ function vCtuMpos(R){var M=R.mpos,ds=M.dates;
    '<div class="glass pad" id="snapArea"><div class="snaphead"><b>CTU · MPOS STORE-WISE · '+fD(ds[0]).toUpperCase()+' – '+fD(ds[ds.length-1]).toUpperCase()+'</b><span>Stores with MPOS devices, fewest bills a day first</span></div>'+
    '<div class="tw"><table class="pwt ctut">'+th+'<tbody>'+body+'</tbody></table></div>'+bt+
    '<div class="sub" style="margin-top:6px">Yellow = fewer devices used than the store has. Bills / day in red = below 10 MPOS bills a day. Busy hours = hours when most cash tills were over 12 bills. Source: '+esc(R.file)+'.</div></div>';}
-// ===== 3PA (3rd Party Attendance) tracker – DEMO: AM only until approved =====
+// ===== 3PA (3rd Party Attendance) tracker – live for everyone =====
 // Data: "3PA Live" Excel (sheet Current: Req / Avl per category). Base file tpa.enc + files uploaded on the Upload page
 // (saved in the existing upload store, tagged '__3PA__', one record per date; a later upload replaces that date).
 var TPA_TAG='__3PA__',TPA_CAT=['Housekeeping','Security','Travel Brand Promoter','CDIT Promoter'],TPAP={d:'',s:'w'},TPAD=null,TPAERR='',TPALOAD=null;
-function tpaOk(){return !!(S.user&&S.user.role==='AM');}
+function tpaOk(){return !!S.user;}   // live for everyone (all stores)
 function openTpa(){if(!tpaOk()){toast('3PA is coming soon.');return;}S.view='tpa';render();window.scrollTo(0,0);}
 function loadTpa(){if(TPAD||TPALOAD)return;var key=S.data&&S.data.key;if(!key){TPAERR='3PA data opens only on the live portal after sign-in.';return;}
   TPALOAD=fetch('tpa.enc?v='+TPA_VERSION,{cache:'no-store'}).then(function(r){if(!r.ok)return null;return r.arrayBuffer();}).then(function(buf){if(!buf)return {cats:TPA_CAT,days:[]};var b=new Uint8Array(buf);
@@ -1299,7 +1299,7 @@ function renderTpa(){
   if(!TPAD){loadTpa();if(!TPAD){$('view').innerHTML='<div class="glass pad">'+(TPAERR?esc(TPAERR):'Opening 3PA…')+'</div>';return;}}
   if(!TPAD.days.length){$('view').innerHTML='<div class="glass pad">No 3PA file uploaded yet. Upload the 3PA Live Excel on the Upload page.</div>';return;}
   $('view').innerHTML=(S.view==='tpaw'?vTpaWeek(TPAD):vTpaDay(TPAD));}
-var TPA_DEMO='<span class="chip" style="background:#fff4d6;color:#8a5a00">DEMO – visible to AM only</span>';
+var TPA_DEMO='';
 function tpaGapTd(g){return g<0?'<td style="background:#f8c9c4;color:#a1170f;font-weight:800">'+g+'</td>':'<td>'+(g>0?'+'+g:'0')+'</td>';}
 function vTpaDay(D){var ds=D.days.map(function(x){return x.date;}),d=TPAP.d&&ds.indexOf(TPAP.d)>=0?TPAP.d:ds[ds.length-1],day=D.days[ds.indexOf(d)],C=D.cats||TPA_CAT;
   var R=Object.keys(day.stores).map(function(k){var o=day.stores[k];return {code:k,name:o.n,c:o.c,t:tpaAgg(o.c)};}).sort(tpaCmp(function(r){return r.t.pct;},function(r){return r.t.g;}));
@@ -1519,10 +1519,10 @@ function vHome(){
    (BUILT.gz?'<button class="tile glass" onclick="openTracker(\'gz\')"><div class="ic" style="background:#2E7D32"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ZIC+'</svg></div><h3>GM Zero Sale Tracker</h3><p>Clear the Dec zero-sale GM article list, store by store. A sold article drops off the list automatically. Daily target: 5% of articles still at zero.</p></button>':
    soon('GM Zero Sale Tracker','#2E7D32',ZIC,'Clear the zero-sale GM article list, store by store. A sold article drops off the list automatically.'))+
    (ctuDemoOk()?'<button class="tile glass" onclick="openCtu()"><div class="ic" style="background:#C0392B"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V5h10v6M9 8h6M7 15h2M11 15h2M15 15h2M7 18h10"/></svg></div><h3>CTU</h3><p>Cash Till Utilization – tills open vs needed, store by store and hour by hour, with the last 7 days on record.</p></button>':'')+
-   (tpaOk()?'<button class="tile glass" onclick="openTpa()"><div class="ic" style="background:#455A64"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-1a6 6 0 0 1 12 0v1"/><path d="M16 11l2 2 4-4"/></svg></div><h3>3PA <span class="chip" style="background:#fff4d6;color:#8a5a00;font-size:11px;vertical-align:middle">Demo</span></h3><p>3rd Party Attendance – security guards, housekeeping and promoters: which stores marked attendance today, P / H / A, and the last 7 days.</p></button>':'')+
    ecomCard()+
    (npsDemoOk()?'<button class="tile glass" onclick="openNps()"><div class="ic" style="background:#B8860B"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z"/></svg></div><h3>NPS Tracker</h3><p>Customer Net Promoter Score store by store – month to date and day, worst to best.</p></button>':
-   soon('NPS','#B8860B','<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z"/>','Customer Net Promoter Score, store by store.'))+'</div>';
+   soon('NPS','#B8860B','<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z"/>','Customer Net Promoter Score, store by store.'))+
+   (tpaOk()?'<button class="tile glass" onclick="openTpa()"><div class="ic" style="background:#455A64"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-1a6 6 0 0 1 12 0v1"/><path d="M16 11l2 2 4-4"/></svg></div><h3>3PA</h3><p>3rd Party Attendance – housekeeping, security and promoters available vs required, store by store, with the last 7 days.</p></button>':'')+'</div>';
 }
 var TITLES={dash:'Region Dashboard',stores:'Store-wise',hourly:'Hourly Tracker',divs:'Division-wise',upload:'Upload Sale Excel',store:'Store Detail'};
 function go(v,arg){S.view=v;if(v==='store')S.store=arg;render();window.scrollTo(0,0);}
@@ -1757,7 +1757,7 @@ function snapDownload(){var a=document.createElement('a');a.href=SNAP.url;a.down
 
 /* ---------- upload (AM / upload team) ---------- */
 var PENDING=null;
-var UPK=[['sale','Sale file','Zero Sale – Apps, GM and FMCG (and Apps Winter EOSS)','0ANALYSIS sale report (.xls)'],['oms','OMS file','ECOM OMS Tracker','Store_wise ECOM file'],['nps','NPS file','NPS Tracker','NPS query-results Excel'],['ctu','CTU file','CTU Tracker','CTU screenshot (.jpg / .png) or CTU score Excel (.xlsx)'],['tpa','3PA file','3PA Tracker','3PA Live Excel (.xlsx)']],UPD={};
+var UPK=[['sale','Sale file','Zero Sale – Apps, GM and FMCG (and Apps Winter EOSS)','0ANALYSIS sale report (.xls)'],['oms','OMS file','ECOM OMS Tracker','Store_wise ECOM file'],['ctu','CTU file','CTU Tracker','CTU screenshot (.jpg / .png) or CTU score Excel (.xlsx)'],['tpa','3PA file','3PA Tracker','3PA Live Excel (.xlsx)'],['nps','NPS file','NPS Tracker','NPS query-results Excel']],UPD={};
 var UPLAST={};
 function upMins(at){var m=String(at||'').match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);if(!m)return 1e9;return (Date.now()-(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])-19800000))/60000;}
 function upLastAt(k){var a=UPLAST[k]||'';if(k==='sale'){var u=(S.data&&S.data.uploads)||[];if(u.length&&u[u.length-1].at>a)a=u[u.length-1].at;}

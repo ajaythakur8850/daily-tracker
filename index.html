@@ -126,6 +126,7 @@ html.standalone .instBtn{display:none!important}
 .ctut th,.ctut td{text-align:center;white-space:nowrap}.ctut td.ctuo{background:#e3f4e8;color:#1e6b34}.ctut td.ctub{background:#f8c9c4;color:#a1170f;font-weight:800}.ctut .ctun{background:#f6f7f9;color:#b0b6bf}.ctuchip{display:inline-block;padding:2px 8px;border-radius:6px;font-weight:800}.ctuleg{font-size:12px}.pwt.ctut td,.pwt.ctut th{border-right:0}
 .ctupt th,.ctupt td{text-align:center;white-space:nowrap;padding:3px 4px}.ctuin{width:52px;padding:4px;text-align:center;border:1px solid #cfd8e3;border-radius:5px;font-size:13px}.ctuin.chk{background:#fff1b8;border-color:#e0a800}
 .ctcall{display:inline-block;padding:4px 10px;border-radius:16px;background:#e3f4e8;color:#145c2a;font-weight:800;text-decoration:none;white-space:nowrap}.ctcall:active{background:#c9ecd3}.top .arow2.ctrow{justify-content:center;gap:16px}
+.ctcards{display:none}@media(max-width:700px){.cttbl{display:none}.ctcards{display:block}}.ctcard{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px;border-bottom:1px solid #e6ebf1}.ctcard .ctl{min-width:0}.ctcard .ctl b{font-size:14px}.ctcard .ctcall{flex:0 0 auto}
 .fltbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.chipbtn{border:1px solid #cfd8e3;background:#fff;border-radius:16px;padding:5px 11px;font-size:12px;font-weight:600;color:#36506b;cursor:pointer;min-height:30px}.chipbtn.on{background:#0068A9;border-color:#0068A9;color:#fff}
 body.snapping .sortth .ar{display:none}
 .capbanner{background:#0068A9;color:#fff;font-weight:900;font-size:20px;letter-spacing:.02em;padding:10px 14px;border-radius:8px;margin-bottom:10px;text-align:left}
@@ -270,7 +271,7 @@ var DEC_VERSION = '5dec-1';
 var NPS_VERSION = '6dec-1';
 var CTU_VERSION = '10dec-2';
 var TPA_VERSION = '10dec-1';
-var CT_VERSION = '10dec-2';       // daily sell-thru target = 5% of opening EOSS stock qty
+var CT_VERSION = '10dec-3';       // daily sell-thru target = 5% of opening EOSS stock qty
 /* ==================== */
 </script>
 <script></script>
@@ -670,7 +671,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261210200000';
+var APP_BUILD='20261210210000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -1341,11 +1342,11 @@ function loadContacts(){if(CTD||CTLOAD)return;var key=S.data&&S.data.key;if(!key
    .then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}).then(function(t){CTD=JSON.parse(t);})
    .catch(function(e){CTERR='Could not open contacts: '+(e.message||e);}).then(function(){CTLOAD=null;if(S.view==='contacts')render();});}
 // people: [site, name, designation, mobile]. Base list = contacts.enc; a Contacts file uploaded on the Upload page replaces it.
-var CT_ORDER=['SM','ASM','DM Apps','DM FMCG','DM Non Apps','HC','LOI'],CT_TAG='__CONTACTS__';
+var CT_ORDER=['SM','ASM','DM Apps','DM FMCG','DM GM','DM Non Apps','HC','LOI'],CT_TAG='__CONTACTS__';
 function ctTel(ph){var d=String(ph||'').replace(/\D/g,'');if(d.length>10)d=d.slice(-10);return d.length===10?d:'';}
 function ctPeople(){var U=((S.data&&S.data.ctUp)||[]).filter(function(x){return x.st&&x.st.people;}).sort(function(a,b){return String(a.at).localeCompare(String(b.at));});
   if(U.length){var u=U[U.length-1];return {people:u.st.people,at:u.at,by:u.by};}return {people:(CTD&&CTD.people)||[]};}
-function ctDesList(P){var o=CT_ORDER.slice();P.forEach(function(p){if(p.des&&o.indexOf(p.des)<0)o.push(p.des);});return o;}
+function ctDesList(P){var o=CT_ORDER.filter(function(d){return P.some(function(p){return p.des===d;});});P.forEach(function(p){if(p.des&&o.indexOf(p.des)<0)o.push(p.des);});return o;}
 function ctDownload(){var P=ctPeople().people,SN={};CTU_ST.forEach(function(x){SN[x[0]]=x[1];});
   var L=[['Site','Store','Name','Designation','Mobile']].concat(P.map(function(p){return [p[0],SN[p[0]]||'',p[1],p[2],p[3]||''];}));
   ['HC','LOI'].forEach(function(d){if(!P.some(function(p){return p[2]===d;}))L.push(['HJ','',' ',d,'']);});
@@ -1362,13 +1363,13 @@ function renderContacts(){
   var chips='<div class="fltbar"><span class="sub">Designation:</span>'+[['','All ('+P.length+')']].concat(DL.map(function(d){return [d,d+' ('+cnt(d)+')'];})).map(function(o){return '<button class="chipbtn'+(CTP.r===o[0]?' on':'')+'" onclick="CTP.r=\''+o[0]+'\';render()">'+esc(o[1])+'</button>';}).join('')+'</div>';
   var ssel='<select aria-label="Store" onchange="CTP.s=this.value;render()" style="width:auto"><option value="">All stores</option>'+sts.map(function(k){return '<option value="'+k+'"'+(CTP.s===k?' selected':'')+'>'+k+' '+esc(SN[k])+'</option>';}).join('')+'</select>';
   var srch='<input type="search" placeholder="Search name, number or store" value="'+esc(CTP.q)+'" oninput="CTP.q=this.value;clearTimeout(window.__ctq);window.__ctq=setTimeout(function(){render();var i=document.querySelector(\'#ctSearch\');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)" id="ctSearch" style="width:auto;min-width:220px">';
-  var noph=P.filter(function(p){return !p.ph;}).length;
-  var body=L.map(function(p){return '<tr><td><b>'+esc(p.store||'–')+'</b></td><td style="text-align:left"><b>'+esc(p.name)+'</b></td><td><span class="ctuchip" style="background:#e8f0fb;color:#0b4f8a">'+esc(p.des)+'</span></td><td>'+(p.ph?'<a class="ctcall" href="tel:+91'+p.ph+'">📞 '+p.ph.slice(0,5)+' '+p.ph.slice(5)+'</a>':'<span class="sub">not added</span>')+'</td><td style="text-align:left">'+esc(SN[p.store]||'')+'</td></tr>';}).join('');
-  return $('view').innerHTML='<div class="toolbar"><span class="chip" style="background:#fff4d6;color:#8a5a00">DEMO – visible to AM only</span><span class="sub">'+L.length+' of '+P.length+' people'+(C.at?' · list uploaded '+esc(fD(C.at.slice(0,10))+', '+fT(C.at))+(C.by?' by '+esc(C.by):''):'')+'</span><span class="snapbtns" style="margin-left:auto"><button class="btn ghost sm" onclick="ctDownload()">⬇ Download list (Excel)</button></span></div>'+
+  var noph=P.filter(function(p){return !p.ph&&!/^tbh$/i.test(p.name);}).length,vac=P.filter(function(p){return /^tbh$/i.test(p.name);}).length;
+  var body=L.map(function(p){return '<tr><td><b>'+esc(p.store||'–')+'</b></td><td style="text-align:left">'+(/^tbh$/i.test(p.name)?'<span class="ctuchip" style="background:#fff4d6;color:#8a5a00">Vacant (TBH)</span>':'<b>'+esc(p.name)+'</b>')+'</td><td><span class="ctuchip" style="background:#e8f0fb;color:#0b4f8a">'+esc(p.des)+'</span></td><td>'+(p.ph?'<a class="ctcall" href="tel:+91'+p.ph+'">📞 '+p.ph.slice(0,5)+' '+p.ph.slice(5)+'</a>':'<span class="sub">'+(/^tbh$/i.test(p.name)?'–':'not added')+'</span>')+'</td><td style="text-align:left">'+esc(SN[p.store]||'')+'</td></tr>';}).join('');
+  return $('view').innerHTML='<div class="toolbar"><span class="chip" style="background:#fff4d6;color:#8a5a00">DEMO – visible to AM only</span><span class="sub">'+L.length+' of '+P.length+' posts'+(vac?' · '+vac+' vacant (TBH)':'')+(C.at?' · list uploaded '+esc(fD(C.at.slice(0,10))+', '+fT(C.at))+(C.by?' by '+esc(C.by):''):'')+'</span><span class="snapbtns" style="margin-left:auto"><button class="btn ghost sm" onclick="ctDownload()">⬇ Download list (Excel)</button></span></div>'+
    (noph?'<div class="glass pad" style="margin-bottom:10px;background:#fff8e6;border:1px solid #f0d58a"><b>'+noph+' of '+P.length+' mobile numbers not added yet.</b> Tap “⬇ Download list”, fill the Mobile column (and add HC / LOI rows), then upload it on the Upload page in the <b>Contacts file</b> box. The numbers then show here and can be tapped to call.</div>':'')+
    '<div class="glass pad"><div class="snaphead"><b>MGT CONTACTS · R5-C JHARKHAND</b><span>Tap a number to call</span></div>'+chips+
    '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><label class="sub">Store '+ssel+'</label>'+srch+(CTP.r||CTP.s||CTP.q?'<button class="btn ghost sm" onclick="CTP={r:\'\',s:\'\',q:\'\'};render()">✕ Clear</button>':'')+'</div>'+
-   '<div class="tw"><table class="pwt ctut"><thead><tr class="g2"><th>Site</th><th style="text-align:left">Name</th><th>Designation</th><th>Mobile</th><th style="text-align:left">Store</th></tr></thead><tbody>'+(body||'<tr><td colspan="5" class="sub" style="text-align:center;padding:14px">No one matches this filter.</td></tr>')+'</tbody></table></div></div>';}
+   (function(){return '<div class="ctcards">'+(L.length?L.map(function(p){var tbh=/^tbh$/i.test(p.name);return '<div class="ctcard"><div class="ctl"><div><b>'+(tbh?'<span class="ctuchip" style="background:#fff4d6;color:#8a5a00">Vacant (TBH)</span>':esc(p.name))+'</b> <span class="ctuchip" style="background:#e8f0fb;color:#0b4f8a">'+esc(p.des)+'</span></div><div class="sub">'+esc(p.store)+' · '+esc(SN[p.store]||'')+'</div></div>'+(p.ph?'<a class="ctcall" href="tel:+91'+p.ph+'">📞 '+p.ph.slice(0,5)+' '+p.ph.slice(5)+'</a>':'<span class="sub">'+(tbh?'–':'not added')+'</span>')+'</div>';}).join(''):'<div class="sub" style="padding:12px">No one matches this filter.</div>')+'</div>';})()+'<div class="tw cttbl"><table class="pwt ctut"><thead><tr class="g2"><th>Site</th><th style="text-align:left">Name</th><th>Designation</th><th>Mobile</th><th style="text-align:left">Store</th></tr></thead><tbody>'+(body||'<tr><td colspan="5" class="sub" style="text-align:center;padding:14px">No one matches this filter.</td></tr>')+'</tbody></table></div></div>';}
 // Contacts file reader (Excel: Site, Name, Designation, Mobile – Store optional)
 function ctsRead(f){UPD.cts={busy:1,file:f.name};upRender();
   f.arrayBuffer().then(function(buf){var wb=XLSX.read(buf,{type:'array'}),g=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});

@@ -2095,23 +2095,22 @@ function dlCsv(){if(SPLIT())return dlCsvSplit();if(Z())return dlCsvZ();var rs=ro
 </body>
 </html>
 <style>
-/* Tracker owners ("Driven by" + Call) – DEMO: AM only until approved */
-.drv{align-self:stretch;margin-top:auto;padding-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:#556}
-.drv b{color:#111}
-.drv a{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:999px;font-weight:700;font-size:12px;text-decoration:none;color:#fff}
+/* Tracker owners ("Driven by" colour band) – DEMO: AM only until approved */
+.drv{align-self:stretch;margin:auto -17px -16px;padding:9px 17px;font-size:13px;font-weight:700;color:#fff;line-height:1.3}
+.tile:has(.drv){overflow:hidden}
+.tile .drvgap{height:12px;flex:none}
+@media(max-width:600px){.drv{margin:auto -11px -11px;padding:8px 11px;font-size:11.5px}}
 </style>
 <script>
-// Tracker owners – DEMO: shown to AM only until approved. Phone = that store's SM in MGT Contacts.
+// Tracker owners – DEMO: shown to AM only until approved.
 var DRV={"openTracker('eoss')":['Rakesh','Ranchi-3','HJ13'],"openTracker('zs')":['Mazhar','Hazaribagh','HJ23'],"openTracker('az')":['Brajesh','Ranchi-2','HJ04'],"openTracker('gz')":['Abhishek','Ranchi-7','HJ30'],
  "openCtu()":['Sanjeev','Daltongunj','HJ19'],"openEcom()":['Sandip','Dhanbad-3','HJ10'],"openNps()":['Somnath','Jawaharnagar','HJ21'],"openTpa()":['Pradeep','Deoghar','HJ11']};
 function drvOk(){return !!(S.user&&S.user.role==='AM');}
 (function(){var base=vHome;vHome=function(){var h=base();if(!drvOk())return h;
-  var ph={};try{(ctPeople().people||[]).forEach(function(p){if(p[2]==='SM'&&p[3])ph[p[0]]=p[3];});}catch(e){}
-  if(!Object.keys(ph).length&&CTLOAD&&!DRV._w){DRV._w=1;CTLOAD.then(function(){DRV._w=0;if(S.view==='home')render();});}
   var t=document.createElement('div');t.innerHTML=h;
-  t.querySelectorAll('.tile').forEach(function(b){var o=DRV[b.getAttribute('onclick')];if(!o)return;var ic=b.querySelector('.ic'),col=ic?ic.style.background:'#0068A9',n=ph[o[2]];
-    var d=document.createElement('div');d.className='drv';
-    d.innerHTML='<span>Driven by <b>'+esc(o[0])+'</b> · SM '+esc(o[1])+'</span>'+(n?'<a href="tel:+91'+n+'" style="background:'+col+'" onclick="event.stopPropagation();event.preventDefault();location.href=this.href">📞 Call</a>':'');
-    b.appendChild(d);});
+  t.querySelectorAll('.tile').forEach(function(b){var o=DRV[b.getAttribute('onclick')];if(!o)return;var ic=b.querySelector('.ic'),col=ic?ic.style.background:'#0068A9';
+    var g=document.createElement('div');g.className='drvgap';b.appendChild(g);
+    var d=document.createElement('div');d.className='drv';d.style.background=col;
+    d.textContent='Driven by '+o[0]+' (SM, '+o[1]+')';b.appendChild(d);});
   return t.innerHTML;};})();
 </script>

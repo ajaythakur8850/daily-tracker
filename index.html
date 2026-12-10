@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Daily Tracker</title>
+<title>VMM Jharkhand Trackers</title>
 <link rel="manifest" href="manifest.json?v=2"><link rel="icon" href="icon-192.png?v=2"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Daily Tracker">
-<meta property="og:title" content="Daily Tracker – Jharkhand"><meta property="og:description" content="FMCG Zero Sale and Apps Winter EOSS – store-wise daily tracking">
-<meta property="og:image" content="https://ajaythakur8850.github.io/daily-tracker/icon-512.png?v=2"><meta property="og:image:width" content="512"><meta property="og:image:height" content="512">
-<meta property="og:url" content="https://ajaythakur8850.github.io/daily-tracker/"><meta property="og:type" content="website">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="VMM Jharkhand Trackers">
+<meta property="og:title" content="VMM Jharkhand Trackers"><meta property="og:description" content="FMCG Zero Sale and Apps Winter EOSS – store-wise daily tracking">
+<meta property="og:image" content="https://vmm-jharkhand.github.io/trackers/icon-512.png?v=2"><meta property="og:image:width" content="512"><meta property="og:image:height" content="512">
+<meta property="og:url" content="https://vmm-jharkhand.github.io/trackers/"><meta property="og:type" content="website">
 <meta name="theme-color" content="#0068A9">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -659,23 +659,23 @@ window.addEventListener('resize',setBand);
 var INSTALL_EVT=null;
 function isStandalone(){try{return window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;}catch(e){return false;}}
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();INSTALL_EVT=e;});
-window.addEventListener('appinstalled',function(){INSTALL_EVT=null;document.documentElement.classList.add('standalone');closeInst();toast('Daily Tracker installed');});
+window.addEventListener('appinstalled',function(){INSTALL_EVT=null;document.documentElement.classList.add('standalone');closeInst();toast('VMM Jharkhand Trackers installed');});
 function installApp(){
   if(INSTALL_EVT){var ev=INSTALL_EVT;ev.prompt();ev.userChoice.then(function(c){if(c&&c.outcome==='accepted')INSTALL_EVT=null;}).catch(function(){});return;}
   var ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&'ontouchend' in document),android=/Android/i.test(ua);
   var steps=ios?'<ol><li>Open this link in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (square with arrow ⬆) at the bottom.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>'
    :android?'<ol><li>Open this link in <b>Chrome</b>.</li><li>Tap the <b>⋮ menu</b> (top right).</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>, then <b>Install</b>.</li></ol>'
-   :'<ol><li>Open this link in <b>Chrome</b> or <b>Edge</b>.</li><li>Click the <b>install icon</b> at the right end of the address bar, or open the <b>⋮ menu</b> → <b>Install Daily Tracker</b> / <b>Apps → Install this site as an app</b>.</li><li>Or just pin this tab / add it to bookmarks.</li></ol>';
+   :'<ol><li>Open this link in <b>Chrome</b> or <b>Edge</b>.</li><li>Click the <b>install icon</b> at the right end of the address bar, or open the <b>⋮ menu</b> → <b>Install VMM Jharkhand Trackers</b> / <b>Apps → Install this site as an app</b>.</li><li>Or just pin this tab / add it to bookmarks.</li></ol>';
   closeInst();var m=document.createElement('div');m.className='modal';m.id='instModal';
-  m.innerHTML='<div class="glass" style="max-width:420px;width:100%;padding:18px;background:#fff"><div style="font-weight:900;color:#0068A9;font-size:17px">Install Daily Tracker</div><div class="sub" style="margin-top:4px">It opens like an app from your home screen, full screen, with the same login.</div>'+steps+'<div style="text-align:right;margin-top:14px"><button class="btn blue" onclick="closeInst()">OK</button></div></div>';
+  m.innerHTML='<div class="glass" style="max-width:420px;width:100%;padding:18px;background:#fff"><div style="font-weight:900;color:#0068A9;font-size:17px">Install VMM Jharkhand Trackers</div><div class="sub" style="margin-top:4px">It opens like an app from your home screen, full screen, with the same login.</div>'+steps+'<div style="text-align:right;margin-top:14px"><button class="btn blue" onclick="closeInst()">OK</button></div></div>';
   m.addEventListener('click',function(e){if(e.target===m)closeInst();});document.body.appendChild(m);
 }
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261211003000';
+var APP_BUILD='20261211010000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
-function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
+function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of VMM Jharkhand Trackers is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){if(k!=='daily-tracker-data')caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
 setTimeout(checkUpdate,4000);setInterval(checkUpdate,5*60*1000);document.addEventListener('visibilitychange',function(){if(!document.hidden)checkUpdate();});
 function showApp(){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');

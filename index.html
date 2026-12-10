@@ -145,7 +145,7 @@ button,input,select,textarea{font-family:inherit}
 .top .tl{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto}
 .top .tl .who{margin:0;text-align:left;font-size:13px;color:var(--mut)}
 .top .acts{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
-.upslot{border:1px solid #dfe5ee;border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fff}.upslot.ok{border-color:#57CA08;background:#f6fff0}.upslot.bad{border-color:#F4705E}.upslot .uph{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}.upslot .uph b{font-size:16px;color:var(--blue)}.upslot .upr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.upslot .upr input{max-width:300px}.upok{font-weight:800;color:#1b7f3b;margin:8px 0 4px}.upslot .kpis{margin-top:6px}
+.upslot{border:1px solid #dfe5ee;border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fff;min-width:0}.upgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:start}@media(max-width:760px){.upgrid{grid-template-columns:1fr}}.upgrid .upr{flex-wrap:wrap}.upgrid .upr input[type=file]{max-width:100%}.upslot.ok{border-color:#57CA08;background:#f6fff0}.upslot.bad{border-color:#F4705E}.upslot .uph{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}.upslot .uph b{font-size:16px;color:var(--blue)}.upslot .upr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.upslot .upr input{max-width:300px}.upok{font-weight:800;color:#1b7f3b;margin:8px 0 4px}.upslot .kpis{margin-top:6px}
 .upgo{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}.btn.upgreen,.top .btn.upgreen{background:#1b7f3b!important;border-color:#1b7f3b!important;color:#fff!important}.btn.upgreen[disabled]{opacity:1!important;cursor:default}
 #view.booting{pointer-events:none;opacity:.85}
 .top .arow2{display:flex;gap:10px;align-items:center;justify-content:flex-end}.top .upmini{font-size:12px!important;padding:4px 12px!important;min-height:0!important;font-weight:800}
@@ -267,7 +267,8 @@ var DAILY_TARGET_PCT = 5;
 var STOCK_VERSION = '8dec';
 var DEC_VERSION = '5dec-1';
 var NPS_VERSION = '6dec-1';
-var CTU_VERSION = '10dec-2';       // daily sell-thru target = 5% of opening EOSS stock qty
+var CTU_VERSION = '10dec-2';
+var TPA_VERSION = '10dec-1';       // daily sell-thru target = 5% of opening EOSS stock qty
 /* ==================== */
 </script>
 <script></script>
@@ -667,7 +668,7 @@ function installApp(){
 function closeInst(){var m=$('instModal');if(m)m.remove();}
 
 /* ---------- new-version check ---------- */
-var APP_BUILD='20261210160000';
+var APP_BUILD='20261210170000';
 function checkUpdate(){if(APP_BUILD==='dev'||location.protocol!=='https:')return;try{fetch('index.html?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){var m=t.match(/var APP_BUILD='([^']+)'/);if(m&&m[1]!==APP_BUILD)showUpdBar();}).catch(function(){});}catch(e){}}
 function showUpdBar(){if($('updBar'))return;var b=document.createElement('div');b.id='updBar';b.innerHTML='<span>A new version of Daily Tracker is available.</span><button onclick="doUpdate()">Update now</button>';document.body.appendChild(b);}
 function doUpdate(){try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update();});});if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});}catch(e){}setTimeout(function(){location.reload();},300);}
@@ -1272,57 +1273,59 @@ function vCtuMpos(R){var M=R.mpos,ds=M.dates;
    '<div class="tw"><table class="pwt ctut">'+th+'<tbody>'+body+'</tbody></table></div>'+bt+
    '<div class="sub" style="margin-top:6px">Yellow = fewer devices used than the store has. Bills / day in red = below 10 MPOS bills a day. Busy hours = hours when most cash tills were over 12 bills. Source: '+esc(R.file)+'.</div></div>';}
 // ===== 3PA (3rd Party Attendance) tracker – DEMO: AM only until approved =====
-// Data: the 3PA file uploaded on the Upload page (saved in the existing upload store, tagged '__3PA__', one record per date).
-var TPA_TAG='__3PA__',TPA_CAT=['Security guards','Housekeeping','Promoters'],TPAP={d:''};
+// Data: "3PA Live" Excel (sheet Current: Req / Avl per category). Base file tpa.enc + files uploaded on the Upload page
+// (saved in the existing upload store, tagged '__3PA__', one record per date; a later upload replaces that date).
+var TPA_TAG='__3PA__',TPA_CAT=['Housekeeping','Security','Travel Brand Promoter','CDIT Promoter'],TPAP={d:'',s:'w'},TPAD=null,TPAERR='',TPALOAD=null;
 function tpaOk(){return !!(S.user&&S.user.role==='AM');}
 function openTpa(){if(!tpaOk()){toast('3PA is coming soon.');return;}S.view='tpa';render();window.scrollTo(0,0);}
-// days on record: uploaded ones, else a clearly marked sample so the layout can be reviewed
-function tpaDays(){var U=((S.data&&S.data.tpaUp)||[]).filter(function(x){return x.st&&x.st.day;}).map(function(x){var d=x.st.day;d.date=x.date;d.at=x.at;d.by=x.by;return d;});
-  if(U.length){var M={};U.sort(function(a,b){return String(a.at).localeCompare(String(b.at));}).forEach(function(d){M[d.date]=d;});return {sample:false,days:Object.keys(M).sort().slice(-7).map(function(k){return M[k];})};}
-  return {sample:true,days:tpaSample()};}
-function tpaSample(){var r=(function(x){return function(){x=(x*1103515245+12345)%2147483648;return x/2147483648;};})(7),out=[],t=todayStr();
-  for(var k=6;k>=0;k--){var d=t;for(var j=0;j<k;j++)d=tpaPrev(d);var st={};CTU_ST.forEach(function(s){if(r()<0.12&&k<6)return;st[s[0]]=TPA_CAT.map(function(c,i){var n=[4,3,2][i]+Math.floor(r()*[6,5,6][i]),a=Math.floor(r()*r()*3),h=Math.floor(r()*1.6),nm=r()<0.06?1:0;return [n,Math.max(0,n-a-h-nm),h,a];});});out.push({date:d,stores:st,src:'Sample numbers – for layout only'});}return out;}
-function tpaPrev(d){var x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()-1);return x.toISOString().slice(0,10);}
-// one store-day: [total, P, H, A] per category -> totals, not-marked count, attendance % = (P + H/2) / total
-function tpaAgg(cs){var o={n:0,p:0,h:0,a:0};(cs||[]).forEach(function(c){if(!c)return;o.n+=c[0];o.p+=c[1];o.h+=c[2];o.a+=c[3];});o.nm=Math.max(0,o.n-o.p-o.h-o.a);o.pct=o.n?(o.p+o.h/2)/o.n*100:null;return o;}
-function tpaCol(p){return p==null?['#f1f3f5','#888']:p>=95?['#c9ecd3','#145c2a']:p>=85?['#ffe9a8','#7a5300']:['#f8c9c4','#a1170f'];}
-function tpaSortBar(wk){var m=TPAP.s||'w',o=[['w','Worst % first'],['b','Best % first']].concat(wk?[['n','Most days not marked']]:[['n','Not marked first']]);
+function loadTpa(){if(TPAD||TPALOAD)return;var key=S.data&&S.data.key;if(!key){TPAERR='3PA data opens only on the live portal after sign-in.';return;}
+  TPALOAD=fetch('tpa.enc?v='+TPA_VERSION,{cache:'no-store'}).then(function(r){if(!r.ok)return null;return r.arrayBuffer();}).then(function(buf){if(!buf)return {cats:TPA_CAT,days:[]};var b=new Uint8Array(buf);
+      return crypto.subtle.importKey('raw',b64bytes(key),'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));}).then(function(pt){return new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}).then(JSON.parse);})
+   .then(function(D){var M={};(D.days||[]).forEach(function(d){M[d.date]=d;});
+      ((S.data&&S.data.tpaUp)||[]).slice().sort(function(a,b){return String(a.at).localeCompare(String(b.at));}).forEach(function(x){if(x.st&&x.st.day&&x.st.day.stores){var d=x.st.day;d.date=x.date;d.at=x.at;d.by=x.by;M[x.date]=d;}});
+      D.days=Object.keys(M).sort().slice(-7).map(function(k){return M[k];});TPAD=D;})
+   .catch(function(e){TPAERR='Could not open 3PA data: '+(e.message||e);}).then(function(){TPALOAD=null;if(/^tpa/.test(S.view))render();});}
+// one store: [req, avl] per category -> totals, gap (avl - req) and availability %
+function tpaAgg(c){var o={r:0,a:0};(c||[]).forEach(function(x){if(x){o.r+=x[0];o.a+=x[1];}});o.g=o.a-o.r;o.pct=o.r?o.a/o.r*100:null;return o;}
+function tpaCol(p){return p==null?['#f1f3f5','#888']:p>=100?['#c9ecd3','#145c2a']:p>=80?['#ffe9a8','#7a5300']:['#f8c9c4','#a1170f'];}
+function tpaChip(p){var c=tpaCol(p);return '<span class="ctuchip" style="background:'+c[0]+';color:'+c[1]+'">'+(p==null?'–':p.toFixed(1)+'%')+'</span>';}
+function tpaSortBar(){var m=TPAP.s||'w',o=[['w','Worst % first'],['b','Best % first'],['g','Biggest gap first']];
   return '<div class="fltbar nosnap"><span class="sub">Sort:</span>'+o.map(function(x){return '<button class="chipbtn'+(m===x[0]?' on':'')+'" onclick="TPAP.s=\''+x[0]+'\';render()">'+x[1]+'</button>';}).join('')+'</div>';}
-// stores with nothing marked count as 0% for sorting, so they sit with the worst
-function tpaCmp(get,miss){var m=TPAP.s||'w';return function(x,y){var a=get(x),b=get(y);a=a==null?0:a;b=b==null?0:b;if(m==='n'){var d=miss(y)-miss(x);if(d)return d;return a-b;}return (m==='b'?b-a:a-b)||x.code.localeCompare(y.code);};}
-function tpaChip(p,txt){var c=tpaCol(p);return '<span class="ctuchip" style="background:'+c[0]+';color:'+c[1]+'">'+(txt||(p==null?'–':p.toFixed(1)+'%'))+'</span>';}
+function tpaCmp(get,gap){var m=TPAP.s||'w';return function(x,y){var a=get(x),b=get(y);a=a==null?999:a;b=b==null?999:b;if(m==='g')return gap(x)-gap(y)||a-b||x.code.localeCompare(y.code);return (m==='b'?b-a:a-b)||gap(x)-gap(y)||x.code.localeCompare(y.code);};}
 function renderTpa(){
   $('homeBtn').classList.remove('hidden');$('upBtn').classList.add('hidden');$('trkName').textContent='3PA Tracker';$('tabs').classList.remove('hidden');
   $('tabs').innerHTML=[['tpa','Today'],['tpaw','Last 7 days']].map(function(t){return '<button class="tab'+(S.view===t[0]?' on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>';}).join('');
   if(!tpaOk()){$('view').innerHTML='<div class="glass pad">3PA is coming soon.</div>';return;}
-  var T=tpaDays();$('view').innerHTML=(S.view==='tpaw'?vTpaWeek(T):vTpaDay(T));}
+  if(!TPAD){loadTpa();if(!TPAD){$('view').innerHTML='<div class="glass pad">'+(TPAERR?esc(TPAERR):'Opening 3PA…')+'</div>';return;}}
+  if(!TPAD.days.length){$('view').innerHTML='<div class="glass pad">No 3PA file uploaded yet. Upload the 3PA Live Excel on the Upload page.</div>';return;}
+  $('view').innerHTML=(S.view==='tpaw'?vTpaWeek(TPAD):vTpaDay(TPAD));}
 var TPA_DEMO='<span class="chip" style="background:#fff4d6;color:#8a5a00">DEMO – visible to AM only</span>';
-function tpaNote(T){return T.sample?'<div class="glass pad" style="margin-bottom:10px;background:#fff8e6;border:1px solid #f0d58a"><b>Sample numbers.</b> No 3PA file has been uploaded yet – these figures only show the layout. Upload the 3PA file on the Upload page to see real attendance.</div>':'';}
-function vTpaDay(T){var ds=T.days.map(function(x){return x.date;}),d=TPAP.d&&ds.indexOf(TPAP.d)>=0?TPAP.d:ds[ds.length-1],day=T.days[ds.indexOf(d)];
-  var R=CTU_ST.map(function(s){var cs=day.stores[s[0]],a=tpaAgg(cs);return {code:s[0],name:s[1],cs:cs,a:a,marked:!!cs};}).sort(tpaCmp(function(r){return r.marked?r.a.pct:null;},function(r){return r.marked?0:1;}));
-  var mk=R.filter(function(r){return r.marked;}),tot=tpaAgg(mk.map(function(r){return [r.a.n,r.a.p,r.a.h,r.a.a];})),catT=TPA_CAT.map(function(c,i){return tpaAgg(mk.map(function(r){return r.cs[i];}));});
+function tpaGapTd(g){return g<0?'<td style="background:#f8c9c4;color:#a1170f;font-weight:800">'+g+'</td>':'<td>'+(g>0?'+'+g:'0')+'</td>';}
+function vTpaDay(D){var ds=D.days.map(function(x){return x.date;}),d=TPAP.d&&ds.indexOf(TPAP.d)>=0?TPAP.d:ds[ds.length-1],day=D.days[ds.indexOf(d)],C=D.cats||TPA_CAT;
+  var R=Object.keys(day.stores).map(function(k){var o=day.stores[k];return {code:k,name:o.n,c:o.c,t:tpaAgg(o.c)};}).sort(tpaCmp(function(r){return r.t.pct;},function(r){return r.t.g;}));
+  var T=tpaAgg(R.map(function(r){return [r.t.r,r.t.a];})),cT=C.map(function(c,i){return tpaAgg(R.map(function(r){return r.c[i];}));}),full=R.filter(function(r){return r.t.g>=0;}).length,zero=R.filter(function(r){return r.t.a===0&&r.t.r>0;}).length;
   var card=function(l,v,s2,c){return '<div class="kpi glass"><span>'+l+'</span><b'+(c?' style="color:'+c+'"':'')+'>'+v+'</b><span>'+s2+'</span></div>';};
-  var kp='<div class="kpis">'+card('STORES MARKED',mk.length+' of '+R.length,(R.length-mk.length)+' not marked',mk.length<R.length?'#d93025':'#1b7f3b')+card('ATTENDANCE %',tot.pct==null?'–':tot.pct.toFixed(1)+'%','(P + ½H) ÷ deployed',tpaCol(tot.pct)[1])+card('PRESENT',n0(tot.p),'of '+n0(tot.n)+' deployed')+card('HALF DAY',n0(tot.h),'')+card('ABSENT',n0(tot.a),tot.nm?n0(tot.nm)+' not marked':'',tot.a?'#d93025':null)+'</div>';
-  var sub='<th>Deployed</th><th>P</th><th>H</th><th>A</th>';
-  var th='<thead><tr class="g1"><th colspan="3" class="gx"></th>'+TPA_CAT.map(function(c,i){return '<th colspan="4" class="'+['gt','gw','gpw'][i]+'">'+c+'</th>';}).join('')+'<th colspan="2" class="gx"></th></tr><tr class="g2"><th>Site</th><th style="text-align:left">Store</th><th>Marked?</th>'+TPA_CAT.map(function(){return sub;}).join('')+'<th>Not marked</th><th>Attendance %</th></tr></thead>';
-  var cells=function(c){return c?'<td>'+c[0]+'</td><td>'+c[1]+'</td><td'+(c[2]?' style="background:#ffe9a8;color:#7a5300;font-weight:700"':'')+'>'+(c[2]||'0')+'</td><td'+(c[3]?' style="background:#f8c9c4;color:#a1170f;font-weight:800"':'')+'>'+(c[3]||'0')+'</td>':'<td class="ctun" colspan="4">–</td>';};
-  var body=R.map(function(r){return '<tr'+(r.marked?'':' style="background:#fdecea"')+'><td><b>'+r.code+'</b></td><td style="text-align:left">'+esc(r.name)+'</td><td>'+(r.marked?'<span class="ctuchip" style="background:#c9ecd3;color:#145c2a">✓ Yes</span>':'<span class="ctuchip" style="background:#f8c9c4;color:#a1170f">✗ No</span>')+'</td>'+TPA_CAT.map(function(c,i){return cells(r.cs&&r.cs[i]);}).join('')+'<td'+(r.marked&&r.a.nm?' style="background:#f8c9c4;color:#a1170f;font-weight:800"':'')+'>'+(r.marked?(r.a.nm||'0'):'–')+'</td><td>'+(r.marked?tpaChip(r.a.pct):'–')+'</td></tr>';}).join('')+
-   '<tr class="tot"><td></td><td style="text-align:left">Region</td><td>'+mk.length+'/'+R.length+'</td>'+catT.map(function(a){return '<td>'+a.n+'</td><td>'+a.p+'</td><td>'+a.h+'</td><td>'+a.a+'</td>';}).join('')+'<td>'+tot.nm+'</td><td>'+tpaChip(tot.pct)+'</td></tr>';
+  var kp='<div class="kpis">'+card('AVAILABILITY %',T.pct==null?'–':T.pct.toFixed(1)+'%',n0(T.a)+' available of '+n0(T.r)+' required',tpaCol(T.pct)[1])+card('GAP',T.g,'staff short across '+R.length+' stores',T.g<0?'#d93025':'#1b7f3b')+card('STORES FULL',full+' of '+R.length,'no gap')+card('NOTHING MARKED',zero,'stores with 0 available',zero?'#d93025':'#1b7f3b')+'</div>';
+  var cp='<div class="kpis" style="margin-top:-4px">'+C.map(function(c,i){var a=cT[i];return card(c.toUpperCase(),a.pct==null?'–':a.pct.toFixed(1)+'%',a.a+' / '+a.r+' · gap '+a.g,tpaCol(a.pct)[1]);}).join('')+'</div>';
+  var gc=['gt','gw','gpw','gt'];
+  var th='<thead><tr class="g1"><th colspan="2" class="gx"></th>'+C.map(function(c,i){return '<th colspan="4" class="'+gc[i]+'">'+esc(c)+'</th>';}).join('')+'<th colspan="4" class="gx" style="background:#C5DBEF">Total</th></tr><tr class="g2"><th>Site</th><th style="text-align:left">Store</th>'+C.map(function(){return '<th>Req</th><th>Avl</th><th>Gap</th><th>%</th>';}).join('')+'<th>Req</th><th>Avl</th><th>Gap</th><th>%</th></tr></thead>';
+  var cell=function(x){if(!x||!x[0])return '<td class="ctun">0</td><td class="ctun">'+(x?x[1]:0)+'</td><td class="ctun">–</td><td class="ctun">–</td>';var p=x[1]/x[0]*100,c=tpaCol(p);return '<td>'+x[0]+'</td><td>'+x[1]+'</td>'+tpaGapTd(x[1]-x[0])+'<td style="background:'+c[0]+';color:'+c[1]+'"><b>'+Math.round(p)+'%</b></td>';};
+  var body=R.map(function(r){return '<tr'+(r.t.a===0&&r.t.r>0?' style="background:#fdecea"':'')+'><td><b>'+esc(r.code)+'</b></td><td style="text-align:left">'+esc(r.name)+'</td>'+r.c.map(cell).join('')+'<td>'+r.t.r+'</td><td>'+r.t.a+'</td>'+tpaGapTd(r.t.g)+'<td>'+tpaChip(r.t.pct)+'</td></tr>';}).join('')+
+   '<tr class="tot"><td></td><td style="text-align:left">Region</td>'+cT.map(function(a){return '<td>'+a.r+'</td><td>'+a.a+'</td><td>'+a.g+'</td><td>'+(a.pct==null?'–':Math.round(a.pct)+'%')+'</td>';}).join('')+'<td>'+T.r+'</td><td>'+T.a+'</td><td>'+T.g+'</td><td>'+tpaChip(T.pct)+'</td></tr>';
   var dsel='<select aria-label="Day" onchange="TPAP.d=this.value;render()">'+ds.slice().reverse().map(function(x){return '<option value="'+x+'"'+(x===d?' selected':'')+'>'+fDay(x)+'</option>';}).join('')+'</select>';
-  return '<div class="toolbar">'+TPA_DEMO+'<label class="sub">Day '+dsel+'</label><span class="snapbtns" style="margin-left:auto"><button class="btn sm" onclick="snapshot(\'snapArea\',\'3PA-'+d+'\')">📷 Snapshot</button></span></div>'+tpaNote(T)+
-   '<div class="glass pad" id="snapArea"><div class="snaphead"><b>3PA · 3RD PARTY ATTENDANCE · '+fD(d).toUpperCase()+'</b><span>'+fDay(d)+'</span><span class="npstgt">🎯 Every store marks daily</span></div>'+kp+
-   tpaSortBar(0)+'<div class="tw"><table class="pwt ctut">'+th+'<tbody>'+body+'</tbody></table></div>'+
-   '<div class="sub" style="margin-top:6px">Sorted as chosen above (a store with nothing marked counts as 0% and shows as a red row). Red cell = absent, yellow = half day. P = present, H = half day, A = absent; Not marked = deployed staff with no P/H/A. Colour: green 95%+ · amber 85–94.9% · red below 85%. Source: '+esc(day.src||'3PA file')+'.</div></div>';}
-function vTpaWeek(T){var ds=T.days.map(function(x){return x.date;});
-  var R=CTU_ST.map(function(s){var a=T.days.map(function(d){var cs=d.stores[s[0]];return cs?tpaAgg(cs):null;}),miss=a.filter(function(x){return !x;}).length,all=tpaAgg(a.filter(Boolean).map(function(x){return [x.n,x.p,x.h,x.a];}));return {code:s[0],name:s[1],a:a,miss:miss,pct:all.pct};}).sort(tpaCmp(function(r){return r.pct;},function(r){return r.miss;}));
-  var th='<thead><tr class="g2"><th>Site</th><th style="text-align:left">Store</th>'+ds.map(function(d){return '<th>'+fD(d)+'<div class="sub" style="font-weight:500">'+(fDay(d).split(', ')[1]||'').slice(0,3)+'</div></th>';}).join('')+'<th>Days not marked</th><th>'+ds.length+'-day attendance %</th></tr></thead>';
-  var body=R.map(function(r){return '<tr><td><b>'+r.code+'</b></td><td style="text-align:left">'+esc(r.name)+'</td>'+r.a.map(function(x){if(!x)return '<td style="background:#f8c9c4;color:#a1170f"><b>✗</b><div style="font-size:10.5px">not marked</div></td>';var c=tpaCol(x.pct);return '<td style="background:'+c[0]+';color:'+c[1]+'"><b>'+x.pct.toFixed(1)+'%</b>'+(x.a?'<div style="font-size:10.5px">'+x.a+' absent</div>':'')+'</td>';}).join('')+'<td>'+(r.miss?'<b style="color:#d93025">'+r.miss+'</b>':'0')+'</td><td>'+tpaChip(r.pct)+'</td></tr>';}).join('');
-  var mk=ds.map(function(d,i){return R.filter(function(r){return r.a[i];}).length;});
-  body+='<tr class="tot"><td></td><td style="text-align:left">Stores marked</td>'+mk.map(function(m){return '<td>'+m+'/'+R.length+'</td>';}).join('')+'<td></td><td></td></tr>';
-  return '<div class="toolbar">'+TPA_DEMO+'<span class="sub">Last '+ds.length+' days on record</span><span class="snapbtns" style="margin-left:auto"><button class="btn sm" onclick="snapshot(\'snapArea\',\'3PA-Last-7-days\')">📷 Snapshot</button></span></div>'+tpaNote(T)+
-   '<div class="glass pad" id="snapArea"><div class="snaphead"><b>3PA · STORE-WISE · LAST '+ds.length+' DAYS · '+fD(ds[0]).toUpperCase()+' – '+fD(ds[ds.length-1]).toUpperCase()+'</b><span>Attendance % by day</span><span class="npstgt">🎯 Every store marks daily</span></div>'+
-   tpaSortBar(1)+'<div class="tw"><table class="pwt ctut">'+th+'<tbody>'+body+'</tbody></table></div>'+
-   '<div class="sub" style="margin-top:6px">Sorted as chosen above (a store with nothing marked counts as 0%). Each cell = that day\'s attendance % ((P + ½H) ÷ deployed) and absents; ✗ = no attendance marked that day.</div></div>';}
+  return '<div class="toolbar">'+TPA_DEMO+'<label class="sub">Day '+dsel+'</label><span class="snapbtns" style="margin-left:auto">'+(day.at?'<span class="sub">Uploaded '+esc(fD(day.at.slice(0,10))+', '+fT(day.at))+(day.by?' by '+esc(day.by):'')+'</span> ':'')+'<button class="btn sm" onclick="snapshot(\'snapArea\',\'3PA-'+d+'\')">📷 Snapshot</button></span></div>'+
+   '<div class="glass pad" id="snapArea"><div class="snaphead"><b>3PA · 3RD PARTY STAFF AVAILABLE VS REQUIRED · '+fD(d).toUpperCase()+'</b><span>'+fDay(d)+'</span><span class="npstgt">🎯 Every post filled (100%)</span></div>'+kp+cp+tpaSortBar()+
+   '<div class="tw"><table class="pwt ctut">'+th+'<tbody>'+body+'</tbody></table></div>'+
+   '<div class="sub" style="margin-top:6px">Req = staff required, Avl = staff available (marked present), Gap = Avl − Req (red = short). % = Avl ÷ Req: green 100% · amber 80–99% · red below 80%. Red row = nothing marked. Source: '+esc(day.src||'3PA file')+'.</div></div>';}
+function vTpaWeek(D){var ds=D.days.map(function(x){return x.date;}),codes={};D.days.forEach(function(d){Object.keys(d.stores).forEach(function(k){codes[k]=d.stores[k].n;});});
+  var R=Object.keys(codes).map(function(k){var a=D.days.map(function(d){var o=d.stores[k];return o?tpaAgg(o.c):null;}),t=tpaAgg(a.filter(Boolean).map(function(x){return [x.r,x.a];}));return {code:k,name:codes[k],a:a,t:t};}).sort(tpaCmp(function(r){return r.t.pct;},function(r){return r.t.g;}));
+  var th='<thead><tr class="g2"><th>Site</th><th style="text-align:left">Store</th>'+ds.map(function(d){return '<th>'+fD(d)+'<div class="sub" style="font-weight:500">'+(fDay(d).split(', ')[1]||'').slice(0,3)+'</div></th>';}).join('')+'<th>'+ds.length+'-day %</th><th>Total gap</th></tr></thead>';
+  var body=R.map(function(r){return '<tr><td><b>'+esc(r.code)+'</b></td><td style="text-align:left">'+esc(r.name)+'</td>'+r.a.map(function(x){if(!x)return '<td class="ctun">–</td>';var c=tpaCol(x.pct);return '<td style="background:'+c[0]+';color:'+c[1]+'"><b>'+(x.pct==null?'–':x.pct.toFixed(1)+'%')+'</b>'+(x.g<0?'<div style="font-size:10.5px">gap '+x.g+'</div>':'')+'</td>';}).join('')+'<td>'+tpaChip(r.t.pct)+'</td>'+tpaGapTd(r.t.g)+'</tr>';}).join('')+
+   '<tr class="tot"><td></td><td style="text-align:left">Region</td>'+D.days.map(function(d){var t=tpaAgg(Object.keys(d.stores).map(function(k){var a=tpaAgg(d.stores[k].c);return [a.r,a.a];}));return '<td>'+(t.pct==null?'–':t.pct.toFixed(1)+'%')+'</td>';}).join('')+'<td></td><td></td></tr>';
+  return '<div class="toolbar">'+TPA_DEMO+'<span class="sub">Last '+ds.length+' day'+(ds.length>1?'s':'')+' on record (up to 7 kept)</span><span class="snapbtns" style="margin-left:auto"><button class="btn sm" onclick="snapshot(\'snapArea\',\'3PA-Last-7-days\')">📷 Snapshot</button></span></div>'+
+   '<div class="glass pad" id="snapArea"><div class="snaphead"><b>3PA · STORE-WISE · LAST '+ds.length+' DAY'+(ds.length>1?'S':'')+' · '+fD(ds[0]).toUpperCase()+(ds.length>1?' – '+fD(ds[ds.length-1]).toUpperCase():'')+'</b><span>Availability % by day</span><span class="npstgt">🎯 Every post filled (100%)</span></div>'+tpaSortBar()+
+   '<div class="tw"><table class="pwt ctut">'+th+'<tbody>'+body+'</tbody></table></div>'+
+   '<div class="sub" style="margin-top:6px">Each cell = that day\'s availability % (all categories) and the gap. Sorted as chosen above. The latest upload of a day replaces that day.</div></div>';}
 function decCard(){return '<button class="tile glass" onclick="openDec()"><div class="ic" style="background:#D9730D"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M14 13h3M14 17h3"/></svg></div><h3>Dec\'25 Reports</h3><p>Last year\'s December Apps, GM and FMCG sale, FMCG bulk (retail &amp; SAP) and E-Com sale: division, MC, article and MRP wise.</p></button>';}
 function openDec(v){S.view=v||'dapps';DP.open={};if(DP.day===''){var t=todayStr();DP.day=t.slice(5,7)==='12'?String(+t.slice(8,10)):'1';}render();window.scrollTo(0,0);}
 function decQ(D,x){return (D.qs||1)>1?x.toLocaleString('en-IN',{maximumFractionDigits:3}):n0(x);}
@@ -1754,7 +1757,7 @@ function snapDownload(){var a=document.createElement('a');a.href=SNAP.url;a.down
 
 /* ---------- upload (AM / upload team) ---------- */
 var PENDING=null;
-var UPK=[['sale','Sale file','Zero Sale – Apps, GM and FMCG (and Apps Winter EOSS)','0ANALYSIS sale report (.xls)'],['oms','OMS file','ECOM OMS Tracker','Store_wise ECOM file'],['nps','NPS file','NPS Tracker','NPS query-results Excel'],['ctu','CTU file','CTU Tracker','CTU screenshot (.jpg / .png) or CTU score Excel (.xlsx)'],['tpa','3PA file','3PA Tracker','3rd Party Attendance Excel / CSV']],UPD={};
+var UPK=[['sale','Sale file','Zero Sale – Apps, GM and FMCG (and Apps Winter EOSS)','0ANALYSIS sale report (.xls)'],['oms','OMS file','ECOM OMS Tracker','Store_wise ECOM file'],['nps','NPS file','NPS Tracker','NPS query-results Excel'],['ctu','CTU file','CTU Tracker','CTU screenshot (.jpg / .png) or CTU score Excel (.xlsx)'],['tpa','3PA file','3PA Tracker','3PA Live Excel (.xlsx)']],UPD={};
 var UPLAST={};
 function upMins(at){var m=String(at||'').match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);if(!m)return 1e9;return (Date.now()-(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])-19800000))/60000;}
 function upLastAt(k){var a=UPLAST[k]||'';if(k==='sale'){var u=(S.data&&S.data.uploads)||[];if(u.length&&u[u.length-1].at>a)a=u[u.length-1].at;}
@@ -1774,32 +1777,25 @@ function upPick(k,f){if(!f)return;UPD[k]={busy:1,file:f.name};upRender();
       else if(PENDING){UPD[k]={p:PENDING,file:f.name,prev:box.innerHTML.replace(/<button[^>]*>[\s\S]*?<\/button>/g,'')};}
       else UPD[k]={err:(box.textContent||'Could not read this file.').trim(),file:f.name};
       PENDING=null;upRender();return;}setTimeout(function(){wait(n+1);},150);};wait(0);}
-// 3PA file reader: works with person-wise rows (one row per staff with a P / H / A status) or store-wise rows with counts
+// 3PA file reader: the "3PA Live" Excel (sheet Current) – Store, Store name and Req / Avl for each category; date from the file name
 function tpaRead(f){UPD.tpa={busy:1,file:f.name};upRender();
-  f.arrayBuffer().then(function(buf){if(typeof XLSX==='undefined')throw new Error('Excel reader not loaded – check internet.');var wb=XLSX.read(buf,{type:'array',cellDates:true}),days={},tot=0;
-    wb.SheetNames.forEach(function(sn){var g=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:''}),hi=-1,H=[];
-      for(var i=0;i<Math.min(g.length,15);i++){var r=g[i].map(function(x){return String(x).toLowerCase().trim();});if(r.some(function(x){return /store|site/.test(x);})){hi=i;H=r;break;}}if(hi<0)return;
-      var col=function(re){for(var j=0;j<H.length;j++)if(re.test(H[j]))return j;return -1;};
-      var cS=col(/store\s*code|site\s*code|^store$|^site$|st\s*code/),cD=col(/date/),cC=col(/category|type|post|designation|service|role/),cT=col(/status|attendance|mark/),cP=col(/^p$|present/),cH=col(/^h$|half/),cA=col(/^a$|absent/),cN=col(/deployed|total|strength|manpower/);
-      if(cS<0)return;
-      g.slice(hi+1).forEach(function(r){var m=String(r[cS]).toUpperCase().match(/HJ\s*\d+/);if(!m)return;var code=m[0].replace(/\s/g,''),d=cD>=0?tpaDate(r[cD]):todayStr();if(!d)return;
-        var cat=cC>=0?String(r[cC]).toLowerCase():'',ci=/house|clean|hk/.test(cat)?1:/promot|brand/.test(cat)?2:0;
-        var o=(days[d]=days[d]||{}),a=(o[code]=o[code]||[[0,0,0,0],[0,0,0,0],[0,0,0,0]])[ci];
-        if(cT>=0){var st=String(r[cT]).toUpperCase().trim();a[0]++;if(/^P/.test(st))a[1]++;else if(/^H/.test(st))a[2]++;else if(/^A/.test(st))a[3]++;tot++;}
-        else if(cP>=0){var p=+r[cP]||0,h=cH>=0?+r[cH]||0:0,ab=cA>=0?+r[cA]||0:0;a[1]+=p;a[2]+=h;a[3]+=ab;a[0]+=cN>=0?(+r[cN]||p+h+ab):p+h+ab;tot++;}});});
-    var ds=Object.keys(days).sort();if(!ds.length||!tot)throw new Error('Could not find store-wise attendance in this file. It needs a Store / Site code column and either a P/H/A status per person or P, H, A count columns.');
-    var d=ds[ds.length-1];UPD.tpa={p:{date:d,stores:days[d],dates:ds},file:f.name};upRender();})
+  f.arrayBuffer().then(function(buf){if(typeof XLSX==='undefined')throw new Error('Excel reader not loaded – check internet.');var wb=XLSX.read(buf,{type:'array'}),sn=wb.SheetNames.indexOf('Current')>=0?'Current':wb.SheetNames[0];
+    var g=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null}),h=(g[0]||[]).map(function(x){return String(x||'').trim().toLowerCase();});
+    var cS=h.indexOf('store'),cN=h.indexOf('store name'),ix=TPA_CAT.map(function(c){return [h.indexOf(c.toLowerCase()+' req'),h.indexOf(c.toLowerCase()+' avl')];});
+    if(cS<0||ix.some(function(x){return x[0]<0||x[1]<0;}))throw new Error('This is not the 3PA Live Excel – it needs Store and "Housekeeping / Security / Travel Brand Promoter / CDIT Promoter" Req and Avl columns.');
+    var st={};g.slice(1).forEach(function(r){var c=String(r[cS]||'').trim().toUpperCase();if(!/^HJ\d+$/.test(c))return;st[c]={n:srTitle(String(r[cN]||'').replace(/\s+/g,' ').trim()),c:ix.map(function(x){return [+r[x[0]]||0,+r[x[1]]||0];})};});
+    if(!Object.keys(st).length)throw new Error('No store rows (HJxx) found in this 3PA file.');
+    var m=f.name.match(/(\d{4}-\d{2}-\d{2})/);UPD.tpa={p:{date:m?m[1]:todayStr(),stores:st},file:f.name};upRender();})
   .catch(function(e){UPD.tpa={err:(e&&e.message)||String(e),file:f.name};upRender();});}
-function tpaDate(v){if(v instanceof Date)return v.getFullYear()+'-'+pad(v.getMonth()+1)+'-'+pad(v.getDate());var s=String(v).trim(),m;
-  if((m=s.match(/^(\d{4})-(\d{2})-(\d{2})/)))return m[1]+'-'+m[2]+'-'+m[3];if((m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/)))return (m[3].length===2?'20'+m[3]:m[3])+'-'+pad(+m[2])+'-'+pad(+m[1]);return ctuYmd(s);}
-function tpaPrevH(){var P=UPD.tpa.p,n=Object.keys(P.stores).length,t=tpaAgg(Object.keys(P.stores).map(function(k){var a=tpaAgg(P.stores[k]);return [a.n,a.p,a.h,a.a];}));
-  return '<div class="sub" style="margin:6px 0">'+fDay(P.date)+' · '+n+' stores marked · '+n0(t.n)+' staff · P '+t.p+' · H '+t.h+' · A '+t.a+(P.dates.length>1?' (file has '+P.dates.length+' dates; the latest is used)':'')+'.</div>';}
+function tpaSetD(d){if(/^\d{4}-\d{2}-\d{2}$/.test(d)){UPD.tpa.p.date=d;upRender();}}
+function tpaPrevH(){var P=UPD.tpa.p,ks=Object.keys(P.stores),t=tpaAgg(ks.map(function(k){var a=tpaAgg(P.stores[k].c);return [a.r,a.a];}));
+  return '<div class="sub" style="margin:6px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label>Date <input type="date" value="'+P.date+'" onchange="tpaSetD(this.value)" style="width:auto"></label><span>'+ks.length+' stores · '+t.a+' available of '+t.r+' required ('+(t.pct==null?'–':t.pct.toFixed(1)+'%')+') · gap '+t.g+'</span></div>';}
 // CTU uploads ride on the existing upload store (ECOM_Uploads) with a CTU tag, so no back-end change is needed:
 // zname '__CTU__' = one day's hourly picture, '__CTUREP__' = the CTU score Excel. They are split off the ECOM list on load.
 var CTU_TAG='__CTU__',CTU_RTAG='__CTUREP__';
 function ctuSnap(C,file){if(C.rep)return {date:C.rep.asOf,time:'23:57',file:String(file||'CTU score Excel').slice(0,100),zname:CTU_RTAG,st:{rep:C.rep}};
   var c=C.ctu;return {date:c.date,time:'23:58',file:String(file||'CTU snapshot').slice(0,100),zname:CTU_TAG,st:{day:{date:c.date,thru:c.thru,src:c.src,stores:c.stores}}};}
-function ctuSplit(d){var e=d.ecom||[];d.tpaUp=e.filter(function(x){return x.zname===TPA_TAG;});e=e.filter(function(x){return x.zname!==TPA_TAG;});d.ctuUp=e.filter(function(x){return x.zname===CTU_TAG||x.zname===CTU_RTAG;});d.ecom=e.filter(function(x){return x.zname!==CTU_TAG&&x.zname!==CTU_RTAG;});CTUD=null;}
+function ctuSplit(d){var e=d.ecom||[];d.tpaUp=e.filter(function(x){return x.zname===TPA_TAG;});TPAD=null;e=e.filter(function(x){return x.zname!==TPA_TAG;});d.ctuUp=e.filter(function(x){return x.zname===CTU_TAG||x.zname===CTU_RTAG;});d.ecom=e.filter(function(x){return x.zname!==CTU_TAG&&x.zname!==CTU_RTAG;});CTUD=null;}
 function ctuYmd(s,ref){var MO={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12},m=String(s||'').match(/(\d{1,2})[-\s]([A-Za-z]{3})/);if(!m||!MO[m[2]])return null;var t=ref||todayStr(),y=+t.slice(0,4),mo=MO[m[2]];if(mo>+t.slice(5,7)+1)y--;return y+'-'+pad(mo)+'-'+pad(+m[1]);}
 // read the CTU score Excel (sheets Score, Summary, Store Date-wise, MPOS store-wise, MPOS busy hours) into the CTU report
 function ctuReadXlsx(f){UPD.ctu={busy:1,file:f.name,msg:'reading the Excel…'};upRender();
@@ -1880,12 +1876,12 @@ function upPlus(at,mins){var m=at.match(/(\d{2}):(\d{2})$/),t=+m[1]*60+(+m[2])+m
 function upClear(k){delete UPD[k];upRender();}
 function upRender(){var el=$('upSlots');if(el)el.innerHTML=upSlots();}
 function ctuUpOk(){return !!S.user;}
-function upSlots(){return UPK.filter(function(c){return (c[0]!=='ctu'||ctuUpOk())&&(c[0]!=='tpa'||tpaOk());}).map(function(c){var u=UPD[c[0]]||{};
+function upSlots(){return '<div class="upgrid">'+UPK.filter(function(c){return (c[0]!=='ctu'||ctuUpOk())&&(c[0]!=='tpa'||tpaOk());}).map(function(c){var u=UPD[c[0]]||{};
     return '<div class="upslot'+(u.p?' ok':u.err?' bad':'')+'"><div class="uph"><b>'+c[1]+'</b><span class="sub">'+c[2]+'</span>'+'</div>'+
-     '<div class="upr"><input type="file" accept="'+(c[0]==='ctu'?'image/*,.jpg,.jpeg,.png,.xlsx,.xls':c[0]==='tpa'?'.xlsx,.xls,.csv':'.xls,.xlsx,.csv,.htm,.html')+'" onchange="upPick(\''+c[0]+'\',this.files[0])"><span class="sub">'+c[3]+'</span>'+(u.file?'<button class="btn ghost sm" onclick="upClear(\''+c[0]+'\')">✕ Remove</button>':'')+'</div>'+
+     '<div class="upr"><input type="file" accept="'+(c[0]==='ctu'?'image/*,.jpg,.jpeg,.png,.xlsx,.xls':c[0]==='tpa'?'.xlsx,.xls':'.xls,.xlsx,.csv,.htm,.html')+'" onchange="upPick(\''+c[0]+'\',this.files[0])"><span class="sub">'+c[3]+'</span>'+(u.file?'<button class="btn ghost sm" onclick="upClear(\''+c[0]+'\')">✕ Remove</button>':'')+'</div>'+
      (function(){var g=upGreen(c[0]),last=upLastAt(c[0]);return '<div class="upgo"><button class="btn sm'+(g?' upgreen':'')+'" '+(u.p?'':'disabled ')+'onclick="upSend([\''+c[0]+'\'])">'+(g?'✓ ':'⬆ ')+'Upload '+c[1]+'</button><span class="sub">'+(g?'<b style="color:#1b7f3b">Uploaded at '+fT(g)+'</b> · stays green till '+fT(upPlus(g,30)):last?'Last upload '+fD(last.slice(0,10))+', '+fT(last):'Not uploaded yet')+'</span></div>';})()+
      (u.busy?'<div class="sub">Reading '+esc(u.file)+'…'+(u.msg?' '+esc(u.msg):'')+'</div>':u.err?'<div class="err">'+esc(u.err)+'</div>':u.p?'<div class="upok">✓ '+esc(u.file)+' ready</div>'+(c[0]==='ctu'?ctuPrev():c[0]==='tpa'?tpaPrevH():u.prev):'')+
-     '<div id="upPrev_'+c[0]+'" style="display:none"></div></div>';}).join('')+
+     '<div id="upPrev_'+c[0]+'" style="display:none"></div></div>';}).join('')+'</div>'+
    (function(){var n=UPK.filter(function(c){return UPD[c[0]]&&UPD[c[0]].p;}).length;return '<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" '+(n>1?'':'disabled ')+'onclick="upSend()">⬆ Upload all chosen files'+(n>1?' ('+n+')':'')+'</button><span class="sub">'+(n?'Use each file\'s own Upload button, or upload all chosen files together.':'Choose one or more files.')+'</span></div>';})();}
 function upSend(only){var e=$('uEmp').value.trim(),p=$('uPin').value.trim();if(!e||!p){toast('Enter your E-Code and PIN to upload');$('uPin').focus();return;}
   var jobs=[],done=[];
@@ -1893,7 +1889,7 @@ function upSend(only){var e=$('uEmp').value.trim(),p=$('uPin').value.trim();if(!
   if(want('sale')){var P=UPD.sale.p;jobs.push(function(){return api('eossUpload',{emp:e,pin:p,agg:P.agg,meta:P.meta,zsAgg:P.zsAgg,zsVals:P.zsVals,at:nowStr()}).then(function(){done.push('Zero Sale & EOSS');UPLAST.sale=nowStr();delete UPD.sale;});});}
   if(want('oms')){var O=UPD.oms.p;jobs.push(function(){return api('ecomUpload',{emp:e,pin:p,snap:O.ecom,at:nowStr()}).then(function(){done.push('ECOM OMS');UPLAST.oms=nowStr();delete UPD.oms;});});}
   if(want('nps')){var N=UPD.nps.p;jobs.push(function(){return api('npsUpload',{emp:e,pin:p,rows:N.nps}).then(function(){done.push('NPS');UPLAST.nps=nowStr();NPSD=null;delete UPD.nps;});});}
-  if(want('tpa')){var TP=UPD.tpa.p;jobs.push(function(){return api('ecomUpload',{emp:e,pin:p,snap:{date:TP.date,time:'23:56',file:String(UPD.tpa.file||'3PA file').slice(0,100),zname:TPA_TAG,st:{day:{stores:TP.stores,src:'3PA file '+(UPD.tpa.file||'')}}},at:nowStr()}).then(function(){done.push('3PA');UPLAST.tpa=nowStr();delete UPD.tpa;});});}
+  if(want('tpa')){var TP=UPD.tpa.p;jobs.push(function(){return api('ecomUpload',{emp:e,pin:p,snap:{date:TP.date,time:'23:56',file:String(UPD.tpa.file||'3PA file').slice(0,100),zname:TPA_TAG,st:{day:{stores:TP.stores,src:String(UPD.tpa.file||'3PA file')}}},at:nowStr()}).then(function(){done.push('3PA');UPLAST.tpa=nowStr();TPAD=null;delete UPD.tpa;});});}
   if(want('ctu')){var C=UPD.ctu.p;var bad=C.ctu?ctuCheck(C.ctu):'';if(bad){toast(bad);return;}jobs.push(function(){return api('ecomUpload',{emp:e,pin:p,snap:ctuSnap(C,UPD.ctu.file),at:nowStr()}).then(function(){done.push('CTU');UPLAST.ctu=nowStr();CTUD=null;delete UPD.ctu;});});}
   if(!jobs.length)return;toast('Uploading…');
   jobs.reduce(function(a,f){return a.then(f);},Promise.resolve()).then(function(){toast('Updated: '+done.join(', '));return refresh();}).then(function(){S.view='upload';render();})

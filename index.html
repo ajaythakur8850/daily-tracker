@@ -2286,3 +2286,8 @@ function warmUp(){var L=S.data&&S.data.live,sig=(L?L.date+'|'+L.time:'')+'|'+(S.
 trnOk=function(){return !!S.user&&!isHC();};
 (function(){var b0=render0;render0=function(){var r=b0.apply(this,arguments);if(/^trn/.test(S.view))try{[].forEach.call($('view').querySelectorAll('.chip'),function(c){if(/DEMO/.test(c.textContent))c.remove();});}catch(e){}return r;};})();
 </script>
+<script>
+// Saved-data bar now reads only "Last updated by <name> (<date, time>)" (11 Dec)
+staleBar=function(t){var b=$('staleBar');if(!t){if(b)b.remove();return;}var lb=lastBy().replace(/^ · last/,'Last');if(!lb)lb=t.replace(/ · updating…$/,'');else if(/^Offline/.test(t))lb='Offline · '+lb;
+  if(!b){b=document.createElement('div');b.id='staleBar';var v=$('view');v.parentNode.insertBefore(b,v);}b.textContent=lb;};
+</script>

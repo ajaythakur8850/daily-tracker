@@ -2207,3 +2207,38 @@ renderTrn=function(){
      :'<div class="glass pad">'+esc(cur[1])+' – the file will be added here once shared.</div>');
 };
 </script>
+<style>.trndl{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:48px 20px;min-height:52vh;gap:14px}
+.trndl .pi{width:84px;height:84px;border-radius:20px;display:grid;place-items:center;color:#fff}
+.trndl h2{margin:0;font-size:24px;color:#111}.trndl .sub{font-size:14px}
+.trndl .bigdl{font-size:26px;padding:18px 44px;border-radius:14px;font-weight:800;border:0;color:#fff;background:#C2006F;cursor:pointer;box-shadow:0 6px 18px rgba(194,0,111,.25)}
+.trndl .bigdl:disabled{opacity:.6;cursor:wait}</style>
+<script>
+// Training (DEMO, AM only): MC Flow Chart and Hygiene & Ops files, Signage Policy tile, and a single big Download button instead of the page-by-page view (11 Dec)
+TRN_VERSION='11dec-2';
+TRN.mc.subs=[['apps','Apps MC Flow',[['mc-apps','Apps MC Flow']]],['gm','GM MC Flow',[['mc-gm','GM MC Flow']]],['fmcg','FMCG MC Flow',[['mc-fmcg','FMCG MC Flow']]]];
+TRN.hyg.subs=[['hyg','Hygiene & Displays',[['hyg-displays','Hygiene & Displays – Way Forward']]],['ops','Ops Excellence',[['hyg-ops','Ops Excellence – Focus Areas']]]];
+TRN.sig={name:'Signage Policy',subs:[['sig','Signage Policy',[['sig-sop','Signage SOP']]]]};TRNC.sig='#6A1B9A';TRNI.mc='<rect x="3" y="3" width="8" height="5" rx="1"/><rect x="13" y="16" width="8" height="5" rx="1"/><path d="M7 8v4h10v4"/>';
+trnFile=function(id){var key=S.data&&S.data.key,f=/^(mc|hyg|sig)-/.test(id)?id:'sdp-'+id;return encFetch('training/'+f+'.enc?v='+TRN_VERSION).then(function(r){if(!r.ok)throw new Error('This file is not added yet.');return r.arrayBuffer();})
+  .then(function(buf){var b=new Uint8Array(buf);return crypto.subtle.importKey('raw',b64bytes(key),'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));});});};
+// a section with a single PDF goes straight to its download page
+trnPick=function(s){TRNP.sub[TRNP.main]=s;TRNP.doc=null;var M=TRN[TRNP.main],c=s&&M.subs.filter(function(x){return x[0]===s;})[0];if(c&&c[2].length===1){trnDoc(c[2][0][0],c[2][0][1]);return;}render();window.scrollTo(0,0);};
+function trnBack(){var M=TRN[TRNP.main],s=TRNP.sub[TRNP.main],c=M.subs.filter(function(x){return x[0]===s;})[0];TRNP.doc=null;
+  if(TRNP.main==='sig'){TRNP.main='sdp';goHome();return;}if(!c||c[2].length===1)TRNP.sub[TRNP.main]=null;S.view='trn';render();window.scrollTo(0,0);}
+function openSig(){TRNP.main='sig';TRNP.sub.sig='sig';trnDoc('sig-sop','Signage SOP');}
+function trnDown(btn){var d=TRNP.doc;if(!d)return;btn.disabled=true;var lb=btn.innerHTML;btn.innerHTML='Downloading…';
+  trnFile(d.id).then(function(pdf){var u=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'})),a=document.createElement('a');a.href=u;a.download=d.name.replace(/[^A-Za-z0-9 &-]/g,'').replace(/\s+/g,' ').trim()+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},60000);btn.innerHTML='✓ Downloaded';setTimeout(function(){btn.innerHTML=lb;btn.disabled=false;},2500);})
+   .catch(function(e){btn.innerHTML=lb;btn.disabled=false;toast(e.message||String(e));});}
+var _trnBase2=renderTrn;
+renderTrn=function(){if(S.view!=='trnv'||!TRNP.doc||!trnOk())return _trnBase2();
+  var sig=TRNP.main==='sig';$('homeBtn').classList.remove('hidden');$('upBtn').classList.add('hidden');$('trkName').textContent=sig?'Signage Policy':'Training';
+  $('tabs').classList.toggle('hidden',sig);if(!sig)$('tabs').innerHTML=['sdp','mc','hyg'].map(function(m){return '<button class="tab'+(TRNP.main===m?' on':'')+'" onclick="trnMain(\''+m+'\')">'+esc(TRN[m].name)+'</button>';}).join('');
+  var d=TRNP.doc,sub=TRNP.sub[TRNP.main],col=TRNC[sub]||'#0068A9';
+  $('view').innerHTML='<div class="trnbar"><button class="btn ghost sm" onclick="trnBack()">‹ Back</button>'+(sig?'':'<span class="chip" style="background:#fff4d6;color:#8a5a00">DEMO – visible to AM only</span>')+'</div>'+
+   '<div class="glass trndl"><div class="pi" style="background:'+col+'"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+TRNI.pdf+'</svg></div>'+
+   '<h2>'+esc(d.name)+'</h2><div class="sub">PDF · saves to your phone or computer</div>'+
+   '<button class="bigdl" onclick="trnDown(this)">⬇ Download PDF</button></div>';};
+// Signage Policy tile on Home, right after Training
+(function(){var bh=vHome;vHome=function(){var h=bh();if(!trnOk())return h;
+  var t='<button class="tile glass" onclick="openSig()"><div class="ic" style="background:#6A1B9A"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M5 6h12l3 3-3 3H5z"/><path d="M19 14H8l-3 3 3 3h11z"/></svg></div><h3>Signage Policy</h3><p>Signage SOP – download the PDF.</p></button>';
+  var i=h.lastIndexOf('</div>');return i<0?h+t:h.slice(0,i)+t+h.slice(i);};})();
+</script>

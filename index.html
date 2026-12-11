@@ -2281,3 +2281,8 @@ function warmUp(){var L=S.data&&S.data.live,sig=(L?L.date+'|'+L.time:'')+'|'+(S.
   setTimeout(next,800);}
 (function(){var b=applyData;applyData=function(d,cached){var r=b.apply(this,arguments);if(!cached)try{warmUp();}catch(e){}return r;};})();
 </script>
+<script>
+// Training: live for everyone (HC excluded – they see Live Sale, CTU and NPS only) (11 Dec)
+trnOk=function(){return !!S.user&&!isHC();};
+(function(){var b0=render0;render0=function(){var r=b0.apply(this,arguments);if(/^trn/.test(S.view))try{[].forEach.call($('view').querySelectorAll('.chip'),function(c){if(/DEMO/.test(c.textContent))c.remove();});}catch(e){}return r;};})();
+</script>

@@ -2242,3 +2242,17 @@ renderTrn=function(){if(S.view!=='trnv'||!TRNP.doc||!trnOk())return _trnBase2();
   var t='<button class="tile glass" onclick="openSig()"><div class="ic" style="background:#6A1B9A"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M5 6h12l3 3-3 3H5z"/><path d="M19 14H8l-3 3 3 3h11z"/></svg></div><h3>Signage Policy</h3><p>Signage SOP – download the PDF.</p></button>';
   var i=h.lastIndexOf('</div>');return i<0?h+t:h.slice(0,i)+t+h.slice(i);};})();
 </script>
+<style>
+#tabs .trntab{color:#fff!important;border:2px solid transparent!important}
+#tabs .trntab.on{border-color:#fff!important;box-shadow:0 0 0 2px rgba(255,255,255,.35),0 4px 12px rgba(0,0,0,.18)}
+.trndl .bigdl{font-size:22px;padding:15px 37px;border-radius:12px}
+</style>
+<script>
+// Training (DEMO, AM only): Signage Policy moves from Home into Training (after MC Flow Chart); each Training tab has its own colour; Download button 85% size (11 Dec)
+var TRN_TABS=[['sdp','#EF6C00'],['mc','#2E7D32'],['sig','#6A1B9A'],['hyg','#00897B']];
+TRN.sig.name='Signage Policy';TRNI.sig='<path d="M12 3v18"/><path d="M5 6h12l3 3-3 3H5z"/><path d="M19 14H8l-3 3 3 3h11z"/>';
+function trnTabsHtml(){return TRN_TABS.map(function(t){return '<button class="tab trntab'+(TRNP.main===t[0]?' on':'')+'" style="background:'+t[1]+'" onclick="trnMain(\''+t[0]+'\')">'+esc(TRN[t[0]].name)+'</button>';}).join('');}
+trnBack=function(){var M=TRN[TRNP.main],s=TRNP.sub[TRNP.main],c=M.subs.filter(function(x){return x[0]===s;})[0];TRNP.doc=null;if(!c||c[2].length===1)TRNP.sub[TRNP.main]=null;S.view='trn';render();window.scrollTo(0,0);};
+(function(){var b0=render0;render0=function(){var r=b0.apply(this,arguments);if(/^trn/.test(S.view)&&trnOk()){$('trkName').textContent='Training';$('tabs').classList.remove('hidden');$('tabs').innerHTML=trnTabsHtml();}return r;};
+ var bh=vHome;vHome=function(){return bh().replace(/<button class="tile glass" onclick="openSig\(\)">[\s\S]*?<\/button>/,'');};})();
+</script>

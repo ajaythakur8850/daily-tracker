@@ -2120,3 +2120,8 @@ function drvOk(){return !!(S.user&&S.user.role==='AM');}
 </script>
 <script>CTU_VERSION='11dec-1';NPS_VERSION='11dec-1';   // CTU score to 10 Dec, NPS 10 Dec (11 Dec)
 </script>
+<style>@media(min-width:601px){html.homev #appView{zoom:.91}}</style>
+<script>
+// Home page: header and tiles 9% smaller, same width (11 Dec)
+(function(){var base=render;render=function(){var r=base.apply(this,arguments);document.documentElement.classList.toggle('homev',S.view==='home');return r;};})();
+</script>

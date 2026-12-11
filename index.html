@@ -2258,3 +2258,10 @@ trnBack=function(){var M=TRN[TRNP.main],s=TRNP.sub[TRNP.main],c=M.subs.filter(fu
 </script>
 <script>TRN_TABS[3][1]='#C2185B';   // Hygiene & Ops Excellence tab: pink, so it differs from MC Flow Chart (green) (11 Dec)
 </script>
+<script>
+// Saved-data bar: also show who made the last upload (11 Dec)
+function lastBy(){try{var d=S.data||{},L=[].concat(d.uploads||[],d.ecom||[],d.ctuUp||[],d.tpaUp||[]).filter(function(x){return x&&x.at&&x.by;});
+  if(!L.length)return '';L.sort(function(a,b){return String(a.at).localeCompare(String(b.at));});var x=L[L.length-1],a=String(x.at);
+  return ' · last updated by '+x.by+(a.length>=16?' ('+fD(a.slice(0,10))+', '+fT(a)+')':'');}catch(e){return '';}}
+(function(){var b=staleBar;staleBar=function(t){if(!t)return b(t);var lb=lastBy(),u=' · updating…';return b(t.indexOf(u)>0?t.replace(u,lb+u):t+lb);};})();
+</script>

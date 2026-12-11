@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b3d7a">
+<title>VMM Signage – Admin</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{padding:9px 14px;border:1px solid var(--line);background:#fff;border-radius:8px 8px 0 0;font-weight:700;color:var(--mut);cursor:pointer}
+.tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.sec{display:none}.sec.on{display:block}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:11px;color:var(--mut);text-transform:uppercase}
+td input,td select{padding:5px 6px;font-size:13px}
+.g2{display:grid;grid-template-columns:300px 1fr;gap:14px}
+@media(max-width:1000px){.g2{grid-template-columns:1fr}}
+.tl{max-height:70vh;overflow:auto}
+.tl div{padding:8px 10px;border:1px solid var(--line);border-radius:7px;margin-bottom:6px;cursor:pointer;font-size:13px}
+.tl div.on{border-color:var(--blue);background:#eaf2fc}
+.tl small{color:var(--mut);display:block}
+.x{background:none;border:0;color:var(--bad);font-size:18px;cursor:pointer}
+#savebar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:8px 16px;display:flex;gap:10px;align-items:center}
+.sm{padding:6px 10px!important;font-size:13px!important}
+.pv{background:#dfe5ed;border-radius:8px;padding:12px;overflow:auto;max-height:78vh;display:flex;justify-content:center}
+</style>
+</head>
+<body>
+<header><div class="logo">VMM</div><div><h1>Signage Generator – Admin Panel</h1><div class="sub">Master templates · divisions · fonts · dictionary · access</div></div><a href="./">← Team app</a></header>
+
+<div id="login" style="max-width:360px;margin:60px auto" class="card">
+  <p class="step">Administrator login</p>
+  <label>Password</label><input id="pw" type="password">
+  <div class="hint" id="lerr" style="color:var(--bad)"></div>
+  <div class="btns" style="margin-top:10px"><button class="b" id="lgo">Login</button></div>
+</div>
+
+<div id="app" style="display:none">
+  <div id="savebar"><button class="b pink sm" id="save">💾 Download config.json</button><span class="hint" id="saveMsg" style="margin:0"></span><span style="margin-left:auto"></span><button class="b alt sm" id="exp">Export JSON</button><label class="b alt sm" style="margin:0;display:inline-block;cursor:pointer">Import JSON<input type="file" id="imp" accept=".json" style="display:none"></label></div>
+  <div style="max-width:1400px;margin:14px auto;padding:0 14px">
+    <div class="tabs" id="tabs">
+      <button data-s="tpl" class="on">Templates</button><button data-s="div">Divisions</button><button data-s="fonts">Fonts</button><button data-s="dict">Dictionary</button><button data-s="acc">Settings</button>
+    </div>
+
+    <div class="sec on" id="s-tpl"><div class="g2">
+      <div class="card"><div class="btns" style="margin-bottom:10px"><button class="b sm" id="tNew">+ New</button><button class="b alt sm" id="tDup">Duplicate</button></div><div class="tl" id="tList"></div></div>
+      <div id="tEd"></div>
+    </div></div>
+
+    <div class="sec" id="s-div"><div class="card"><table id="divTbl"></table><div class="btns" style="margin-top:10px;max-width:260px"><button class="b sm" id="divAdd">+ Add division</button></div>
+      <div class="hint">The division ID is used to link templates. Changing the name is safe; deleting a division does not delete its templates.</div></div></div>
+
+    <div class="sec" id="s-fonts"><div class="card"><table id="fontTbl"></table>
+      <label>Upload a font file (.woff, .woff2, .ttf, .otf)</label><input type="file" id="fontUp" accept=".woff,.woff2,.ttf,.otf">
+      <div class="hint">Uploaded fonts become selectable on any template element. Built-in fonts were extracted from the approved Basket / T-shirt PDFs.</div></div></div>
+
+    <div class="sec" id="s-dict"><div class="card"><label>Approved words / product names (one per line or space separated). These are never flagged by the spell checker.</label>
+      <textarea id="dict" rows="16"></textarea><div class="hint" id="dictN"></div></div></div>
+
+    <div class="sec" id="s-acc"><div class="card">
+      
+      <label>Region / title shown in the team app</label><input id="region" style="max-width:360px">
+      <div class="hint" style="margin-top:12px">To publish changes: click <b>Download config.json</b>, then upload it to the repo root on GitHub (replace the old config.json). Keep the repo private or restrict who can edit it – that is your admin protection.</div></div></div>
+  </div>
+</div>
+<script src="engine.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

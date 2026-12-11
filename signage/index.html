@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3d7a">
+<title>VMM Signage Generator</title>
+<link rel="stylesheet" href="styles.css">
+<style>html.embed header{display:none}html.embed body{background:transparent}</style>
+<script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add('embed');</script>
+</head>
+<body>
+<div id="offline">You are offline – templates already saved on this device will still work.</div>
+<header>
+  <div class="logo">VMM</div>
+  <div><h1>Signage Generator</h1><div class="sub" id="region"></div></div>
+  <a href="admin.html">Admin</a>
+</header>
+
+<main>
+  <section>
+    <div class="card" id="c1">
+      <p class="step"><i>1</i> Select Division</p>
+      <select id="division"><option value="">— Select division —</option></select>
+    </div>
+
+    <div class="card off" id="c2">
+      <p class="step"><i>2</i> Select Signage Type</p>
+      <div class="seg" id="typeSeg">
+        <button data-t="SEL">SEL<small>Shelf edge</small></button>
+        <button data-t="A5">A5<small>Bins / gondola</small></button>
+        <button data-t="A4">A4<small>Tables / stacks</small></button>
+      </div>
+      <div class="hint" id="tplInfo"></div>
+    </div>
+
+    <div class="card off" id="c3">
+      <p class="step"><i>3</i> Product Details</p>
+      <label for="pname">Product Name</label>
+      <div class="spell">
+        <div class="mirror" id="mirror" aria-hidden="true"></div>
+        <textarea id="pname" rows="2" spellcheck="false" autocapitalize="characters" placeholder="e.g. ROUND NECK T-SHIRT"></textarea>
+      </div>
+      <div class="sugg" id="sugg"></div>
+      <div class="okline" id="okline"></div>
+      <div class="row">
+        <div><label for="mrp">MRP (₹)</label><input id="mrp" inputmode="decimal" placeholder="199"></div>
+        <div><label for="qty">Number of Signages</label><input id="qty" type="number" min="1" max="500" value="1" inputmode="numeric"></div>
+      </div>
+      <label for="mrp2">Second price <span style="font-weight:400">(optional – for slab offers like ₹109 / ₹199)</span></label>
+      <input id="mrp2" inputmode="decimal" placeholder="">
+    </div>
+
+    <div class="card off" id="c4">
+      <p class="step"><i>4</i> Generate &amp; Print</p>
+      <div class="btns">
+        <button class="b" id="gen">Generate Signage</button>
+        <button class="b pink" id="print" disabled>🖨 Print Now</button>
+      </div>
+      <div class="hint" id="msg"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div id="pvHead"><h2>Print Preview</h2><span id="pvInfo" class="hint" style="margin:0"></span></div>
+    <div id="pvWrap"><div class="empty">Choose a division, signage type and enter the product details.<br>Then click <b>Generate Signage</b>.</div></div>
+  </section>
+</main>
+
+<div id="printArea"></div>
+
+<div class="ov" id="spellOv"><div class="modal">
+  <h3>⚠ Spelling check</h3>
+  <div id="spellList" style="font-size:14px"></div>
+  <div class="btns" style="margin-top:14px">
+    <button class="b alt" id="spFix">Go back &amp; fix</button>
+    <button class="b pink" id="spGo">Print anyway</button>
+  </div>
+</div></div>
+
+<div class="ov" id="pinOv"><div class="modal">
+  <h3 style="color:var(--blue)">Team access</h3>
+  <label>Enter team PIN</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="off">
+  <div class="hint" id="pinErr" style="color:var(--bad)"></div>
+  <div class="btns" style="margin-top:12px"><button class="b" id="pinGo">Open</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -2120,9 +2120,3 @@ function drvOk(){return !!(S.user&&S.user.role==='AM');}
 </script>
 <script>CTU_VERSION='11dec-1';NPS_VERSION='11dec-1';   // CTU score to 10 Dec, NPS 10 Dec (11 Dec)
 </script>
-<script>
-// CTU page: "Upload CTU Excel" button next to Snapshot (SM and AM only) – opens the Upload page and the CTU file picker (11 Dec)
-function ctuUpOpen(){go('upload');var i=[].slice.call(document.querySelectorAll('#view input[type=file]')).filter(function(x){return /upPick\('ctu'/.test(x.getAttribute('onchange')||'');})[0];
-  if(i){i.setAttribute('accept','.xlsx,.xls,image/*');i.closest('.upslot').scrollIntoView({block:'center'});i.click();}else toast('CTU upload is not available for your login.');}
-(function(){var base=renderCtu;renderCtu=function(){var r=base.apply(this,arguments);try{if(upOk()){var s=$('view').querySelector('.toolbar .snapbtns');if(s&&!s.querySelector('.ctuup'))s.insertAdjacentHTML('afterbegin','<button class="btn sm ctuup" style="background:#1b7f3b;margin-right:6px" onclick="ctuUpOpen()">⬆ Upload CTU Excel</button>');}}catch(e){}return r;};})();
-</script>

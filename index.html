@@ -2125,3 +2125,63 @@ function drvOk(){return !!(S.user&&S.user.role==='AM');}
 // Home page: header and tiles 9% smaller, same width (11 Dec)
 (function(){var base=render;render=function(){var r=base.apply(this,arguments);document.documentElement.classList.toggle('homev',S.view==='home');return r;};})();
 </script>
+<style>
+/* Training – DEMO: AM only until approved */
+.trnsub{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.trnsub button{border:1px solid #cfe0f3;background:#fff;color:#0068A9;border-radius:999px;padding:7px 16px;font-weight:700;font-size:13.5px;cursor:pointer}
+.trnsub button.on{background:#0068A9;color:#fff;border-color:#0068A9}
+.trngrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.trndoc{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;text-align:left;border:1px solid rgba(255,255,255,.8);font:inherit}
+.trndoc .pi{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:11px;flex:none;background:#C0392B}
+.trndoc b{display:block;font-size:15px;color:#111}.trndoc span{font-size:12px;color:#6C757D}
+.trnpages canvas{display:block;width:100%;height:auto;margin:0 auto 12px;border-radius:8px;box-shadow:0 4px 18px rgba(60,70,140,.15);background:#fff}
+.trnbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+</style>
+<script>
+// ===== Training – DEMO: AM only until approved. PDFs are stored encrypted (training/*.enc) and shown page by page. =====
+var TRN_VERSION='11dec-1';
+var TRN={
+ sdp:{name:'SDP',subs:[
+  ['apps','Apps',[['ladies','Ladies SDP'],['kids','Kids SDP'],['mens','Mens SDP']]],
+  ['gm','GM',[['household','Household SDP'],['homefurn','Home Furnishing SDP'],['footwear','Footwear SDP'],['cdit','CDIT SDP'],['travel','Travel SDP'],['lifestyle','Lifestyle SDP'],['sportstoys','Sports & Toys SDP'],['stationery','Stationery SDP']]],
+  ['fmcg','FMCG',[['food','Food SDP'],['nonfood','Non-Food SDP'],['staple','Staple SDP']]]]},
+ mc:{name:'MC Flow Chart',subs:[['apps','Apps MC Flow',[]],['gm','GM MC Flow',[]],['fmcg','FMCG MC Flow',[]]]},
+ hyg:{name:'Hygiene & Ops Excellence',subs:[['hyg','Hygiene & Displays',[]],['ops','Ops Excellence',[]]]}};
+var TRNP={main:'sdp',sub:{},doc:null};
+function trnOk(){return !!(S.user&&S.user.role==='AM');}
+function openTrn(){S.view='trn';TRNP.doc=null;render();window.scrollTo(0,0);}
+function trnMain(m){TRNP.main=m;TRNP.doc=null;S.view='trn';render();}
+function trnSub(s){TRNP.sub[TRNP.main]=s;TRNP.doc=null;render();}
+function trnDoc(id,name){TRNP.doc={id:id,name:name};S.view='trnv';render();window.scrollTo(0,0);}
+var PDFJS=null;
+function trnLib(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);if(PDFJS)return PDFJS;
+  PDFJS=new Promise(function(res,rej){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload=function(){var L=window.pdfjsLib||window['pdfjs-dist/build/pdf'];if(!L){PDFJS=null;rej(new Error('PDF viewer could not load.'));return;}window.pdfjsLib=L;L.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';res(L);};
+    s.onerror=function(){PDFJS=null;rej(new Error('PDF viewer could not load – check internet.'));};document.head.appendChild(s);});return PDFJS;}
+function trnFile(id){var key=S.data&&S.data.key;return encFetch('training/sdp-'+id+'.enc?v='+TRN_VERSION).then(function(r){if(!r.ok)throw new Error('This file is not added yet.');return r.arrayBuffer();})
+  .then(function(buf){var b=new Uint8Array(buf);return crypto.subtle.importKey('raw',b64bytes(key),'AES-GCM',false,['decrypt']).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));});});}
+function renderTrn(){
+  $('homeBtn').classList.remove('hidden');$('upBtn').classList.add('hidden');$('trkName').textContent='Training';$('tabs').classList.remove('hidden');
+  $('tabs').innerHTML=['sdp','mc','hyg'].map(function(m){return '<button class="tab'+(TRNP.main===m?' on':'')+'" onclick="trnMain(\''+m+'\')">'+esc(TRN[m].name)+'</button>';}).join('');
+  if(!trnOk()){$('view').innerHTML='<div class="glass pad">Training is coming soon.</div>';return;}
+  var M=TRN[TRNP.main];
+  if(S.view==='trnv'&&TRNP.doc){var d=TRNP.doc,tk=d.id+Date.now();TRNP.tk=tk;
+    $('view').innerHTML='<div class="trnbar"><button class="btn ghost sm" onclick="S.view=\'trn\';TRNP.doc=null;render()">‹ Back</button><b style="font-size:16px">'+esc(d.name)+'</b><span class="sub" id="trnSt">Opening…</span><span class="snapbtns" style="margin-left:auto"><button class="btn sm" id="trnDl" disabled>⬇ Download PDF</button></span></div><div class="trnpages" id="trnPages"></div>';
+    Promise.all([trnFile(d.id),trnLib()]).then(function(x){if(TRNP.tk!==tk)return;var pdf=x[0],lib=x[1];
+      var u=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'})),dl=$('trnDl');if(dl){dl.disabled=false;dl.onclick=function(){var a=document.createElement('a');a.href=u;a.download=d.name.replace(/[^A-Za-z0-9 &-]/g,'')+'.pdf';document.body.appendChild(a);a.click();a.remove();};}
+      return lib.getDocument({data:new Uint8Array(pdf.slice(0))}).promise.then(function(doc){var n=doc.numPages,i=0,box=$('trnPages');$('trnSt').textContent=n+' pages';
+        var w=Math.min(box.clientWidth||900,1100),next=function(){if(TRNP.tk!==tk||++i>n)return;return doc.getPage(i).then(function(pg){var v=pg.getViewport({scale:1}),sc=w/v.width*Math.min(window.devicePixelRatio||1,2),vp=pg.getViewport({scale:sc}),c=document.createElement('canvas');
+          c.width=vp.width;c.height=vp.height;box.appendChild(c);return pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;}).then(next);};return next();});})
+     .catch(function(e){var s=$('trnSt');if(s&&TRNP.tk===tk)s.textContent=e.message||String(e);});
+    return;}
+  var sub=TRNP.sub[TRNP.main]||M.subs[0][0],cur=M.subs.filter(function(s){return s[0]===sub;})[0]||M.subs[0];
+  $('view').innerHTML='<div class="toolbar"><span class="chip" style="background:#fff4d6;color:#8a5a00">DEMO – visible to AM only</span><span class="sub">'+esc(M.name)+' · '+esc(cur[1])+'</span></div>'+
+   '<div class="trnsub">'+M.subs.map(function(s){return '<button class="'+(s[0]===cur[0]?'on':'')+'" onclick="trnSub(\''+s[0]+'\')">'+esc(s[1])+'</button>';}).join('')+'</div>'+
+   (cur[2].length?'<div class="trngrid">'+cur[2].map(function(f){return '<button class="glass trndoc" onclick="trnDoc(\''+f[0]+'\',\''+esc(f[1]).replace(/'/g,'')+'\')"><span class="pi">PDF</span><span><b>'+esc(f[1])+'</b><span>Tap to open</span></span></button>';}).join('')+'</div>'
+     :'<div class="glass pad">'+esc(cur[1])+' – the file will be added here once shared.</div>');
+}
+(function(){var b0=render0;render0=function(){if(/^trn/.test(S.view)){ZC={};renderTrn();return;}return b0.apply(this,arguments);};
+ var bh=vHome;vHome=function(){var h=bh();if(!trnOk())return h;
+  var t='<button class="tile glass" onclick="openTrn()"><div class="ic" style="background:#1F6F8B"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/><path d="M22 10v6"/></svg></div><h3>Training</h3><p>SDP for Apps, GM and FMCG, MC flow charts, and hygiene &amp; ops excellence guides.</p></button>';
+  var i=h.lastIndexOf('</div>');return i<0?h+t:h.slice(0,i)+t+h.slice(i);};})();
+</script>

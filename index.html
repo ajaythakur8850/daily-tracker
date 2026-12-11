@@ -2207,8 +2207,3 @@ renderTrn=function(){
      :'<div class="glass pad">'+esc(cur[1])+' – the file will be added here once shared.</div>');
 };
 </script>
-<style>html.amdemo .tile p{display:none}</style>
-<script>
-// DEMO (AM only): tiles without the description lines (11 Dec)
-(function(){var base=render;render=function(){var r=base.apply(this,arguments);document.documentElement.classList.toggle('amdemo',!!(S.user&&S.user.role==='AM'));return r;};})();
-</script>

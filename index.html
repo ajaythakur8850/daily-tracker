@@ -2695,3 +2695,15 @@ fcsSortSel=function(){return '';};
   return 'Focus MC\'s Drive'+(sn?(lFull(sn)?' '+fD(d)+' Full Day':' Till '+fT('0000-00-00 '+sn.time)):'')+(S.ftab==='mc'?' · Store › MC':'');};
  var bs=showSnap;showSnap=function(){if(S.view==='fcs'&&SNAP){var d=fcsDate(),sn=fcsSn(d);SNAP.name='Focus-MCs-Drive-'+d+(sn&&!lFull(sn)?'-'+sn.time.replace(':',''):'')+(S.ftab==='mc'?'-Store-MC':'')+'.png';}return bs.apply(this,arguments);};})();
 </script>
+<script>
+// Focus Drive: Snapshot button on the Store-wise Performance card (snaps just that card) (12 Dec)
+var FCS_PART='';
+function fcsSnapSt(){FCS_PART='st';snapshot('fcsStSnap','Store-wise');setTimeout(function(){FCS_PART='';},8000);}
+(function(){var b=fcsStoreTab;fcsStoreTab=function(c){var h=b(c),t=document.createElement('div');t.innerHTML=h;var card=t.firstElementChild;if(!card)return h;
+  card.id='fcsStSnap';var h2=card.querySelector('h2');
+  if(h2){h2.style.display='flex';h2.style.alignItems='center';h2.style.gap='8px';h2.insertAdjacentHTML('beforeend','<button class="btn sm nosnap" style="margin-left:auto;font-size:12.5px" onclick="event.stopPropagation();fcsSnapSt()">📷 Snapshot</button>');}
+  var f=card.querySelector('.fseg2');if(f)f.classList.add('nosnap');
+  return t.innerHTML;};
+ var bc=snapCaption;snapCaption=function(){var c=bc.apply(this,arguments);if(S.view==='fcs'&&FCS_PART==='st'){var sg=S.fss||'Overall';c+=' · Store-wise'+(sg==='Overall'?'':' · '+sg);}return c;};
+ var bs=showSnap;showSnap=function(){var p=FCS_PART;FCS_PART='';var r=bs.apply(this,arguments);if(S.view==='fcs'&&p==='st'&&SNAP){SNAP.name=SNAP.name.replace(/\.png$/,'-Store-wise'+((S.fss&&S.fss!=='Overall')?'-'+S.fss:'')+'.png');}return r;};})();
+</script>

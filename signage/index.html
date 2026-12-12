@@ -48,16 +48,16 @@
       <label for="pname">Product Name <span style="font-weight:600;color:#b3261e">(CAPITAL LETTERS only)</span></label>
       <div class="spell">
         <div class="mirror" id="mirror" aria-hidden="true"></div>
-        <textarea id="pname" rows="2" spellcheck="false" autocapitalize="characters" placeholder="e.g. ROUND NECK T-SHIRT"></textarea>
+        <textarea id="pname" rows="2" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="e.g. ROUND NECK T-SHIRT"></textarea>
       </div>
       <div class="sugg" id="sugg"></div>
       <div class="okline" id="okline"></div>
       <div class="row">
-        <div><label for="mrp">MRP</label><input id="mrp" inputmode="decimal" placeholder="199"></div>
-        <div><label for="qty">Number of Signages</label><input id="qty" type="number" min="1" max="500" value="1" inputmode="numeric"></div>
+        <div><label for="mrp">MRP<span style="color:#d93025;font-weight:900" title="Required"> ●</span></label><input id="mrp" inputmode="decimal" autocomplete="off" name="sg-mrp" placeholder=""></div>
+        <div><label for="qty">Number of Signages<span style="color:#d93025;font-weight:900" title="Required"> ●</span></label><input id="qty" type="number" min="1" max="500" value="" inputmode="numeric" autocomplete="off" name="sg-qty"></div>
       </div>
-      <label for="mrp2">Second Price <span style="font-weight:400">(Optional)</span></label>
-      <input id="mrp2" inputmode="decimal" placeholder="">
+      <label for="mrp2">Second price <span style="font-weight:400">(optional – for slab offers like ₹109 / ₹199)</span></label>
+      <input id="mrp2" inputmode="decimal" autocomplete="off" name="sg-mrp2" placeholder="">
     </div>
 
     <div class="card off" id="c4">

@@ -57,7 +57,7 @@
     // offer types (e.g. Group 2: SEL = Buy X Get Y Free / Value Off / % Off; A5, A4 = Flat Price / Value Off)
     const vs = tpl.variants || null; $('#offWrap').style.display = vs && vs.length > 1 ? '' : 'none';
     const ex = !!tpl.extra; $('#cditWrap').style.display = ex ? '' : 'none'; $('#pnLbl').textContent = ex ? 'Product Description' : 'Product Name';
-    ta.placeholder = ex ? 'e.g. PRESTIGE COOKWARESET' : 'e.g. ROUND NECK T-SHIRT';
+    ta.placeholder = tpl.noPh ? '' : ex ? 'e.g. PRESTIGE COOKWARESET' : 'e.g. ROUND NECK T-SHIRT';
     if (vs) {
       if (vs.length === 1) variant = vs[0].id;   // only one offer type (e.g. CDIT SEL = Value Off)
       if (!vs.some(v => v.id === variant)) variant = '';

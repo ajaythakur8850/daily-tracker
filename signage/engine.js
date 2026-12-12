@@ -41,7 +41,8 @@
     if (el.t === 'line') {   // one text line built from parts: {k:'lit',v} {k:'rs'} {k:'f',f:'mrp'} {k:'strk',parts:[…],l,r,t,h}; part s = size, r = rise, mr = gap after (pt)
       const base = Math.max(el.size, ...(el.parts || []).map(p => p.s || 0));
       const d = mk('line', { left: el.x + 'pt', width: el.w + 'pt', textAlign: el.align || 'center', whiteSpace: 'nowrap', lineHeight: 1, fontFamily: `'${fam}'` });
-      const val = f => { const v = item[f]; return /^(mrp|price|price2|bx|gy|pct)$/.test(f) ? cleanNum(v) : String(v || '').trim().toUpperCase(); };
+      const val = f => { if (f === 'price.i' || f === 'price.d') { const p = cleanNum(item.price).split('.'); return f === 'price.i' ? p[0] : (p[1] ? '.' + (p[1] + '00').slice(0, 2) : ''); }   // price split: rupees / paise (paise printed smaller)
+        const v = item[f]; return /^(mrp|price|price2|bx|gy|pct)$/.test(f) ? cleanNum(v) : String(v || '').trim().toUpperCase(); };
       const part = p => { const sz = p.s || el.size, st = `position:relative;${p.mr ? 'margin-right:' + p.mr + 'pt;' : ''}`, at = `data-s="${sz}"${p.r ? ` data-r="${p.r}"` : ''}${(p.b || (el.bold && p.b !== 0)) ? ' data-b="1"' : ''} style="${st}"`;
         if (p.k === 'rs') return `<span class="rs" ${at}>\`</span>`;
         if (p.k === 'f') return `<span ${at}>${esc(val(p.f))}</span>`;
@@ -72,6 +73,7 @@
       const place = () => { d.style.fontSize = s + 'pt'; d.style.lineHeight = lh; d.style.top = (el.baseline - ((lh - 1) / 2 + ASC) * s) + 'pt'; };
       place();
       while (s > min && (d.scrollHeight > maxLines * lh * s * PX + 1 || d.scrollWidth > el.w * PX + 1)) { s -= Math.max(0.25, s * 0.03); place(); }
+      if (el.upAfter) { const n = Math.round(d.scrollHeight / (lh * s * PX)); if (n > el.upAfter) d.style.top = (parseFloat(d.style.top) - (n - el.upAfter) * (el.upBy || lh * s)) + 'pt'; }   // 3-line names move up, as in the artwork
       d.dataset.size = s.toFixed(1); };
     return d;
   }

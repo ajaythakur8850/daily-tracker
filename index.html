@@ -2707,3 +2707,27 @@ function fcsSnapSt(){FCS_PART='st';snapshot('fcsStSnap','Store-wise');setTimeout
  var bc=snapCaption;snapCaption=function(){var c=bc.apply(this,arguments);if(S.view==='fcs'&&FCS_PART==='st'){var sg=S.fss||'Overall';c+=' · Store-wise'+(sg==='Overall'?'':' · '+sg);}return c;};
  var bs=showSnap;showSnap=function(){var p=FCS_PART;FCS_PART='';var r=bs.apply(this,arguments);if(S.view==='fcs'&&p==='st'&&SNAP){SNAP.name=SNAP.name.replace(/\.png$/,'-Store-wise'+((S.fss&&S.fss!=='Overall')?'-'+S.fss:'')+'.png');}return r;};})();
 </script>
+<style>
+/* Mobile refresh button inside the header card (12 Dec) – DEMO: AM only */
+#mRef{display:none}
+@media(max-width:600px){
+ .top{position:relative}
+ html.mref #mRef{display:flex;flex-direction:column;align-items:center;position:absolute;right:14px;bottom:8px;gap:2px;background:none;border:0;padding:0;cursor:pointer;z-index:3}
+ #mRef i{width:44px;height:44px;border-radius:50%;background:#0068A9;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,60,120,.35);font-style:normal}
+ #mRef i svg{width:22px;height:22px}
+ #mRef b{font-size:10.5px;color:#0068A9;font-weight:800}
+ #mRef.spin i svg{animation:mrefspin .8s linear infinite}
+ @keyframes mrefspin{to{transform:rotate(360deg)}}
+}
+</style>
+<script>
+function mRefOk(){return !!(S.user&&S.user.role==='AM');}
+function mRefresh(){var b=document.getElementById('mRef');if(b)b.classList.add('spin');
+  try{localStorage.removeItem('dt_home');}catch(e){}
+  var go=function(){var u=location.href.split('#')[0].replace(/([?&])r=\d+&?/,'$1').replace(/[?&]$/,'');location.replace(u+(u.indexOf('?')<0?'?':'&')+'r='+Date.now()+location.hash);};
+  try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){navigator.serviceWorker.getRegistration().then(function(r){return r&&r.update();}).catch(function(){}).then(go);setTimeout(go,2500);return;}}catch(e){}
+  go();}
+(function(){var t=document.querySelector('.top');if(t&&!document.getElementById('mRef')){t.insertAdjacentHTML('beforeend','<button id="mRef" onclick="mRefresh()" aria-label="Refresh"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></i><b>Refresh</b></button>');}
+ var br=render;render=function(){var r=br.apply(this,arguments);document.documentElement.classList.toggle('mref',mRefOk());return r;};
+ try{if(/[?&]r=\d+/.test(location.search))history.replaceState(null,'',location.href.replace(/([?&])r=\d+&?/,'$1').replace(/[?&](#|$)/,'$1'));}catch(e){}})();
+</script>

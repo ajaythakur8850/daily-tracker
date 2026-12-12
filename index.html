@@ -2575,3 +2575,37 @@ function fcsSave(){if(!FCS_PEND)return;var a=$('fcsFrom').value,b=$('fcsTo').val
  setInterval(function(){if(S.token&&S.view==='fcs'&&!document.hidden)refresh();},10*60*1000);
 })();
 </script>
+<style>
+.fg.fgc{cursor:pointer;transition:transform .12s,box-shadow .12s}.fg.fgc:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(26,20,70,.12)}
+.fg.fgon{outline:2px solid #1a1446;box-shadow:0 6px 18px rgba(26,20,70,.18)}
+.fgpanel{margin-top:14px;border:1px solid #e3e0f5;border-radius:14px;padding:14px;background:#fbfaff}
+.fgpanel .ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.fgpanel .ph b{font-size:15px}
+</style>
+<script>
+// Focus Drive: "Drive MC's" cards – tap a card for its store-wise performance (12 Dec)
+var FCS_GK=[];
+function fcsGk(i){var k=FCS_GK[i];S.fgk=S.fgk===k?'':k;S.fgop={};render();}
+function fcsGrpPanel(c,k){var x=c.GRP[k];if(!x)return '';
+  var ms=c.MCS.filter(function(m){return m.seg+'|'+m.rem===k;}),ST={};
+  ms.forEach(function(m){Object.keys(m.st).forEach(function(si){(ST[si]||(ST[si]=fcsZ()));fcsAdd(ST[si],m.st[si]);});});
+  var ord=Object.keys(ST).sort(function(a,b){var x1=ST[a],y1=ST[b],gx=x1.lv>0?x1.v/x1.lv-1:9,gy=y1.lv>0?y1.v/y1.lv-1:9;return gy-gx||y1.v-x1.v;});
+  var hit=ord.filter(function(s){var a=ST[s];return (a.lv>0&&a.v/a.lv-1>=FCS_TG)||(a.lv<=0&&a.v>0);}).length;S.fgop=S.fgop||{};
+  var rows=ord.map(function(si,ix){var a=ST[si],nm=c.stores[si]||[si,''],nd=fcsNeed(a),op=S.fgop[si],multi=ms.length>1;
+    var h='<tr'+(multi?' class="r" onclick="S.fgop[\''+si+'\']=!S.fgop[\''+si+'\'];render()"':'')+'><td class="l"><span class="frank'+(ix<3?' r'+(ix+1):'')+'">'+(ix+1)+'</span></td><td class="l"><b>'+esc(nm[0])+'</b> '+esc(srTitle(nm[1]||''))+(multi?' <span class="sub">'+(op?'▾':'▸')+'</span>':'')+'</td><td>'+n0(a.q)+'</td><td>'+n0(a.lq)+'</td><td>'+n0(a.v)+'</td><td>'+n0(a.lv)+'</td><td>'+fcsChip(a.v,a.lv)+'</td><td style="color:'+(nd>0?'#d93025':'#1E8E3E')+';font-weight:800">'+(nd>0?n0(nd):'✓ Hit')+'</td></tr>';
+    if(op&&multi)h+=ms.filter(function(m){return m.st[si];}).sort(function(p,q){return fcsNeed(q.st[si])-fcsNeed(p.st[si]);}).map(function(m){var b=m.st[si];return '<tr class="sub"><td></td><td class="l">'+esc(m.n)+'</td><td>'+n0(b.q)+'</td><td>'+n0(b.lq)+'</td><td>'+n0(b.v)+'</td><td>'+n0(b.lv)+'</td><td>'+fcsChip(b.v,b.lv)+'</td><td>'+(fcsNeed(b)>0?n0(fcsNeed(b)):'✓')+'</td></tr>';}).join('');
+    return h;}).join('');
+  var T=x.t,nd=fcsNeed(T);
+  return '<div class="fgpanel"><div class="ph"><span style="width:10px;height:10px;border-radius:50%;background:'+FCS_COL[x.seg]+'"></span><b>'+esc(x.rem)+' · '+x.seg+' – store-wise performance</b>'+fcsChip(T.v,T.lv)+
+   '<span class="sub">'+hit+' of '+ord.length+' stores at +30% · '+ms.length+' MC'+(ms.length>1?'s':'')+(ms.length>1?' · tap a store for MCs':'')+'</span><button class="btn ghost sm" style="margin-left:auto" onclick="S.fgk=\'\';render()">✕ Close</button></div>'+
+   '<div class="tw"><table class="ftab"><thead><tr><th class="l">#</th><th class="l">Store</th><th>TY Q</th><th>LY Q</th><th>TY ₹</th><th>LY ₹</th><th>Gr%</th><th>Need for +30%</th></tr></thead><tbody>'+rows+
+   '<tr class="tot"><td></td><td class="l">'+(c.sc?'Store total':'Region total')+'</td><td>'+n0(T.q)+'</td><td>'+n0(T.lq)+'</td><td>'+n0(T.v)+'</td><td>'+n0(T.lv)+'</td><td>'+fcsChip(T.v,T.lv)+'</td><td>'+(nd>0?n0(nd):'✓ Hit')+'</td></tr></tbody></table></div></div>';}
+(function(){var b=vFcs;vFcs=function(d){var h=b(d);var c;try{c=fcsCalc(d);}catch(e){return h;}if(!c||!c.GRP)return h;
+  var t=document.createElement('div');t.innerHTML=h;var grid=t.querySelector('.fgrp');if(!grid)return h;
+  var hd=grid.parentNode.querySelector('h2');if(hd){hd.innerHTML='DRIVE <em>MC\'S</em>';var s=document.createElement('div');s.className='sub';s.style.cssText='margin:-6px 0 10px';s.textContent='Tap a card to see its store-wise performance.';hd.parentNode.insertBefore(s,grid);}
+  FCS_GK=Object.keys(c.GRP).map(function(k){return c.GRP[k];}).sort(function(a,b2){return FCS_SEG.indexOf(a.seg)-FCS_SEG.indexOf(b2.seg)||b2.t.v-a.t.v;}).map(function(x){return x.seg+'|'+x.rem;});
+  [].forEach.call(grid.querySelectorAll('.fg'),function(el,i){el.classList.add('fgc');el.setAttribute('onclick','fcsGk('+i+')');if(FCS_GK[i]===S.fgk)el.classList.add('fgon');});
+  if(S.fgk&&c.GRP[S.fgk]){var w=document.createElement('div');w.innerHTML=fcsGrpPanel(c,S.fgk);grid.parentNode.appendChild(w.firstChild);}
+  t.querySelectorAll('th').forEach(function(th){if(th.textContent==='Bucket')th.textContent='Drive MC';});
+  return t.innerHTML;};})();
+</script>

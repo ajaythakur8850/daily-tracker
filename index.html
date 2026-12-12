@@ -2329,3 +2329,28 @@ function vDecMty(D,C,st){
   if(st===-2)return b(v);var sb='mty',subBar='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">'+C.subs.map(function(x){return '<button class="btn sm'+(sb===x[0]?' blue':' ghost')+'" onclick="decSub(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>';
   return subBar+vDecMty(D,C,st);}return b(v);};})();
 </script>
+<script>
+// Home: SM-driven trackers grouped under one "Daily KPI's Trackers" tile – DEMO: AM only until approved (12 Dec)
+function kpiOk(){return !!(S.user&&S.user.role==='AM');}
+function kpiIsTrk(b){return !!DRV[b.getAttribute('onclick')||''];}
+function openKpi(){S.view='kpi';render();window.scrollTo(0,0);}
+var KPI_TILE='<button class="tile glass" onclick="openKpi()"><div class="ic" style="background:#283593"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><rect x="6" y="12" width="3" height="6"/><rect x="11" y="8" width="3" height="10"/><rect x="16" y="5" width="3" height="13"/></svg></div><h3>Daily KPI\'s Trackers</h3><p>Apps EOSS, Zero Sale (FMCG, Apps, GM), CTU, ECOM OMS, NPS and 3PA – each tracker driven by its SM.</p></button>';
+(function(){
+ var bh=vHome;
+ vHome=function(){var h=bh();if(!kpiOk())return h;
+  var t=document.createElement('div');t.innerHTML=h;var g=t.querySelector('.tiles');if(!g)return h;
+  var trk=[].filter.call(g.querySelectorAll('.tile'),kpiIsTrk);if(!trk.length)return h;
+  trk.forEach(function(b){b.remove();});
+  var w=document.createElement('div');w.innerHTML=KPI_TILE;var k=w.firstChild,dec=g.querySelector('.tile[onclick="openDec()"]'),live=g.querySelector('.tile[onclick^="openLive"]'),a=dec||live;
+  if(a&&a.nextSibling)g.insertBefore(k,a.nextSibling);else if(a)g.appendChild(k);else g.insertBefore(k,g.firstChild);
+  return t.innerHTML;};
+ window.vKpi=function(){var t=document.createElement('div');t.innerHTML=bh();var g=t.querySelector('.tiles');
+  var trk=g?[].filter.call(g.querySelectorAll('.tile'),kpiIsTrk):[];
+  return '<div class="tiles" style="margin-top:4px">'+trk.map(function(b){return b.outerHTML;}).join('')+'</div>';};
+ var b0=render0;render0=function(){if(S.view==='kpi'){ZC={};
+   $('homeBtn').classList.remove('hidden');$('upBtn').classList.add('hidden');$('trkName').textContent='Daily KPI\'s Trackers';$('tabs').classList.add('hidden');
+   $('view').innerHTML=kpiOk()?vKpi():'<div class="glass pad">Coming soon.</div>';return;}
+  return b0.apply(this,arguments);};
+ var br=render;render=function(){var r=br.apply(this,arguments);document.documentElement.classList.toggle('homev',S.view==='home'||S.view==='kpi');return r;};
+})();
+</script>

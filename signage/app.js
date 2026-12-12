@@ -53,7 +53,7 @@
     if (!div || !type) { info.textContent = ''; $('#c3').classList.add('off'); $('#c4').classList.add('off'); return; }
     tpl = findTpl(div, type);
     if (!tpl) { info.innerHTML = '<span class="badge draft">No template</span> No template saved for this division and type yet. Please ask the admin.'; $('#c3').classList.add('off'); $('#c4').classList.add('off'); return; }
-    info.innerHTML = (tpl.approved ? '<span class="badge ok">Approved template</span> ' : '<span class="badge draft">Draft template – not yet approved</span> ') + esc(tpl.name);
+    info.innerHTML = (tpl.approved ? '<span class="badge ok">Approved template</span> ' : '<span class="badge draft">Draft template – not yet approved</span> ');   // template name not shown (12 Dec)
     // offer types (e.g. Group 2: SEL = Buy X Get Y Free / Value Off / % Off; A5, A4 = Flat Price / Value Off)
     const vs = tpl.variants || null; $('#offWrap').style.display = vs ? '' : 'none';
     if (vs) {

@@ -2689,3 +2689,9 @@ fcsSortSel=function(){return '';};
   [].forEach.call(t.querySelectorAll('select[aria-label="Sort"],select[aria-label="Order"]'),function(x){x.remove();});
   return t.innerHTML;};})();
 </script>
+<script>
+// Focus Drive snapshot: banner/message "Focus MC's Drive Till <time>" and file name Focus-MCs-Drive-<date>.png (12 Dec)
+(function(){var bc=snapCaption;snapCaption=function(){if(S.view!=='fcs')return bc.apply(this,arguments);var d=fcsDate(),sn=fcsSn(d);
+  return 'Focus MC\'s Drive'+(sn?(lFull(sn)?' '+fD(d)+' Full Day':' Till '+fT('0000-00-00 '+sn.time)):'')+(S.ftab==='mc'?' · Store › MC':'');};
+ var bs=showSnap;showSnap=function(){if(S.view==='fcs'&&SNAP){var d=fcsDate(),sn=fcsSn(d);SNAP.name='Focus-MCs-Drive-'+d+(sn&&!lFull(sn)?'-'+sn.time.replace(':',''):'')+(S.ftab==='mc'?'-Store-MC':'')+'.png';}return bs.apply(this,arguments);};})();
+</script>

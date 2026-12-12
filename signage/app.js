@@ -55,15 +55,18 @@
     if (!tpl) { info.innerHTML = '<span class="badge draft">No template</span> No template saved for this division and type yet. Please ask the admin.'; $('#c3').classList.add('off'); $('#c4').classList.add('off'); return; }
     info.innerHTML = (tpl.approved ? '<span class="badge ok">Approved template</span> ' : '<span class="badge draft">Draft template – not yet approved</span> ');
     // offer types (e.g. Group 2: SEL = Buy X Get Y Free / Value Off / % Off; A5, A4 = Flat Price / Value Off)
-    const vs = tpl.variants || null; $('#offWrap').style.display = vs ? '' : 'none';
+    const vs = tpl.variants || null; $('#offWrap').style.display = vs && vs.length > 1 ? '' : 'none';
+    const ex = !!tpl.extra; $('#cditWrap').style.display = ex ? '' : 'none'; $('#pnLbl').textContent = ex ? 'Product Description' : 'Product Name';
+    ta.placeholder = ex ? 'e.g. PRESTIGE PRESSURE' : 'e.g. ROUND NECK T-SHIRT';
     if (vs) {
+      if (vs.length === 1) variant = vs[0].id;   // only one offer type (e.g. CDIT SEL = Value Off)
       if (!vs.some(v => v.id === variant)) variant = '';
       $('#offSeg').style.gridTemplateColumns = `repeat(${vs.length},1fr)`;
       $('#offSeg').innerHTML = vs.map(v => `<button data-v="${esc(v.id)}" class="${v.id === variant ? 'on' : ''}">${esc(v.label)}</button>`).join('');
       $$('#offSeg button').forEach(b => b.onclick = () => { variant = b.dataset.v; pickTpl(); });
       const v = vs.find(x => x.id === variant);
       if (!v) { setFields(''); $('#c3').classList.add('off'); $('#c4').classList.add('off'); clearPreview(); return; }
-      tpl = Object.assign({}, tpl, { slots: v.slots, elements: v.elements, variants: null });
+      tpl = Object.assign({}, tpl, { slots: v.slots, elements: v.elements, variants: null, extra: tpl.extra });
     }
     setFields(vs ? variant : '');
     $('#c3').classList.remove('off'); $('#c4').classList.remove('off');
@@ -100,13 +103,15 @@
     checkSpelling(); live();
   });
   ['mrp', 'mrp2', 'qty', 'oprice', 'bx', 'gy', 'pct'].forEach(id => $('#' + id).addEventListener('input', () => live()));
+  ['spec', 'warr'].forEach(id => $('#' + id).addEventListener('input', () => { const e = $('#' + id), u = e.value.toUpperCase(); if (u !== e.value) { const p = e.selectionStart; e.value = u; e.setSelectionRange(p, p); } live(); }));
 
   /* ---------- generate / preview ---------- */
   function item() { const m = $('#mrp').value;
-    return { name: ta.value.trim(), mrp: m, price: variant === 'vo' ? $('#oprice').value : m, price2: variant ? '' : $('#mrp2').value, bx: $('#bx').value, gy: $('#gy').value, pct: $('#pct').value }; }
+    return { name: ta.value.trim(), mrp: m, price: variant === 'vo' ? $('#oprice').value : m, price2: variant ? '' : $('#mrp2').value, bx: $('#bx').value, gy: $('#gy').value, pct: $('#pct').value, spec: $('#spec').value, warr: $('#warr').value }; }
   function validate() {
     if (!tpl) return 'Select division and signage type first.';
-    if (!ta.value.trim()) return 'Enter the product name.';
+    if (!ta.value.trim()) return tpl.extra ? 'Enter the product description.' : 'Enter the product name.';
+    if (tpl.extra && !$('#spec').value.trim()) return 'Enter the product specification.';
     const p = VMM.cleanNum($('#mrp').value); if (!p || isNaN(+p) || +p <= 0) return variant === 'flat' ? 'Enter a valid price.' : 'Enter a valid MRP.';
     const p2 = VMM.cleanNum($('#mrp2').value); if (!variant && p2 && (isNaN(+p2) || +p2 <= 0)) return 'Second price is not a number.';
     const num = id => { const v = VMM.cleanNum($('#' + id).value); return v && !isNaN(+v) && +v > 0; };

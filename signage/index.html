@@ -46,13 +46,17 @@
 
     <div class="card off" id="c3">
       <p class="step"><i>4</i> Product Details</p>
-      <label for="pname">Product Name <span style="font-weight:600;color:#b3261e">(CAPITAL LETTERS only)</span></label>
+      <label for="pname"><span id="pnLbl">Product Name</span> <span style="font-weight:600;color:#b3261e">(CAPITAL LETTERS only)</span></label>
       <div class="spell">
         <div class="mirror" id="mirror" aria-hidden="true"></div>
         <textarea id="pname" rows="2" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="e.g. ROUND NECK T-SHIRT"></textarea>
       </div>
       <div class="sugg" id="sugg"></div>
       <div class="okline" id="okline"></div>
+      <div id="cditWrap" style="display:none">
+        <label for="spec">Product Specification<span style="color:#d93025;font-weight:900" title="Required"> ●</span></label><input id="spec" autocomplete="off" autocapitalize="characters" placeholder="e.g. COOKER 5L NAKS+ DUO RED">
+        <label for="warr">Warranty <span style="font-weight:400">(optional)</span></label><input id="warr" autocomplete="off" autocapitalize="characters" placeholder="e.g. 5 YEARS WARRANTY">
+      </div>
       <div class="row">
         <div><label for="mrp"><span id="mrpLbl">MRP</span><span style="color:#d93025;font-weight:900" title="Required"> ●</span></label><input id="mrp" inputmode="decimal" autocomplete="off" name="sg-mrp" placeholder=""></div>
         <div><label for="qty">Number of Signages<span style="color:#d93025;font-weight:900" title="Required"> ●</span></label><input id="qty" type="number" min="1" max="500" value="" inputmode="numeric" autocomplete="off" name="sg-qty"></div>

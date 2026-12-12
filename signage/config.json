@@ -3508,6 +3508,902 @@
    ]
   },
   {
+   "id": "g3-sel",
+   "name": "Group 3 (CDIT) – SEL, 7 per A4 sheet",
+   "division": "cdit",
+   "type": "SEL",
+   "approved": true,
+   "extra": true,
+   "page": {
+    "w": 595,
+    "h": 842
+   },
+   "background": null,
+   "note": "Copied from CDIT VALUE OFF PDF: description 25 pt, specification and warranty 15 pt, MRP 20 pt struck, ₹ offer price 70 pt. Rows as in the artwork, continued to fill the sheet.",
+   "variants": [
+    {
+     "id": "vo",
+     "label": "Value Off",
+     "slots": [
+      [
+       {
+        "t": "name",
+        "x": 119,
+        "w": 280,
+        "baseline": 58.6,
+        "size": 25,
+        "align": "left",
+        "lines": 1,
+        "lineHeight": 1.1,
+        "minSize": 12,
+        "case": "upper"
+       },
+       {
+        "t": "line",
+        "x": 119,
+        "w": 280,
+        "align": "left",
+        "baseline": 80.9,
+        "size": 15,
+        "parts": [
+         {
+          "k": "f",
+          "f": "spec"
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 119,
+        "w": 280,
+        "align": "left",
+        "baseline": 95.9,
+        "size": 15,
+        "parts": [
+         {
+          "k": "f",
+          "f": "warr"
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 410,
+        "w": 175,
+        "align": "left",
+        "baseline": 50,
+        "size": 20,
+        "parts": [
+         {
+          "k": "lit",
+          "v": "MRP "
+         },
+         {
+          "k": "strk",
+          "l": 0.2,
+          "r2": -0.53,
+          "t": -0.09,
+          "h": 0.7,
+          "parts": [
+           {
+            "k": "rs"
+           },
+           {
+            "k": "f",
+            "f": "mrp"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 411,
+        "w": 175,
+        "align": "left",
+        "baseline": 105.4,
+        "size": 70,
+        "parts": [
+         {
+          "k": "rs",
+          "s": 30,
+          "r": 25.4,
+          "mr": 2
+         },
+         {
+          "k": "f",
+          "f": "price"
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "t": "name",
+        "x": 119,
+        "w": 280,
+        "baseline": 189.6,
+        "size": 25,
+        "align": "left",
+        "lines": 1,
+        "lineHeight": 1.1,
+        "minSize": 12,
+        "case": "upper"
+       },
+       {
+        "t": "line",
+        "x": 119,
+        "w": 280,
+        "align": "left",
+        "baseline": 208.9,
+        "size": 15,
+        "parts": [
+         {
+          "k": "f",
+          "f": "spec"
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 119,
+        "w": 280,
+        "align": "left",
+        "baseline": 223.9,
+        "size": 15,
+        "parts": [
+         {
+          "k": "f",
+          "f": "warr"
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 410,
+        "w": 175,
+        "align": "left",
+        "baseline": 181,
+        "size": 20,
+        "parts": [
+         {
+          "k": "lit",
+          "v": "MRP "
+         },
+         {
+          "k": "strk",
+          "l": 0.2,
+          "r2": -0.53,
+          "t": -0.09,
+          "h": 0.7,
+          "parts": [
+           {
+            "k": "rs"
+           },
+           {
+            "k": "f",
+            "f": "mrp"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 411,
+        "w": 175,
+        "align": "left",
+        "baseline": 233.4,
+        "size": 70,
+        "parts": [
+         {
+          "k": "rs",
+          "s": 30,
+          "r": 25.4,
+          "mr": 2
+         },
+         {
+          "k": "f",
+          "f": "price"
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "t": "name",
+        "x": 119,
+        "w": 280,
+        "baseline": 313.6,
+        "size": 25,
+        "align": "left",
+        "lines": 1,
+        "lineHeight": 1.1,
+        "minSize": 12,
+        "case": "upper"
+       },
+       {
+        "t": "line",
+        "x": 119,
+        "w": 280,
+        "align": "left",
+        "baseline": 332.9,
+        "size": 15,
+        "parts": [
+         {
+          "k": "f",
+          "f": "spec"
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 119,
+        "w": 280,
+        "align": "left",
+        "baseline": 347.9,
+        "size": 15,
+        "parts": [
+         {
+          "k": "f",
+          "f": "warr"
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 410,
+        "w": 175,
+        "align": "left",
+        "baseline": 305,
+        "size": 20,
+        "parts": [
+         {
+          "k": "lit",
+          "v": "MRP "
+         },
+         {
+          "k": "strk",
+          "l": 0.2,
+          "r2": -0.53,
+          "t": -0.09,
+          "h": 0.7,
+          "parts": [
+           {
+            "k": "rs"
+           },
+           {
+            "k": "f",
+            "f": "mrp"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 411,
+        "w": 175,
+        "align": "left",
+        "baseline": 357.4,
+        "size": 70,
+        "parts": [
+         {
+          "k": "rs",
+          "s": 30,
+          "r": 25.4,
+          "mr": 2
+         },
+         {
+          "k": "f",
+          "f": "price"
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "t": "name",
+        "x": 119,
+        "w": 280,
+        "baseline": 425.6,
+        "size": 25,
+        "align": "left",
+        "lines": 1,
+        "lineHeight": 1.1,
+        "minSize": 12,
+        "case": "upper"
+       },
+       {
+        "t": "line",
+        "x": 119,
+        "w": 280,
+        "align": "left",
+        "baseline": 444.9,
+        "size": 15,
+        "parts": [
+         {
+          "k": "f",
+          "f": "spec"
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 119,
+        "w": 280,
+        "align": "left",
+        "baseline": 459.9,
+        "size": 15,
+        "parts": [
+         {
+          "k": "f",
+          "f": "warr"
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 410,
+        "w": 175,
+        "align": "left",
+        "baseline": 417,
+        "size": 20,
+        "parts": [
+         {
+          "k": "lit",
+          "v": "MRP "
+         },
+         {
+          "k": "strk",
+          "l": 0.2,
+          "r2": -0.53,
+          "t": -0.09,
+          "h": 0.7,
+          "parts": [
+           {
+            "k": "rs"
+           },
+           {
+            "k": "f",
+            "f": "mrp"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 411,
+        "w": 175,
+        "align": "left",
+        "baseline": 469.4,
+        "size": 70,
+        "parts": [
+         {
+          "k": "rs",
+          "s": 30,
+          "r": 25.4,
+          "mr": 2
+         },
+         {
+          "k": "f",
+          "f": "price"
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "t": "name",
+        "x": 119,
+        "w": 280,
+        "baseline": 537.6,
+        "size": 25,
+        "align": "left",
+        "lines": 1,
+        "lineHeight": 1.1,
+        "minSize": 12,
+        "case": "upper"
+       },
+       {
+        "t": "line",
+        "x": 119,
+        "w": 280,
+        "align": "left",
+        "baseline": 556.9,
+        "size": 15,
+        "parts": [
+         {
+          "k": "f",
+          "f": "spec"
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 119,
+        "w": 280,
+        "align": "left",
+        "baseline": 571.9,
+        "size": 15,
+        "parts": [
+         {
+          "k": "f",
+          "f": "warr"
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 410,
+        "w": 175,
+        "align": "left",
+        "baseline": 529,
+        "size": 20,
+        "parts": [
+         {
+          "k": "lit",
+          "v": "MRP "
+         },
+         {
+          "k": "strk",
+          "l": 0.2,
+          "r2": -0.53,
+          "t": -0.09,
+          "h": 0.7,
+          "parts": [
+           {
+            "k": "rs"
+           },
+           {
+            "k": "f",
+            "f": "mrp"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 411,
+        "w": 175,
+        "align": "left",
+        "baseline": 581.4,
+        "size": 70,
+        "parts": [
+         {
+          "k": "rs",
+          "s": 30,
+          "r": 25.4,
+          "mr": 2
+         },
+         {
+          "k": "f",
+          "f": "price"
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "t": "name",
+        "x": 119,
+        "w": 280,
+        "baseline": 649.6,
+        "size": 25,
+        "align": "left",
+        "lines": 1,
+        "lineHeight": 1.1,
+        "minSize": 12,
+        "case": "upper"
+       },
+       {
+        "t": "line",
+        "x": 119,
+        "w": 280,
+        "align": "left",
+        "baseline": 668.9,
+        "size": 15,
+        "parts": [
+         {
+          "k": "f",
+          "f": "spec"
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 119,
+        "w": 280,
+        "align": "left",
+        "baseline": 683.9,
+        "size": 15,
+        "parts": [
+         {
+          "k": "f",
+          "f": "warr"
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 410,
+        "w": 175,
+        "align": "left",
+        "baseline": 641,
+        "size": 20,
+        "parts": [
+         {
+          "k": "lit",
+          "v": "MRP "
+         },
+         {
+          "k": "strk",
+          "l": 0.2,
+          "r2": -0.53,
+          "t": -0.09,
+          "h": 0.7,
+          "parts": [
+           {
+            "k": "rs"
+           },
+           {
+            "k": "f",
+            "f": "mrp"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 411,
+        "w": 175,
+        "align": "left",
+        "baseline": 693.4,
+        "size": 70,
+        "parts": [
+         {
+          "k": "rs",
+          "s": 30,
+          "r": 25.4,
+          "mr": 2
+         },
+         {
+          "k": "f",
+          "f": "price"
+         }
+        ]
+       }
+      ],
+      [
+       {
+        "t": "name",
+        "x": 119,
+        "w": 280,
+        "baseline": 761.6,
+        "size": 25,
+        "align": "left",
+        "lines": 1,
+        "lineHeight": 1.1,
+        "minSize": 12,
+        "case": "upper"
+       },
+       {
+        "t": "line",
+        "x": 119,
+        "w": 280,
+        "align": "left",
+        "baseline": 780.9,
+        "size": 15,
+        "parts": [
+         {
+          "k": "f",
+          "f": "spec"
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 119,
+        "w": 280,
+        "align": "left",
+        "baseline": 795.9,
+        "size": 15,
+        "parts": [
+         {
+          "k": "f",
+          "f": "warr"
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 410,
+        "w": 175,
+        "align": "left",
+        "baseline": 753,
+        "size": 20,
+        "parts": [
+         {
+          "k": "lit",
+          "v": "MRP "
+         },
+         {
+          "k": "strk",
+          "l": 0.2,
+          "r2": -0.53,
+          "t": -0.09,
+          "h": 0.7,
+          "parts": [
+           {
+            "k": "rs"
+           },
+           {
+            "k": "f",
+            "f": "mrp"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "t": "line",
+        "x": 411,
+        "w": 175,
+        "align": "left",
+        "baseline": 805.4,
+        "size": 70,
+        "parts": [
+         {
+          "k": "rs",
+          "s": 30,
+          "r": 25.4,
+          "mr": 2
+         },
+         {
+          "k": "f",
+          "f": "price"
+         }
+        ]
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "g3-a5",
+   "name": "Group 3 (CDIT) – A5",
+   "division": "cdit",
+   "type": "A5",
+   "approved": true,
+   "page": {
+    "w": 595,
+    "h": 842
+   },
+   "background": null,
+   "note": "Same as Group 2 A5 (CDIT A-5 PDF matches it).",
+   "variants": [
+    {
+     "id": "flat",
+     "label": "Flat Price",
+     "elements": [
+      {
+       "t": "line",
+       "x": 0,
+       "w": 595,
+       "align": "center",
+       "baseline": 183.5,
+       "size": 170,
+       "parts": [
+        {
+         "k": "rs"
+        },
+        {
+         "k": "f",
+         "f": "price"
+        }
+       ]
+      },
+      {
+       "t": "name",
+       "x": 44,
+       "w": 507,
+       "baseline": 274.6,
+       "size": 25,
+       "align": "center",
+       "lines": 1,
+       "lineHeight": 1.1,
+       "minSize": 12,
+       "case": "upper"
+      }
+     ]
+    },
+    {
+     "id": "vo",
+     "label": "Value Off",
+     "elements": [
+      {
+       "t": "line",
+       "x": 0,
+       "w": 595,
+       "align": "center",
+       "baseline": 183.5,
+       "size": 170,
+       "parts": [
+        {
+         "k": "rs"
+        },
+        {
+         "k": "f",
+         "f": "price"
+        }
+       ]
+      },
+      {
+       "t": "name",
+       "x": 44,
+       "w": 507,
+       "baseline": 274.6,
+       "size": 25,
+       "align": "center",
+       "lines": 1,
+       "lineHeight": 1.1,
+       "minSize": 12,
+       "case": "upper"
+      },
+      {
+       "t": "line",
+       "x": 1,
+       "w": 595,
+       "align": "center",
+       "baseline": 302,
+       "size": 25,
+       "parts": [
+        {
+         "k": "lit",
+         "v": "MRP  "
+        },
+        {
+         "k": "strk",
+         "l": -0.12,
+         "r2": -0.12,
+         "t": 0.02,
+         "h": 0.72,
+         "parts": [
+          {
+           "k": "rs"
+          },
+          {
+           "k": "f",
+           "f": "mrp"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "g3-a4",
+   "name": "Group 3 (CDIT) – A4 (same as A5 until the A4 artwork is shared)",
+   "division": "cdit",
+   "type": "A4",
+   "approved": false,
+   "page": {
+    "w": 595,
+    "h": 842
+   },
+   "background": null,
+   "note": "A4 artwork not received yet – using the A5 layout.",
+   "variants": [
+    {
+     "id": "flat",
+     "label": "Flat Price",
+     "elements": [
+      {
+       "t": "line",
+       "x": 0,
+       "w": 595,
+       "align": "center",
+       "baseline": 183.5,
+       "size": 170,
+       "parts": [
+        {
+         "k": "rs"
+        },
+        {
+         "k": "f",
+         "f": "price"
+        }
+       ]
+      },
+      {
+       "t": "name",
+       "x": 44,
+       "w": 507,
+       "baseline": 274.6,
+       "size": 25,
+       "align": "center",
+       "lines": 1,
+       "lineHeight": 1.1,
+       "minSize": 12,
+       "case": "upper"
+      }
+     ]
+    },
+    {
+     "id": "vo",
+     "label": "Value Off",
+     "elements": [
+      {
+       "t": "line",
+       "x": 0,
+       "w": 595,
+       "align": "center",
+       "baseline": 183.5,
+       "size": 170,
+       "parts": [
+        {
+         "k": "rs"
+        },
+        {
+         "k": "f",
+         "f": "price"
+        }
+       ]
+      },
+      {
+       "t": "name",
+       "x": 44,
+       "w": 507,
+       "baseline": 274.6,
+       "size": 25,
+       "align": "center",
+       "lines": 1,
+       "lineHeight": 1.1,
+       "minSize": 12,
+       "case": "upper"
+      },
+      {
+       "t": "line",
+       "x": 1,
+       "w": 595,
+       "align": "center",
+       "baseline": 302,
+       "size": 25,
+       "parts": [
+        {
+         "k": "lit",
+         "v": "MRP  "
+        },
+        {
+         "k": "strk",
+         "l": -0.12,
+         "r2": -0.12,
+         "t": 0.02,
+         "h": 0.72,
+         "parts": [
+          {
+           "k": "rs"
+          },
+          {
+           "k": "f",
+           "f": "mrp"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
    "id": "home-a4",
    "name": "Price + Name (sample: Basket/Mug PDFs) – A4",
    "division": "home",

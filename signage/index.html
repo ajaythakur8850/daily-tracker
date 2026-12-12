@@ -41,6 +41,7 @@
         <button data-t="A4">A4<small>Tables / stacks</small></button>
       </div>
       <div class="hint" id="tplInfo"></div>
+      <div id="offWrap" style="display:none;margin-top:12px"><p class="step" style="margin-bottom:6px">Offer Type</p><div class="seg" id="offSeg"></div></div>
     </div>
 
     <div class="card off" id="c3">
@@ -53,11 +54,17 @@
       <div class="sugg" id="sugg"></div>
       <div class="okline" id="okline"></div>
       <div class="row">
-        <div><label for="mrp">MRP<span style="color:#d93025;font-weight:900" title="Required"> ●</span></label><input id="mrp" inputmode="decimal" autocomplete="off" name="sg-mrp" placeholder=""></div>
+        <div><label for="mrp"><span id="mrpLbl">MRP</span><span style="color:#d93025;font-weight:900" title="Required"> ●</span></label><input id="mrp" inputmode="decimal" autocomplete="off" name="sg-mrp" placeholder=""></div>
         <div><label for="qty">Number of Signages<span style="color:#d93025;font-weight:900" title="Required"> ●</span></label><input id="qty" type="number" min="1" max="500" value="" inputmode="numeric" autocomplete="off" name="sg-qty"></div>
       </div>
-      <label for="mrp2">Second price <span style="font-weight:400">(optional – for slab offers like ₹109 / ₹199)</span></label>
-      <input id="mrp2" inputmode="decimal" autocomplete="off" name="sg-mrp2" placeholder="">
+      <div class="row" id="offRow" style="display:none">
+        <div id="fPrice"><label for="oprice">Offer Price<span style="color:#d93025;font-weight:900" title="Required"> ●</span></label><input id="oprice" inputmode="decimal" autocomplete="off" name="sg-op"></div>
+        <div id="fBx"><label for="bx">Buy Qty<span style="color:#d93025;font-weight:900" title="Required"> ●</span></label><input id="bx" inputmode="numeric" autocomplete="off" name="sg-bx"></div>
+        <div id="fGy"><label for="gy">Get Qty (Free)<span style="color:#d93025;font-weight:900" title="Required"> ●</span></label><input id="gy" inputmode="numeric" autocomplete="off" name="sg-gy"></div>
+        <div id="fPct"><label for="pct">% Off<span style="color:#d93025;font-weight:900" title="Required"> ●</span></label><input id="pct" inputmode="decimal" autocomplete="off" name="sg-pct"></div>
+      </div>
+      <div id="p2wrap"><label for="mrp2">Second price <span style="font-weight:400">(optional – for slab offers like ₹109 / ₹199)</span></label>
+      <input id="mrp2" inputmode="decimal" autocomplete="off" name="sg-mrp2" placeholder=""></div>
     </div>
 
     <div class="card off" id="c4">
@@ -88,7 +95,7 @@
 </div></div>
 
 <div id="toast"></div>
-<script>setTimeout(function(){["mrp","mrp2","qty"].forEach(function(i){var e=document.getElementById(i);if(e&&document.activeElement!==e&&!e.dataset.typed)e.value="";});},1500);["mrp","mrp2","qty"].forEach(function(i){var e=document.getElementById(i);e&&e.addEventListener("input",function(){e.dataset.typed=1;});});</script>
+<script>setTimeout(function(){["mrp","mrp2","qty","oprice","bx","gy","pct"].forEach(function(i){var e=document.getElementById(i);if(e&&document.activeElement!==e&&!e.dataset.typed)e.value="";});},1500);["mrp","mrp2","qty","oprice","bx","gy","pct"].forEach(function(i){var e=document.getElementById(i);e&&e.addEventListener("input",function(){e.dataset.typed=1;});});</script>
 
 <script src="engine.js"></script>
 <script src="app.js"></script>

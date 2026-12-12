@@ -54,8 +54,26 @@
     tpl = findTpl(div, type);
     if (!tpl) { info.innerHTML = '<span class="badge draft">No template</span> No template saved for this division and type yet. Please ask the admin.'; $('#c3').classList.add('off'); $('#c4').classList.add('off'); return; }
     info.innerHTML = (tpl.approved ? '<span class="badge ok">Approved template</span> ' : '<span class="badge draft">Draft template – not yet approved</span> ') + esc(tpl.name);
+    // offer types (e.g. Group 2: SEL = Buy X Get Y Free / Value Off / % Off; A5, A4 = Flat Price / Value Off)
+    const vs = tpl.variants || null; $('#offWrap').style.display = vs ? '' : 'none';
+    if (vs) {
+      if (!vs.some(v => v.id === variant)) variant = '';
+      $('#offSeg').style.gridTemplateColumns = `repeat(${vs.length},1fr)`;
+      $('#offSeg').innerHTML = vs.map(v => `<button data-v="${esc(v.id)}" class="${v.id === variant ? 'on' : ''}">${esc(v.label)}</button>`).join('');
+      $$('#offSeg button').forEach(b => b.onclick = () => { variant = b.dataset.v; pickTpl(); });
+      const v = vs.find(x => x.id === variant);
+      if (!v) { setFields(''); $('#c3').classList.add('off'); $('#c4').classList.add('off'); clearPreview(); return; }
+      tpl = Object.assign({}, tpl, { slots: v.slots, elements: v.elements, variants: null });
+    }
+    setFields(vs ? variant : '');
     $('#c3').classList.remove('off'); $('#c4').classList.remove('off');
     clearPreview();
+  }
+  let variant = '';
+  function setFields(v) {
+    const show = (id, on) => { $(id).style.display = on ? '' : 'none'; };
+    show('#offRow', v === 'vo' || v === 'bxgx' || v === 'pct'); show('#fPrice', v === 'vo'); show('#fBx', v === 'bxgx' || v === 'pct'); show('#fGy', v === 'bxgx'); show('#fPct', v === 'pct');
+    show('#p2wrap', !v); $('#mrpLbl').textContent = v === 'flat' ? 'Price' : 'MRP';
   }
   function clearPreview() { $('#pvWrap').innerHTML = '<div class="empty">Click <b>Generate Signage</b> to see the print preview.</div>'; $('#pvInfo').textContent = ''; }
 
@@ -81,15 +99,21 @@
     else { const re = new RegExp('\\b' + b.dataset.w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi'); ta.value = ta.value.replace(re, b.dataset.s); }
     checkSpelling(); live();
   });
-  ['mrp', 'mrp2', 'qty'].forEach(id => $('#' + id).addEventListener('input', () => live()));
+  ['mrp', 'mrp2', 'qty', 'oprice', 'bx', 'gy', 'pct'].forEach(id => $('#' + id).addEventListener('input', () => live()));
 
   /* ---------- generate / preview ---------- */
-  function item() { return { name: ta.value.trim(), price: $('#mrp').value, price2: $('#mrp2').value }; }
+  function item() { const m = $('#mrp').value;
+    return { name: ta.value.trim(), mrp: m, price: variant === 'vo' ? $('#oprice').value : m, price2: variant ? '' : $('#mrp2').value, bx: $('#bx').value, gy: $('#gy').value, pct: $('#pct').value }; }
   function validate() {
     if (!tpl) return 'Select division and signage type first.';
     if (!ta.value.trim()) return 'Enter the product name.';
-    const p = VMM.cleanNum($('#mrp').value); if (!p || isNaN(+p) || +p <= 0) return 'Enter a valid MRP.';
-    const p2 = VMM.cleanNum($('#mrp2').value); if (p2 && (isNaN(+p2) || +p2 <= 0)) return 'Second price is not a number.';
+    const p = VMM.cleanNum($('#mrp').value); if (!p || isNaN(+p) || +p <= 0) return variant === 'flat' ? 'Enter a valid price.' : 'Enter a valid MRP.';
+    const p2 = VMM.cleanNum($('#mrp2').value); if (!variant && p2 && (isNaN(+p2) || +p2 <= 0)) return 'Second price is not a number.';
+    const num = id => { const v = VMM.cleanNum($('#' + id).value); return v && !isNaN(+v) && +v > 0; };
+    if (variant === 'vo') { if (!num('oprice')) return 'Enter the offer price.'; if (+VMM.cleanNum($('#oprice').value) >= +VMM.cleanNum($('#mrp').value)) return 'Offer price must be less than MRP.'; }
+    if ((variant === 'bxgx' || variant === 'pct') && !num('bx')) return 'Enter the Buy quantity.';
+    if (variant === 'bxgx' && !num('gy')) return 'Enter the Get (free) quantity.';
+    if (variant === 'pct' && (!num('pct') || +VMM.cleanNum($('#pct').value) >= 100)) return 'Enter the % off (1–99).';
     const q = parseInt($('#qty').value); if (!q || q < 1) return 'Number of signages must be 1 or more.';
     return '';
   }
@@ -107,7 +131,7 @@
     }
     fitAll(wrap);
     const per = tpl.grid ? tpl.grid.cols * tpl.grid.rows : 1;
-    $('#pvInfo').textContent = `${tpl.type} · ${qty} signage${qty > 1 ? 's' : ''} · ${pages.length} page${pages.length > 1 ? 's' : ''}` + (pages.length > showN ? ` (showing first ${showN})` : '') + (tpl.grid ? ` · ${per} per sheet` : '') + ' · red underline = spelling';
+    $('#pvInfo').textContent = `${tpl.type} · ${qty} signage${qty > 1 ? 's' : ''} · ${pages.length} page${pages.length > 1 ? 's' : ''}` + (pages.length > showN ? ` (showing first ${showN})` : '') + (tpl.grid ? ` · ${per} per sheet` : tpl.slots ? ` · ${tpl.slots.length} per sheet` : '') + ' · red underline = spelling';
     $('#print').disabled = false; return true;
   }
   const live = () => { if (generated) render(); };

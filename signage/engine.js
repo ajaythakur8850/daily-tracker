@@ -38,6 +38,21 @@
       const d = mk('text', { left: el.x + 'pt', width: (el.w || 200) + 'pt', fontSize: el.size + 'pt', textAlign: el.align || 'left', lineHeight: 1, fontFamily: `'${fam}','Noto Sans Devanagari','Mangal','Nirmala UI',Arial,sans-serif`, top: (el.baseline - ASC * el.size) + 'pt', whiteSpace: 'nowrap' });
       d.textContent = el.text || ''; return d;
     }
+    if (el.t === 'line') {   // one text line built from parts: {k:'lit',v} {k:'rs'} {k:'f',f:'mrp'} {k:'strk',parts:[…],l,r,t,h}; part s = size, r = rise, mr = gap after (pt)
+      const base = Math.max(el.size, ...(el.parts || []).map(p => p.s || 0));
+      const d = mk('line', { left: el.x + 'pt', width: el.w + 'pt', textAlign: el.align || 'center', whiteSpace: 'nowrap', lineHeight: 1, fontFamily: `'${fam}'` });
+      const val = f => { const v = item[f]; return f === 'name' ? String(v || '') : cleanNum(v); };
+      const part = p => { const sz = p.s || el.size, st = `position:relative;${p.mr ? 'margin-right:' + p.mr + 'pt;' : ''}`, at = `data-s="${sz}"${p.r ? ` data-r="${p.r}"` : ''}${(p.b || (el.bold && p.b !== 0)) ? ' data-b="1"' : ''} style="${st}"`;
+        if (p.k === 'rs') return `<span class="rs" ${at}>\`</span>`;
+        if (p.k === 'f') return `<span ${at}>${esc(val(p.f))}</span>`;
+        if (p.k === 'strk') return `<span ${at}><span style="position:relative;display:inline-block">${(p.parts || []).map(part).join('')}<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;overflow:visible;left:${p.l || 0}em;width:calc(100% - ${(p.l || 0) + (p.r2 || 0)}em);top:${p.t || 0}em;height:${p.h || 0.6}em"><line x1="0" y1="100" x2="100" y2="0" stroke="#000" stroke-width="1.33" vector-effect="non-scaling-stroke"/></svg></span></span>`;
+        return `<span ${at}>${esc(p.v || '')}</span>`; };
+      d.innerHTML = (el.parts || []).map(part).join('');
+      d._fit = () => { let k = 1; const set = () => { d.style.fontSize = base * k + 'pt'; d.style.top = (el.baseline - ASC * base * k) + 'pt';
+          d.querySelectorAll('[data-s]').forEach(s => { s.style.fontSize = (+s.dataset.s * k) + 'pt'; if (s.dataset.r) s.style.top = (-s.dataset.r * k) + 'pt'; if (s.dataset.b) s.style.webkitTextStroke = (+s.dataset.s * k / 30) + 'pt #000'; }); };   // bold = outline stroke of size/30, as in the artwork
+        set(); while (d.scrollWidth > el.w * PX + 0.5 && k > 0.4) { k -= 0.03; set(); } };
+      return d;
+    }
     if (el.t === 'price') {
       const d = mk('price', { left: el.x + 'pt', width: el.w + 'pt', textAlign: el.align || 'center', whiteSpace: 'nowrap', lineHeight: 1, fontFamily: `'${fam}'` });
       d.innerHTML = priceHTML(item, fam); d._el = el;

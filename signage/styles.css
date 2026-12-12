@@ -51,8 +51,8 @@ button.b:disabled{opacity:.4;cursor:not-allowed}
 /* signage elements */
 .sg-el,.sg-box,.sg-page{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .sg-el{position:absolute;box-sizing:border-box;color:#000}
-.sg-el.price .rs{font-family:'VMM Rupee'}
-.sg-el.price,.sg-el.name{font-family:'HN Cn',Arial,sans-serif;font-weight:400}
+.sg-el.price .rs,.sg-el.line .rs{font-family:'VMM Rupee'}
+.sg-el.price,.sg-el.name,.sg-el.line{font-family:'HN Cn',Arial,sans-serif;font-weight:400}
 /* modal + toast */
 .ov{position:fixed;inset:0;background:rgba(10,20,40,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
 .ov.on{display:flex}

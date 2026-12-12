@@ -2311,3 +2311,21 @@ function renderSgn(){
   var t='<button class="tile glass" onclick="openSgn()"><div class="ic" style="background:#D84315"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg></div><h3>Signage Printing</h3><p>Make price signages (SEL, A5, A4) with the approved templates and print them.</p></button>';
   var i=h.lastIndexOf('</div>');return i<0?h+t:h.slice(0,i)+t+h.slice(i);};})();
 </script>
+<script>
+// Dec'25 Apps Sale: new sub-tab "Date × MC Type" – Sale_V by date with W, PW, R, S, CORE and Total (12 Dec)
+DECSET.dapps.subs.push(['mty','Date × MC Type']);
+function vDecMty(D,C,st){
+  var V=D.vals[D.si],ord=['W','PW','R','S','CORE'],ty=D.types.map(function(t,i){return i;}).sort(function(a,b){var x=ord.indexOf(D.types[a]),y=ord.indexOf(D.types[b]);return (x<0?99:x)-(y<0?99:y)||a-b;}),M={},RT={},CT={},GT=0;
+  for(var i=0;i<D.N;i++){if(st>=0&&D.s[i]!==st)continue;var d=D.d[i],t=D.mcs[D.m[i]][3],x=V[i];(M[d]||(M[d]={}))[t]=(M[d][t]||0)+x;RT[d]=(RT[d]||0)+x;CT[t]=(CT[t]||0)+x;GT+=x;}
+  ty=ty.filter(function(t){return CT[t];});
+  var c=function(x){return '<td>'+(x?n0(x):'')+'</td>';},body='';
+  for(var d=1;d<=31;d++){if(!M[d])continue;var we=/Sat|Sun/.test(decWd(d));body+='<tr'+(we?' style="font-weight:800"':'')+'><td class="l">'+('0'+d).slice(-2)+'-12-2025</td><td class="l">'+decWd(d)+'</td>'+ty.map(function(t){return c(M[d][t]||0);}).join('')+'<td><b>'+n0(RT[d])+'</b></td></tr>';}
+  var stSel='<select aria-label="Store" onchange="decSet(\'st\',this.value)"><option value="">All stores ('+D.stores.length+')</option>'+D.stores.map(function(s,i){return '<option value="'+i+'"'+(i===st?' selected':'')+'>'+esc(s[0]+' '+s[1])+'</option>';}).join('')+'</select>';
+  return (lScope()?'':'<div class="glass pad" style="margin-bottom:12px"><div class="dpf"><label>Store'+stSel+'</label></div></div>')+
+   '<div class="glass pad" id="snapArea"><div class="toolbar"><b>'+C.ttl+' DEC\'25 · SALE_V · DATE × MC TYPE · '+(st>=0?esc(D.stores[st][0]+' '+D.stores[st][1]):'all '+D.stores.length+' stores')+'</b><span class="nosnap" style="margin-left:auto;display:flex;gap:6px"><button class="btn sm" onclick="snapshot(\'snapArea\',\'Apps-Dec25-Date-MC-Type\')">📷 Snapshot</button><button class="btn ghost sm" onclick="decCsv()">⬇ Excel (CSV)</button></span></div>'+
+   '<div class="tw dpw dpm"><table class="dpv" id="dpTab"><thead><tr><th class="l">Date</th><th class="l">Day</th>'+ty.map(function(t){return '<th>'+esc(D.types[t])+'</th>';}).join('')+'<th>Total</th></tr></thead><tbody>'+body+'</tbody><tfoot><tr><td class="l" colspan="2">Total</td>'+ty.map(function(t){return c(CT[t]||0);}).join('')+'<td>'+n0(GT)+'</td></tr></tfoot></table></div>'+
+   '<div class="sub" style="margin-top:8px">Sale_V in ₹ by day and MC Type, Apps, December 2025. Saturdays and Sundays in bold.</div></div>';}
+(function(){var b=vDec;vDec=function(v){if(v==='dapps'&&decSubOf(v)==='mty'){var D=DEC[v],C=DECSET[v],sc=lScope(),st=sc?(sc in D.code?D.code[sc]:-2):(DP.st===''?-1:+DP.st);
+  if(st===-2)return b(v);var sb='mty',subBar='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">'+C.subs.map(function(x){return '<button class="btn sm'+(sb===x[0]?' blue':' ghost')+'" onclick="decSub(\''+x[0]+'\')">'+x[1]+'</button>';}).join('')+'</div>';
+  return subBar+vDecMty(D,C,st);}return b(v);};})();
+</script>

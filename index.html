@@ -2731,3 +2731,7 @@ function mRefresh(){var b=document.getElementById('mRef');if(b)b.classList.add('
  var br=render;render=function(){var r=br.apply(this,arguments);document.documentElement.classList.toggle('mref',mRefOk());return r;};
  try{if(/[?&]r=\d+/.test(location.search))history.replaceState(null,'',location.href.replace(/([?&])r=\d+&?/,'$1').replace(/[?&](#|$)/,'$1'));}catch(e){}})();
 </script>
+<style>
+/* Mobile Refresh: top-right of the header card, above the Sign out row (12 Dec) */
+@media(max-width:600px){html.mref #mRef{top:6px;bottom:auto;right:10px;gap:1px}html.mref #mRef i{width:36px;height:36px}html.mref #mRef i svg{width:19px;height:19px}html.mref #mRef b{font-size:9.5px;line-height:1}html.mref .top .tl{padding-right:50px}}
+</style>

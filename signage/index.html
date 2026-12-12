@@ -87,13 +87,8 @@
   </div>
 </div></div>
 
-<div class="ov" id="pinOv"><div class="modal">
-  <h3 style="color:var(--blue)">Team access</h3>
-  <label>Enter team PIN</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="off">
-  <div class="hint" id="pinErr" style="color:var(--bad)"></div>
-  <div class="btns" style="margin-top:12px"><button class="b" id="pinGo">Open</button></div>
-</div></div>
 <div id="toast"></div>
+<script>setTimeout(function(){["mrp","mrp2","qty"].forEach(function(i){var e=document.getElementById(i);if(e&&document.activeElement!==e&&!e.dataset.typed)e.value="";});},1500);["mrp","mrp2","qty"].forEach(function(i){var e=document.getElementById(i);e&&e.addEventListener("input",function(){e.dataset.typed=1;});});</script>
 
 <script src="engine.js"></script>
 <script src="app.js"></script>

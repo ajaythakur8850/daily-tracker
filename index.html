@@ -2679,3 +2679,13 @@ function lSegTg(){var on=S.view==='lseg';return '<span class="segtg" style="marg
  var bh=vHome;vHome=function(){var h=bh();return h.replace(/<button class="tile glass" onclick="openDec\(\)">[\s\S]*?<\/button>/,'');};
 })();
 </script>
+<script>
+// Focus Drive: no rank numbers and no Best/Worst order dropdowns (12 Dec). Store-wise still sorts by tapping Apps / GM / FMCG / Total.
+fcsSortSel=function(){return '';};
+(function(){var b=vFcs;vFcs=function(d){var h=b(d),t=document.createElement('div');t.innerHTML=h;
+  [].forEach.call(t.querySelectorAll('table.ftab'),function(tb){var f=tb.querySelector('thead th');if(!f||f.textContent.trim()!=='#')return;
+    [].forEach.call(tb.querySelectorAll('tr'),function(tr){if(tr.firstElementChild)tr.removeChild(tr.firstElementChild);});});
+  [].forEach.call(t.querySelectorAll('.frank'),function(x){x.remove();});
+  [].forEach.call(t.querySelectorAll('select[aria-label="Sort"],select[aria-label="Order"]'),function(x){x.remove();});
+  return t.innerHTML;};})();
+</script>

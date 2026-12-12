@@ -2620,3 +2620,14 @@ function fcsSave(){if(!FCS_PEND)return;var a=$('fcsFrom').value,b=$('fcsTo').val
  setInterval(function(){if(S.token&&S.view==='fcs'&&!document.hidden)refresh();},10*60*1000);
 })();
 </script>
+<style>.ftab th.fsrt{cursor:pointer;user-select:none}.ftab th.fsrt .ar{opacity:.85;font-size:10px;margin-left:3px}</style>
+<script>
+// Focus Drive store-wise: tap Apps / GM / FMCG / Total header to sort high-to-low, tap again for low-to-high (12 Dec)
+function fcsSortCol(x){if((S.fss||'Overall')===x)S.fso=(S.fso||'best')==='best'?'worst':'best';else{S.fss=x;S.fso='best';}render();}
+(function(){var b=fcsStoreTab;fcsStoreTab=function(c){var h=b(c),t=document.createElement('div');t.innerHTML=h;var tb=t.querySelector('table.ftab');if(!tb)return h;
+  var ths=tb.querySelectorAll('thead th'),keys=['Apps','GM','FMCG','Overall'],sg=S.fss||'Overall',w=(S.fso||'best')==='worst';
+  keys.forEach(function(k,i){var th=ths[i+2];if(!th)return;th.classList.add('fsrt');th.setAttribute('onclick',"fcsSortCol('"+k+"')");th.title='Tap to sort';
+    th.innerHTML=th.textContent+'<span class="ar">'+(sg===k?(w?'▲':'▼'):'⇅')+'</span>';});
+  var sub=t.querySelector('.sub');if(sub)sub.textContent=sub.textContent.replace('tap a store for its MCs.','tap a store for its MCs · tap Apps / GM / FMCG / Total to sort.');
+  return t.innerHTML;};})();
+</script>

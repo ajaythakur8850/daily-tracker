@@ -16,11 +16,30 @@
     await loadConfig();
     $('#region').textContent = (cfg.settings && cfg.settings.region) || '';
     $('#division').innerHTML = '<option value="">— Select division —</option>' + cfg.divisions.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
+    drawSeg();
     await installFonts(cfg);
     speller.load('words.txt', cfg.dictionary).then(() => { checkSpelling(); if (generated) render(); }).catch(() => $('#okline').textContent = 'Spell checker dictionary not loaded.');
   }
 
   /* ---------- team PIN ---------- */
+
+  /* ---------- step 1-2: segment, then only that segment's divisions ---------- */
+  let seg = '', divSel = '';
+  function drawSeg() {
+    $('#segSel').innerHTML = '<option value="">— Select segment —</option>' + (cfg.segments || []).map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+    $('#segSel').onchange = () => { seg = $('#segSel').value; divSel = ''; drawDiv(); setDiv(); };
+    $('#divSel').onchange = () => { divSel = $('#divSel').value; setDiv(); };
+  }
+  function drawDiv() {
+    const s = (cfg.segments || []).find(x => x.id === seg);
+    $('#c1b').classList.toggle('off', !s);
+    $('#divSel').innerHTML = '<option value="">— Select division —</option>' + (s ? s.divisions.map(d => `<option value="${esc(d[0])}">${esc(d[1])}</option>`).join('') : '');
+  }
+  function setDiv() {
+    const s = (cfg.segments || []).find(x => x.id === seg), d = s && s.divisions.find(x => x[0] === divSel), g = d && cfg.groups[d[2]];
+    $('#grpInfo').innerHTML = g ? `<span class="gtag" style="background:${esc(g.color)}">Format: ${esc(g.name)}</span>` + 'Same signage format for every division in this group.' : '';
+    $('#division').value = g ? g.tplDiv : ''; $('#division').onchange();
+  }
 
   /* ---------- steps ---------- */
   $('#division').onchange = () => { const on = !!$('#division').value; $('#c2').classList.toggle('off', !on); pickTpl(); };
@@ -54,7 +73,7 @@
     $('#okline').textContent = speller.ready && ta.value.trim() && !wrong.length ? '✓ Spelling looks good' : '';
     return wrong;
   }
-  ta.addEventListener('input', () => { checkSpelling(); live(); });
+  ta.addEventListener('input', () => { const u = ta.value.toUpperCase(); if (u !== ta.value) { const p = ta.selectionStart; ta.value = u; ta.setSelectionRange(p, p); } checkSpelling(); live(); });
   ta.addEventListener('scroll', () => mirror.scrollTop = ta.scrollTop);
   $('#sugg').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;

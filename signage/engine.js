@@ -31,6 +31,7 @@
     const fam = (cfg && (cfg.fonts || []).find(f => f.id === el.font))?.family || 'HN Cn';
     if (el.t === 'rule') {
       const th = el.th || 1;
+      if (el.x1 === el.x2) return mk('rule', { left: (el.x1 - th / 2) + 'pt', top: el.y1 + 'pt', width: th + 'pt', height: (el.y2 - el.y1) + 'pt', background: '#000' });   // vertical line
       return mk('rule', { left: el.x1 + 'pt', top: (el.y1 - th / 2) + 'pt', width: (el.x2 - el.x1) + 'pt', height: th + 'pt', background: '#000' });
     }
     if (el.t === 'text') {
@@ -72,7 +73,14 @@
   function buildPages(tpl, item, copies, opts = {}, cfg = null) {
     copies = Math.max(1, Math.min(1000, parseInt(copies) || 1));
     const pages = [];
-    if (tpl.grid) {
+    if (tpl.slots) {   // fixed positions on the sheet, exactly as in the artwork (e.g. SEL strips): fill slot 1, 2, 3 … then next sheet
+      const per = tpl.slots.length;
+      for (let i = 0; i < copies; i += per) {
+        const n = Math.min(per, copies - i), els = [];
+        for (let k = 0; k < n; k++) els.push.apply(els, tpl.slots[k]);
+        const pg = buildBox({ elements: els, background: tpl.background }, item, tpl.page.w, tpl.page.h, opts, cfg); pg.classList.add('sg-page'); pages.push(pg);
+      }
+    } else if (tpl.grid) {
       const G = tpl.grid, per = G.cols * G.rows;
       for (let i = 0; i < copies; i += per) {
         const pg = document.createElement('div'); pg.className = 'sg-page';

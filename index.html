@@ -2631,3 +2631,51 @@ function fcsSortCol(x){if((S.fss||'Overall')===x)S.fso=(S.fso||'best')==='best'?
   var sub=t.querySelector('.sub');if(sub)sub.textContent=sub.textContent.replace('tap a store for its MCs.','tap a store for its MCs · tap Apps / GM / FMCG / Total to sort.');
   return t.innerHTML;};})();
 </script>
+<style>
+.segtg{display:inline-flex;gap:0;border:1px solid #c9d6e6;border-radius:20px;overflow:hidden;background:#fff}
+.segtg button{border:0;background:#fff;color:#36506b;font-weight:800;font-size:12.5px;padding:7px 12px;cursor:pointer}
+.segtg button.on{background:#0068A9;color:#fff}
+.tab.dect{background:#fff4e5!important;color:#a0520a!important;border-color:#f3c99a!important}
+.ftab tr.sm td{background:#fff}.ftab tr.sm td:first-child{white-space:nowrap}
+.fctl{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.fctl button{border:1px solid #d5d9e6;background:#fff;border-radius:8px;padding:5px 10px;font-weight:700;font-size:12px;cursor:pointer;color:#36506b}
+</style>
+<script>
+// 12 Dec: Focus Drive live for everyone (HC excluded); 2nd sub-tab = Store › MC (collapsed);
+// Live Sale: Segment & Division moved inside Store-wise (toggle next to the date); Dec'25 Reports moved into Live Sale after FMCG SSR; Dec'25 tile removed from home.
+fcsOk=function(){return !!S.user&&!isHC();};
+(function(){
+ var bv=vFcs;vFcs=function(d){var h=bv(d).replace('<span class="chip" style="background:#fff4d6;color:#8a5a00">DEMO – visible to AM only</span>','');
+   if(!(S.user&&S.user.role==='AM'))h=h.replace('<button class="btn sm blue" onclick="S.fup=!S.fup;render()">⬆ Upload focus MCs</button>','');return h;};
+ var br=renderFcs;renderFcs=function(){br.apply(this,arguments);[].forEach.call($('tabs').querySelectorAll('button'),function(b){if(b.textContent==='MC-wise')b.textContent='Store › MC';});};
+ var bm=fcsMcTab;fcsMcTab=function(c){var v=S.fmv==='mc'?'mc':'st';
+   var tg='<div style="margin-bottom:10px"><span class="segtg"><button class="'+(v==='st'?'on':'')+'" onclick="S.fmv=\'st\';render()">Store › MC</button><button class="'+(v==='mc'?'on':'')+'" onclick="S.fmv=\'mc\';render()">MC total (all stores)</button></span></div>';
+   return tg+(v==='mc'?bm(c):fcsStoreMc(c));};
+})();
+function fcsStoreMc(c){
+  var fs=S.fseg||'All',ms=c.MCS.filter(function(m){return fs==='All'||m.seg===fs;});S.fsm=S.fsm||{};
+  var ST={};ms.forEach(function(m){Object.keys(m.st).forEach(function(si){(ST[si]||(ST[si]=fcsZ()));fcsAdd(ST[si],m.st[si]);});});
+  var ord=fcsOrd(Object.keys(ST),function(s){return ST[s];}),w=(S.fso||'best')==='worst',TT=fs==='All'?c.T:c.SEG[fs];
+  var rows=ord.map(function(si,ix){var a=ST[si],nm=c.stores[si]||[si,''],op=S.fsm[si];
+    var ml=ms.filter(function(m){return m.st[si];}).sort(function(p,q){var x=fcsGs(p.st[si]),y=fcsGs(q.st[si]);return w?x-y:y-x;});
+    var hit=ml.filter(function(m){var b=m.st[si];return (b.lv>0&&b.v/b.lv-1>=FCS_TG)||(b.lv<=0&&b.v>0);}).length;
+    var h='<tr class="r sm" onclick="S.fsm[\''+si+'\']=!S.fsm[\''+si+'\'];render()"><td class="l"><span class="frank'+(ix<3?' r'+(ix+1):'')+'">'+(ix+1)+'</span> <b>'+esc(nm[0])+'</b> '+esc(srTitle(nm[1]||''))+' <span class="sub">'+(op?'▾':'▸')+' '+hit+'/'+ml.length+' MCs at +30%</span></td><td class="l"></td><td>'+n0(a.q)+'</td><td>'+n0(a.lq)+'</td><td>'+n0(a.v)+'</td><td>'+n0(a.lv)+'</td><td>'+fcsChip(a.v,a.lv)+'</td><td>'+fcsDf(a)+'</td></tr>';
+    if(op)h+=ml.map(function(m){var b=m.st[si];return '<tr class="sub"><td class="l" style="padding-left:40px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+FCS_COL[m.seg]+';margin-right:6px"></span>'+esc(m.n)+'</td><td class="l">'+esc(m.rem)+'</td><td>'+n0(b.q)+'</td><td>'+n0(b.lq)+'</td><td>'+n0(b.v)+'</td><td>'+n0(b.lv)+'</td><td>'+fcsChip(b.v,b.lv)+'</td><td>'+fcsDf(b)+'</td></tr>';}).join('');
+    return h;}).join('');
+  return '<div class="glass pad"><h2 style="margin:0 0 10px">STORE <em>› MC</em></h2><div class="fseg2">'+['All'].concat(FCS_SEG).map(function(s){return '<button class="'+(fs===s?'on':'')+'" onclick="S.fseg=\''+s+'\';render()">'+(s==='All'?'Overall':s)+'</button>';}).join('')+'<span style="margin-left:auto"></span>'+fcsSortSel()+'</div>'+
+   '<div class="fctl"><button onclick="S.fsm={};'+ord.map(function(s){return 'S.fsm[\''+s+'\']=1;';}).join('')+'render()">Expand all stores</button><button onclick="S.fsm={};render()">Collapse all</button></div>'+
+   '<div class="tw"><table class="ftab"><thead><tr><th class="l">Store / MC</th><th class="l">Drive MC</th><th>TY Q</th><th>LY Q</th><th>TY Sale</th><th>LY Sale</th><th>Gr%</th><th>Diff for 30% Gr</th></tr></thead><tbody>'+rows+
+   '<tr class="tot"><td class="l">'+(c.sc?'Store total':'Region total')+'</td><td></td><td>'+n0(TT.q)+'</td><td>'+n0(TT.lq)+'</td><td>'+n0(TT.v)+'</td><td>'+n0(TT.lv)+'</td><td>'+fcsChip(TT.v,TT.lv)+'</td><td>'+fcsDf(TT)+'</td></tr></tbody></table></div>'+
+   '<div class="sub" style="margin-top:8px">Stores sorted by focus MC growth ('+(w?'worst':'best')+' first); tap a store to see its MCs. Diff for 30% Gr = TY sale − LY sale × 1.30.</div></div>';}
+// ---- Live Sale: tabs ----
+function decOkL(){return !!S.user&&!isHC();}
+function lSegTg(){var on=S.view==='lseg';return '<span class="segtg" style="margin-left:6px"><button class="'+(on?'':'on')+'" onclick="go(\'lstores\')">Store-wise</button><button class="'+(on?'on':'')+'" onclick="go(\'lseg\')">Segment &amp; Division</button></span>';}
+(function(){
+ var bl=renderLive;renderLive=function(){var r=bl.apply(this,arguments),tb=$('tabs');
+   [].forEach.call(tb.querySelectorAll('button'),function(b){var oc=b.getAttribute('onclick')||'';if(/go\('lseg'\)/.test(oc))b.remove();if(S.view==='lseg'&&/go\('lstores'\)/.test(oc))b.classList.add('on');});
+   if(decOkL())tb.insertAdjacentHTML('beforeend','<button class="tab dect" onclick="openDec()">Dec\'25 Reports</button>');
+   if(S.view==='lstores'||S.view==='lseg'){var tl=document.querySelector('#view .toolbar');if(tl&&!tl.querySelector('.segtg')){var sel=tl.querySelector('select[aria-label^="Date"]')||tl.querySelector('.chip');var w=document.createElement('span');w.innerHTML=lSegTg();var n=w.firstChild;if(sel&&sel.nextSibling)tl.insertBefore(n,sel.nextSibling);else if(sel)tl.appendChild(n);else tl.insertBefore(n,tl.firstChild);}}
+   return r;};
+ var bd=renderDec;renderDec=function(){var r=bd.apply(this,arguments);$('tabs').insertAdjacentHTML('afterbegin','<button class="tab" onclick="openLive()">‹ Live Sale</button>');return r;};
+ var bh=vHome;vHome=function(){var h=bh();return h.replace(/<button class="tile glass" onclick="openDec\(\)">[\s\S]*?<\/button>/,'');};
+})();
+</script>
